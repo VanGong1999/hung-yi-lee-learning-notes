@@ -26,7 +26,8 @@
         "pdfs": [
           "https://speech.ee.ntu.edu.tw/~hylee/GenAI-ML/2025-fall-course-data/policy%202025%20fall.pdf"
         ],
-        "resourceNote": ""
+        "resourceNote": "",
+        "icon": "graduation-cap"
       },
       {
         "folder": "GenAI-ML-2025-Lecture-01-Generative-AI-Principles-notes",
@@ -40,7 +41,8 @@
         "pdfs": [
           "https://speech.ee.ntu.edu.tw/~hylee/GenAI-ML/2025-fall-course-data/LLM.pdf"
         ],
-        "resourceNote": ""
+        "resourceNote": "",
+        "icon": "sparkles"
       },
       {
         "folder": "GenAI-ML-2025-Lecture-02-Context-Engineering-notes",
@@ -54,7 +56,8 @@
         "pdfs": [
           "https://speech.ee.ntu.edu.tw/~hylee/GenAI-ML/2025-fall-course-data/Agent.pdf"
         ],
-        "resourceNote": ""
+        "resourceNote": "",
+        "icon": "workflow"
       },
       {
         "folder": "GenAI-ML-2025-Lecture-03-Anatomy-of-LLM-notes",
@@ -68,7 +71,8 @@
         "pdfs": [
           "https://speech.ee.ntu.edu.tw/~hylee/GenAI-ML/2025-fall-course-data/LLMunderstand.pdf"
         ],
-        "resourceNote": ""
+        "resourceNote": "",
+        "icon": "brain-circuit"
       },
       {
         "folder": "GenAI-ML-2025-Lecture-04-Evaluation-Pitfalls-notes",
@@ -82,7 +86,8 @@
         "pdfs": [
           "https://speech.ee.ntu.edu.tw/~hylee/GenAI-ML/2025-fall-course-data/Evaluation.pdf"
         ],
-        "resourceNote": ""
+        "resourceNote": "",
+        "icon": "clipboard-check"
       },
       {
         "folder": "GenAI-ML-2025-Lecture-05-ML-DL-Fundamentals-notes",
@@ -96,7 +101,8 @@
         "pdfs": [
           "https://speech.ee.ntu.edu.tw/~hylee/GenAI-ML/2025-fall-course-data/BasicML.pdf"
         ],
-        "resourceNote": ""
+        "resourceNote": "",
+        "icon": "network"
       },
       {
         "folder": "GenAI-ML-2025-Lecture-06-Training-Neural-Nets-Tips-notes",
@@ -110,7 +116,8 @@
         "pdfs": [
           "https://speech.ee.ntu.edu.tw/~hylee/GenAI-ML/2025-fall-course-data/TrainingTip.pdf"
         ],
-        "resourceNote": ""
+        "resourceNote": "",
+        "icon": "sliders-horizontal"
       },
       {
         "folder": "GenAI-ML-2025-Lecture-07-LLM-Learning-Process-notes",
@@ -124,7 +131,8 @@
         "pdfs": [
           "https://speech.ee.ntu.edu.tw/~hylee/GenAI-ML/2025-fall-course-data/LLMtraining.pdf"
         ],
-        "resourceNote": ""
+        "resourceNote": "",
+        "icon": "route"
       },
       {
         "folder": "GenAI-ML-2025-Lecture-08-Lifelong-Learning-notes",
@@ -138,7 +146,8 @@
         "pdfs": [
           "https://speech.ee.ntu.edu.tw/~hylee/GenAI-ML/2025-fall-course-data/Post.pdf"
         ],
-        "resourceNote": ""
+        "resourceNote": "",
+        "icon": "infinity"
       },
       {
         "folder": "GenAI-ML-2025-Lecture-09-Diffusion-and-Autoregressive-notes",
@@ -152,7 +161,8 @@
         "pdfs": [
           "https://speech.ee.ntu.edu.tw/~hylee/GenAI-ML/2025-fall-course-data/Generation.pdf"
         ],
-        "resourceNote": ""
+        "resourceNote": "",
+        "icon": "image-play"
       },
       {
         "folder": "GenAI-ML-2025-Lecture-10-Speech-LM-History-notes",
@@ -166,7 +176,8 @@
         "pdfs": [
           "https://speech.ee.ntu.edu.tw/~hylee/GenAI-ML/2025-fall-course-data/SpeechLLM.pdf"
         ],
-        "resourceNote": ""
+        "resourceNote": "",
+        "icon": "audio-lines"
       }
     ]
   },
@@ -197,7 +208,8 @@
         "pdfs": [
           "https://speech.ee.ntu.edu.tw/~tlkagk/courses/ML_2019/Lecture/introduction%20%28v8%29.pdf#page=61"
         ],
-        "resourceNote": "本专题位于课程导论讲义的末尾，建议从第 61 页开始。"
+        "resourceNote": "本专题位于课程导论讲义的末尾，建议从第 61 页开始。",
+        "icon": "signpost"
       },
       {
         "folder": "02-anomaly-detection",
@@ -217,7 +229,8 @@
         "pdfs": [
           "https://speech.ee.ntu.edu.tw/~tlkagk/courses/ML_2019/Lecture/Detection%20%28v9%29.pdf"
         ],
-        "resourceNote": ""
+        "resourceNote": "",
+        "icon": "triangle-alert"
       },
       {
         "folder": "03-attack-ml",
@@ -238,7 +251,8 @@
         "pdfs": [
           "https://speech.ee.ntu.edu.tw/~tlkagk/courses/ML_2019/Lecture/Attack%20%28v8%29.pdf"
         ],
-        "resourceNote": ""
+        "resourceNote": "",
+        "icon": "shield-check"
       },
       {
         "folder": "04-explainable-ml",
@@ -259,7 +273,8 @@
         "pdfs": [
           "https://speech.ee.ntu.edu.tw/~tlkagk/courses/ML_2019/Lecture/XAI%20%28v7%29.pdf"
         ],
-        "resourceNote": ""
+        "resourceNote": "",
+        "icon": "scan-search"
       },
       {
         "folder": "05-lifelong-learning",
@@ -279,7 +294,8 @@
         "pdfs": [
           "https://speech.ee.ntu.edu.tw/~tlkagk/courses/ML_2019/Lecture/Lifelong%20Learning%20%28v9%29.pdf"
         ],
-        "resourceNote": ""
+        "resourceNote": "",
+        "icon": "history"
       },
       {
         "folder": "06-meta-maml",
@@ -301,7 +317,8 @@
         "pdfs": [
           "https://speech.ee.ntu.edu.tw/~tlkagk/courses/ML_2019/Lecture/Meta1%20%28v6%29.pdf"
         ],
-        "resourceNote": ""
+        "resourceNote": "",
+        "icon": "target"
       },
       {
         "folder": "07-meta-other",
@@ -321,7 +338,8 @@
         "pdfs": [
           "https://speech.ee.ntu.edu.tw/~tlkagk/courses/ML_2019/Lecture/Meta2%20%28v4%29.pdf"
         ],
-        "resourceNote": ""
+        "resourceNote": "",
+        "icon": "blocks"
       },
       {
         "folder": "08-autoencoder",
@@ -338,7 +356,8 @@
         "pdfs": [
           "https://speech.ee.ntu.edu.tw/~tlkagk/courses/ML_2019/Lecture/Auto%20%28v3%29.pdf"
         ],
-        "resourceNote": ""
+        "resourceNote": "",
+        "icon": "binary"
       },
       {
         "folder": "09-network-compression",
@@ -357,7 +376,8 @@
         "pdfs": [
           "https://speech.ee.ntu.edu.tw/~tlkagk/courses/ML_2019/Lecture/Small%20%28v6%29.pdf"
         ],
-        "resourceNote": ""
+        "resourceNote": "",
+        "icon": "shrink"
       },
       {
         "folder": "10-gan",
@@ -373,7 +393,8 @@
           "https://speech.ee.ntu.edu.tw/~tlkagk/courses/MLDS_2018/Lecture/CGAN.pdf",
           "https://speech.ee.ntu.edu.tw/~tlkagk/courses/MLDS_2018/Lecture/CycleGAN.pdf"
         ],
-        "resourceNote": "官网未列快速复习版独立讲义，以下为李宏毅 MLDS 课程中对应的三份专题讲义。"
+        "resourceNote": "官网未列快速复习版独立讲义，以下为李宏毅 MLDS 课程中对应的三份专题讲义。",
+        "icon": "waypoints"
       },
       {
         "folder": "11-flow",
@@ -387,7 +408,8 @@
         "pdfs": [
           "https://speech.ee.ntu.edu.tw/~tlkagk/courses/ML_2019/Lecture/FLOW%20%28v7%29.pdf"
         ],
-        "resourceNote": ""
+        "resourceNote": "",
+        "icon": "waves"
       },
       {
         "folder": "12-transformer",
@@ -401,7 +423,8 @@
         "pdfs": [
           "https://speech.ee.ntu.edu.tw/~tlkagk/courses/ML_2019/Lecture/Transformer%20%28v5%29.pdf"
         ],
-        "resourceNote": ""
+        "resourceNote": "",
+        "icon": "layers"
       },
       {
         "folder": "13-elmo-bert-gpt",
@@ -415,7 +438,8 @@
         "pdfs": [
           "https://speech.ee.ntu.edu.tw/~tlkagk/courses/ML_2019/Lecture/BERT%20%28v3%29.pdf"
         ],
-        "resourceNote": ""
+        "resourceNote": "",
+        "icon": "book-open-text"
       }
     ]
   },
@@ -446,7 +470,8 @@
         "pdfs": [
           "https://speech.ee.ntu.edu.tw/~tlkagk/courses/MLDS_2018/Lecture/PPO%20%28v3%29.pdf"
         ],
-        "resourceNote": "前两讲共用 PPO 讲义，开篇回顾策略梯度。"
+        "resourceNote": "前两讲共用 PPO 讲义，开篇回顾策略梯度。",
+        "icon": "compass"
       },
       {
         "folder": "02-ppo",
@@ -460,7 +485,8 @@
         "pdfs": [
           "https://speech.ee.ntu.edu.tw/~tlkagk/courses/MLDS_2018/Lecture/PPO%20%28v3%29.pdf"
         ],
-        "resourceNote": "前两讲共用 PPO 讲义，开篇回顾策略梯度。"
+        "resourceNote": "前两讲共用 PPO 讲义，开篇回顾策略梯度。",
+        "icon": "gauge"
       },
       {
         "folder": "03-q-learning-basic",
@@ -474,7 +500,8 @@
         "pdfs": [
           "https://speech.ee.ntu.edu.tw/~tlkagk/courses/MLDS_2018/Lecture/QLearning%20%28v2%29.pdf"
         ],
-        "resourceNote": "第 3 至 5 讲共用 Q-learning 讲义。"
+        "resourceNote": "第 3 至 5 讲共用 Q-learning 讲义。",
+        "icon": "chart-no-axes-combined"
       },
       {
         "folder": "04-q-learning-advanced",
@@ -488,7 +515,8 @@
         "pdfs": [
           "https://speech.ee.ntu.edu.tw/~tlkagk/courses/MLDS_2018/Lecture/QLearning%20%28v2%29.pdf"
         ],
-        "resourceNote": "第 3 至 5 讲共用 Q-learning 讲义。"
+        "resourceNote": "第 3 至 5 讲共用 Q-learning 讲义。",
+        "icon": "trending-up"
       },
       {
         "folder": "05-continuous-action",
@@ -502,7 +530,8 @@
         "pdfs": [
           "https://speech.ee.ntu.edu.tw/~tlkagk/courses/MLDS_2018/Lecture/QLearning%20%28v2%29.pdf"
         ],
-        "resourceNote": "第 3 至 5 讲共用 Q-learning 讲义。"
+        "resourceNote": "第 3 至 5 讲共用 Q-learning 讲义。",
+        "icon": "joystick"
       },
       {
         "folder": "06-actor-critic",
@@ -516,7 +545,8 @@
         "pdfs": [
           "https://speech.ee.ntu.edu.tw/~tlkagk/courses/MLDS_2018/Lecture/AC.pdf"
         ],
-        "resourceNote": ""
+        "resourceNote": "",
+        "icon": "drama"
       },
       {
         "folder": "07-sparse-reward",
@@ -530,7 +560,8 @@
         "pdfs": [
           "https://speech.ee.ntu.edu.tw/~tlkagk/courses/MLDS_2018/Lecture/Reward%20%28v3%29.pdf"
         ],
-        "resourceNote": ""
+        "resourceNote": "",
+        "icon": "trophy"
       },
       {
         "folder": "08-imitation-learning",
@@ -544,7 +575,8 @@
         "pdfs": [
           "https://speech.ee.ntu.edu.tw/~tlkagk/courses/MLDS_2018/Lecture/IRL%20%28v2%29.pdf"
         ],
-        "resourceNote": ""
+        "resourceNote": "",
+        "icon": "copy"
       }
     ]
   },
@@ -575,7 +607,8 @@
         "pdfs": [
           "https://speech.ee.ntu.edu.tw/~hylee/ml/ml2023-course-data/DiffusionModel%20%28v2%29.pdf"
         ],
-        "resourceNote": ""
+        "resourceNote": "",
+        "icon": "image"
       },
       {
         "folder": "02-common-framework",
@@ -589,7 +622,8 @@
         "pdfs": [
           "https://speech.ee.ntu.edu.tw/~hylee/ml/ml2023-course-data/StableDiffusion%20%28v2%29.pdf"
         ],
-        "resourceNote": ""
+        "resourceNote": "",
+        "icon": "gallery-horizontal"
       },
       {
         "folder": "03-math-part1",
@@ -603,7 +637,8 @@
         "pdfs": [
           "https://speech.ee.ntu.edu.tw/~hylee/ml/ml2023-course-data/DDPM%20%28v7%29.pdf"
         ],
-        "resourceNote": "原理剖析四讲共用这份 DDPM 讲义。"
+        "resourceNote": "原理剖析四讲共用这份 DDPM 讲义。",
+        "icon": "workflow"
       },
       {
         "folder": "04-math-part2",
@@ -617,7 +652,8 @@
         "pdfs": [
           "https://speech.ee.ntu.edu.tw/~hylee/ml/ml2023-course-data/DDPM%20%28v7%29.pdf"
         ],
-        "resourceNote": "原理剖析四讲共用这份 DDPM 讲义。"
+        "resourceNote": "原理剖析四讲共用这份 DDPM 讲义。",
+        "icon": "sigma"
       },
       {
         "folder": "05-math-part3",
@@ -631,7 +667,8 @@
         "pdfs": [
           "https://speech.ee.ntu.edu.tw/~hylee/ml/ml2023-course-data/DDPM%20%28v7%29.pdf"
         ],
-        "resourceNote": "原理剖析四讲共用这份 DDPM 讲义。"
+        "resourceNote": "原理剖析四讲共用这份 DDPM 讲义。",
+        "icon": "function-square"
       },
       {
         "folder": "06-math-part4",
@@ -645,7 +682,8 @@
         "pdfs": [
           "https://speech.ee.ntu.edu.tw/~hylee/ml/ml2023-course-data/DDPM%20%28v7%29.pdf"
         ],
-        "resourceNote": "原理剖析四讲共用这份 DDPM 讲义。"
+        "resourceNote": "原理剖析四讲共用这份 DDPM 讲义。",
+        "icon": "dice-5"
       }
     ]
   },
@@ -676,7 +714,8 @@
         "pdfs": [
           "https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/inference.pdf"
         ],
-        "resourceNote": "两讲共用这份推理加速讲义。"
+        "resourceNote": "两讲共用这份推理加速讲义。",
+        "icon": "cpu"
       },
       {
         "folder": "02-kv-cache",
@@ -690,7 +729,8 @@
         "pdfs": [
           "https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/inference.pdf"
         ],
-        "resourceNote": "两讲共用这份推理加速讲义。"
+        "resourceNote": "两讲共用这份推理加速讲义。",
+        "icon": "database-zap"
       }
     ]
   }

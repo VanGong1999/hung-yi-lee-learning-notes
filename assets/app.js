@@ -109,10 +109,24 @@ if ($("#filter")) {
     params = new URLSearchParams(location.search);
   field.value = params.get("q") || "";
   series.value = params.get("series") || "";
+  const list = $("#list");
+  const cards = new Map(
+    $$(".lesson-card").map((card) => [card.getAttribute("href"), card]),
+  );
+  for (const lesson of items) {
+    const card = cards.get(base + lesson.url);
+    if (done(lesson)) card.querySelector(".lesson-done").hidden = false;
+  }
+  $("#no-results button").onclick = () => {
+    field.value = series.value = "";
+    filter();
+    field.focus();
+  };
   function filter() {
     const found = match(field.value, series.value);
     $("#total").textContent = "共 " + found.length + " 个课时";
-    results($("#list"), found);
+    list.replaceChildren(...found.map((l) => cards.get(base + l.url)));
+    $("#no-results").hidden = found.length > 0;
     const next = new URLSearchParams();
     if (field.value) next.set("q", field.value);
     if (series.value) next.set("series", series.value);

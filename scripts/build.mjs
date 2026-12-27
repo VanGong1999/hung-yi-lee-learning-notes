@@ -209,13 +209,33 @@ for (const c of courses) {
     );
   }
 }
+function lessonCard(lesson) {
+  const { url, title, course, number, order, intro, videos, pdfs } = lesson;
+  return `<a class="lesson-card" data-series="${order}" href="../${url}">
+    <div class="lesson-meta">
+      <span class="lesson-symbol">${icon(lesson.icon ?? "book-open")}</span>
+      <span>${esc(course)}</span><span class="lesson-number">第 ${esc(number)} 讲</span>
+    </div>
+    <h2>${esc(title)}</h2>
+    <p>${esc(intro)}</p>
+    <div class="lesson-foot">
+      <span>${icon("circle-play")}${videos.length} 段视频</span>
+      <span>${icon("file-text")}${pdfs.length} 份讲义</span>
+      <span class="lesson-done" hidden>${icon("circle-check")}已读</span>
+      ${icon("arrow-right")}
+    </div>
+  </a>`;
+}
 page(
   "lessons/",
   "课时索引",
   "按课程或关键词检索全部课堂笔记。",
-  `<section class="listing"><small class="eyebrow">INDEX</small><h1>课时索引</h1>
+  `<section class="lesson-index"><div class="index-bar">
+ <div class="index-heading"><h1>课时索引</h1><span role="status" id="total">共 ${count} 个课时</span></div>
  <div class="filters"><label class="finder">${icon("search")}<input type="search" id="filter" placeholder="搜索全部笔记" aria-label="搜索全部笔记"></label><select aria-label="筛选系列"><option value="">全部系列</option>${courses.map((c) => `<option value="${c.order}">${c.title}</option>`).join("")}</select></div>
- <p role="status" id="total"></p><div class="results" id="list"></div></section>`,
+ </div>
+ <div id="list" class="lesson-grid">${lessons.map(lessonCard).join("\n")}</div>
+ <div id="no-results" class="empty" hidden><p>没有匹配的课时，请尝试其他关键词。</p><button>清空搜索和筛选</button></div></section>`,
   "lessons",
 );
 page(

@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import assert from "node:assert/strict";
+import { escape as esc } from "./notes.mjs";
 import { imageSizeFromFile } from "image-size/fromFile";
 const courses = JSON.parse(fs.readFileSync("courses.json"));
 const readme = fs.readFileSync("README.md", "utf8");
@@ -8,6 +9,14 @@ const images = new Set(),
   videos = new Set(),
   pdfs = new Set(),
   lessonPages = new Set();
+const lessonIndex = fs.readFileSync("lessons/index.html", "utf8");
+const cards = Array.from(
+  lessonIndex.matchAll(
+    /<a class="lesson-card"[^>]* href="\.\.\/([^"]+)\/">([\s\S]*?)<\/a>/g,
+  ),
+);
+const indexed = new Map(cards.map(([, folder, card]) => [folder, card]));
+assert.equal(indexed.size, cards.length, "课时卡片链接重复");
 const dirFiles = fs.readdirSync("courses", { recursive: true });
 for (const course of courses) {
   const dir = "courses/" + course.slug;
@@ -16,6 +25,16 @@ for (const course of courses) {
     const folder = dir + "/" + l.folder;
     assert(!lessonPages.has(folder));
     lessonPages.add(folder);
+    const card = indexed.get(folder);
+    assert.ok(
+      card && card.includes(esc(l.title)) && card.includes(esc(l.intro)),
+      folder + " missing index card",
+    );
+    assert.ok(
+      card.includes(l.videos.length + " 段视频") &&
+        card.includes(l.pdfs.length + " 份讲义"),
+      folder + " resource counts",
+    );
     const html = fs.readFileSync(folder + "/index.html", "utf8");
     const md = fs.readFileSync(folder + "/notes.md", "utf8");
     assert(
@@ -65,6 +84,7 @@ for (const course of courses) {
     }
   }
 }
+assert.equal(cards.length, lessonPages.size);
 for (const f of dirFiles.filter((f) => f.endsWith("/notes.md")))
   assert(lessonPages.has("courses/" + path.dirname(f)), f);
 for (const filename of [
