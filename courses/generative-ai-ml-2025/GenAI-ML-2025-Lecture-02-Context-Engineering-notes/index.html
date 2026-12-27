@@ -1,0 +1,572 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>上下文工程与 AI Agent · 李宏毅机器学习笔记</title><meta name="description" content="模型如何知道该使用什么工具？观察对话历史、外部资料和工具结果怎样进入上下文，理解智能体循环中每一步的输入与输出。">
+<link rel="canonical" href="https://vangong1999.github.io/hung-yi-lee-learning-notes/courses/generative-ai-ml-2025/GenAI-ML-2025-Lecture-02-Context-Engineering-notes/"><link rel="icon" href="../../../assets/book.svg">
+<script>try{if(localStorage.getItem("lee:theme")==="dark")document.documentElement.dataset.theme="dark"}catch{}</script>
+<link rel="stylesheet" href="../../../assets/katex.css">
+<link rel="stylesheet" href="../../../assets/site.css">
+<script defer src="../../../assets/index.js"></script><script defer src="../../../assets/app.js"></script>
+</head>
+<body data-base="../../../" data-path="courses/generative-ai-ml-2025/GenAI-ML-2025-Lecture-02-Context-Engineering-notes/">
+<a class="skip" href="#main">跳至正文</a>
+<header class="top"><div class="wrap bar">
+<a href="../../../" class="brand"><img src="../../../assets/book.svg" width="36" height="36" alt="">ML Notes</a>
+<nav><a href="../../../" >课程总览</a><a href="../../../lessons/" aria-current="page">课时索引</a><a href="../../../history/" >学习记录</a><a href="../../../about/" >关于</a></nav>
+<div class="actions"><button type="button" data-search aria-label="搜索课时"><svg aria-hidden="true" class="lucide lucide-search" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="m21 21-4.34-4.34" /> <circle cx="11" cy="11" r="8" /> </svg></button><button id="theme" aria-label="切换深浅模式"><svg aria-hidden="true" class="lucide lucide-moon" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401" /> </svg><svg aria-hidden="true" class="lucide lucide-sun" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <circle cx="12" cy="12" r="4" /> <path d="M12 2v2" /> <path d="M12 20v2" /> <path d="m4.93 4.93 1.41 1.41" /> <path d="m17.66 17.66 1.41 1.41" /> <path d="M2 12h2" /> <path d="M20 12h2" /> <path d="m6.34 17.66-1.41 1.41" /> <path d="m19.07 4.93-1.41 1.41" /> </svg></button><a class="github" href="https://github.com/VanGong1999/hung-yi-lee-learning-notes" target="_blank" rel="noopener noreferrer"><svg aria-hidden="true" class="lucide lucide-github" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M15 22v-4a4.8 4.8 0 0 0-1-3.5c3 0 6-2 6-5.5.08-1.25-.27-2.48-1-3.5.28-1.15.28-2.35 0-3.5 0 0-1 0-3 1.5-2.64-.5-5.36-.5-8 0C6 2 5 2 5 2c-.3 1.15-.3 2.35 0 3.5A5.403 5.403 0 0 0 4 9c0 3.5 3 5.5 6 5.5-.39.49-.68 1.05-.85 1.65-.17.6-.22 1.23-.15 1.85v4" /> <path d="M9 18c-4.51 2-5-2-7-2" /> </svg><span>GitHub</span></a></div>
+</div></header>
+<main id="main" class="wrap"><div class="progress"></div><div class="crumb"><a href="../../../">课程总览</a><svg aria-hidden="true" class="lucide lucide-chevron-right" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="m9 18 6-6-6-6" /> </svg><a href="../">生成式 AI 与机器学习导论</a></div>
+ <div class="reading"><div class="column">
+ <section class="lesson-head"><small class="eyebrow">第 02 讲 <i></i> 67 张配图</small><h1>上下文工程与 AI Agent</h1><p>模型如何知道该使用什么工具？观察对话历史、外部资料和工具结果怎样进入上下文，理解智能体循环中每一步的输入与输出。</p>
+ <div class="buttons"><a href="#notes" class="btn primary"><svg aria-hidden="true" class="lucide lucide-book-open" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M12 7v14" /> <path d="M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z" /> </svg>阅读笔记</a>
+ <a class="btn" href="https://www.youtube.com/watch?v=lVdajtNpaGI" target="_blank" rel="noopener noreferrer"><svg aria-hidden="true" class="lucide lucide-youtube" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M2.5 17a24.12 24.12 0 0 1 0-10 2 2 0 0 1 1.4-1.4 49.56 49.56 0 0 1 16.2 0A2 2 0 0 1 21.5 7a24.12 24.12 0 0 1 0 10 2 2 0 0 1-1.4 1.4 49.55 49.55 0 0 1-16.2 0A2 2 0 0 1 2.5 17" /> <path d="m10 15 5-3-5-3z" /> </svg>YouTube 原课<svg aria-hidden="true" class="lucide lucide-arrow-up-right" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M7 7h10v10" /> <path d="M7 17 17 7" /> </svg></a>
+ <a class="btn" href="https://speech.ee.ntu.edu.tw/~hylee/GenAI-ML/2025-fall-course-data/Agent.pdf" target="_blank" rel="noopener noreferrer"><svg aria-hidden="true" class="lucide lucide-file-text" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z" /> <path d="M14 2v5a1 1 0 0 0 1 1h5" /> <path d="M10 9H8" /> <path d="M16 13H8" /> <path d="M16 17H8" /> </svg>讲义 PDF<svg aria-hidden="true" class="lucide lucide-arrow-up-right" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M7 7h10v10" /> <path d="M7 17 17 7" /> </svg></a></div>
+ 
+ </section>
+ <details class="mobile-toc"><summary>本节目录</summary><nav class="toc" aria-label="本节目录"><a href="#目录">目录</a><a href="#1-开场什么是-context-engineering">1. 开场：什么是 Context Engineering</a><a href="#2-改-f-还是改-x本讲只改输入">2. 改 f 还是改 x：本讲只改输入</a><a href="#3-context-engineering-vs-prompt-engineering">3. Context Engineering vs Prompt Engineering</a><a href="#4-大纲三部分">4. 大纲三部分</a><a href="#5-context-里要有什么user-prompt">5. Context 里要有什么：User Prompt</a><a href="#6-in-context-learning-与-gemini-15-神迹">6. In-context Learning 与 Gemini 1.5 神迹</a><a href="#7-system-prompt以-claude-公开版为例">7. System Prompt：以 Claude 公开版为例</a><a href="#8-dialogue-history-与-long-term-memory">8. Dialogue History 与 Long-term Memory</a><a href="#9-外部资料与-rag">9. 外部资料与 RAG</a><a href="#10-tool-use原理文字幻觉与-colab">10. Tool Use：原理、文字幻觉与 Colab</a><a href="#11-computer-use键鼠也是工具">11. Computer Use：键鼠也是工具</a><a href="#12-模型自己产生的-reasoning">12. 模型自己产生的 Reasoning</a><a href="#13-小结context-很长核心是别塞爆">13. 小结：Context 很长，核心是别塞爆</a><a href="#14-为何-agent-时代特别需要-ce">14. 为何 Agent 时代特别需要 CE</a><a href="#15-从-llm-看-agent仍是接龙挑战是输入过长">15. 从 LLM 看 Agent：仍是接龙；挑战是输入过长</a><a href="#16-长上下文的坑看不下去lost-in-the-middlecontext-rot">16. 长上下文的坑：看不下去、Lost in the Middle、Context Rot</a><a href="#17-ce-基本方法放进去清出来">17. CE 基本方法：放进去／清出来</a><a href="#18-招数一select挑选">18. 招数一：Select（挑选）</a><a href="#19-招数二compress压缩">19. 招数二：Compress（压缩）</a><a href="#20-招数三multi-agent">20. 招数三：Multi-Agent</a><a href="#21-工程经验">21. 工程经验</a><a href="#22-数字核对与口播勘误">22. 数字核对与口播勘误</a><a href="#本讲收束">本讲收束</a></nav></details>
+ <div id="notes" class="tools"><b>课堂笔记</b><button id="mark" aria-pressed="false"><svg aria-hidden="true" class="lucide lucide-circle-check" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <circle cx="12" cy="12" r="10" /> <path d="m9 12 2 2 4-4" /> </svg><span>标为已读</span></button><button data-font="-1" aria-label="缩小字号">A−</button><button data-font="1" aria-label="放大字号">A+</button><button id="print" aria-label="打印或另存为 PDF" title="打印或另存为 PDF"><svg aria-hidden="true" class="lucide lucide-printer" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2" /> <path d="M6 9V3a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v6" /> <rect x="6" y="14" width="12" height="8" rx="1" /> </svg></button></div>
+ <article><blockquote>
+<p><strong>讲者</strong>：Hung-yi Lee（李宏毅）<br /><strong>影片</strong>：<a href="https://www.youtube.com/watch?v=lVdajtNpaGI">YouTube <code>lVdajtNpaGI</code></a>（约 1:50:08；媒体时长 ≈6607 s）<br /><strong>课程页</strong>：<a href="https://speech.ee.ntu.edu.tw/~hylee/GenAI-ML/2025-fall.php">GenAI-ML 2025 Fall</a><br /><strong>官方投影片</strong>：<a href="https://speech.ee.ntu.edu.tw/~hylee/GenAI-ML/2025-fall-course-data/Agent.pdf">Agent.pdf</a><br /><strong>相关延伸</strong>：<a href="https://youtu.be/M2Yg1kwPpts">一堂课搞懂 AI Agent 的原理</a>（可先或后看，角度不同）<br /><strong>前序</strong>：第 1 讲建立「语言模型=接龙」；<strong>本文只整理本支第 2 讲</strong>。</p>
+</blockquote>
+<p><strong>字幕说明</strong>：YouTube 提供 <strong><code>zh-TW</code></strong> 字幕轨（yt-dlp 标注为 <code>zh-TW</code>，非仅列在 automatic captions 时那种含糊轨）。按<strong>人工／课程侧字幕</strong>质量处理，但仍可能有个别错字；专有名词、数字、论文链接以<strong>课堂画面／官方 Agent.pdf</strong>为准。若口播与屏幕冲突，标「以屏幕为准」。</p>
+<p><strong>语言</strong>：全文 <strong>简体中文</strong>；屏幕繁体可保留引号或统一转写。英文术语、公式、代码、URL、官方名保留原文。</p>
+<hr />
+<h2 id="目录">目录</h2>
+<ol>
+<li><a href="#1-%E5%BC%80%E5%9C%BA%E4%BB%80%E4%B9%88%E6%98%AF-context-engineering">开场：什么是 Context Engineering</a></li>
+<li><a href="#2-%E6%94%B9-f-%E8%BF%98%E6%98%AF%E6%94%B9-x%E6%9C%AC%E8%AE%B2%E5%8F%AA%E6%94%B9%E8%BE%93%E5%85%A5">改 f 还是改 x：本讲只改输入</a></li>
+<li><a href="#3-context-engineering-vs-prompt-engineering">Context Engineering vs Prompt Engineering</a></li>
+<li><a href="#4-%E5%A4%A7%E7%BA%B2%E4%B8%89%E9%83%A8%E5%88%86">大纲三部分</a></li>
+<li><a href="#5-context-%E9%87%8C%E8%A6%81%E6%9C%89%E4%BB%80%E4%B9%88user-prompt">Context 里要有什么：User Prompt</a></li>
+<li><a href="#6-in-context-learning-%E4%B8%8E-gemini-15-%E7%A5%9E%E8%BF%B9">In-context Learning 与 Gemini 1.5 神迹</a></li>
+<li><a href="#7-system-prompt%E4%BB%A5-claude-%E5%85%AC%E5%BC%80%E7%89%88%E4%B8%BA%E4%BE%8B">System Prompt：以 Claude 公开版为例</a></li>
+<li><a href="#8-dialogue-history-%E4%B8%8E-long-term-memory">Dialogue History 与 Long-term Memory</a></li>
+<li><a href="#9-%E5%A4%96%E9%83%A8%E8%B5%84%E6%96%99%E4%B8%8E-rag">外部资料与 RAG</a></li>
+<li><a href="#10-tool-use%E5%8E%9F%E7%90%86%E6%96%87%E5%AD%97%E5%B9%BB%E8%A7%89%E4%B8%8E-colab">Tool Use：原理、文字幻觉与 Colab</a></li>
+<li><a href="#11-computer-use%E9%94%AE%E9%BC%A0%E4%B9%9F%E6%98%AF%E5%B7%A5%E5%85%B7">Computer Use：键鼠也是工具</a></li>
+<li><a href="#12-%E6%A8%A1%E5%9E%8B%E8%87%AA%E5%B7%B1%E4%BA%A7%E7%94%9F%E7%9A%84-reasoning">模型自己产生的 Reasoning</a></li>
+<li><a href="#13-%E5%B0%8F%E7%BB%93context-%E5%BE%88%E9%95%BF%E6%A0%B8%E5%BF%83%E6%98%AF%E5%88%AB%E5%A1%9E%E7%88%86">小结：Context 很长，核心是别塞爆</a></li>
+<li><a href="#14-%E4%B8%BA%E4%BD%95-agent-%E6%97%B6%E4%BB%A3%E7%89%B9%E5%88%AB%E9%9C%80%E8%A6%81-ce">为何 Agent 时代特别需要 CE</a></li>
+<li><a href="#15-%E4%BB%8E-llm-%E7%9C%8B-agent%E4%BB%8D%E6%98%AF%E6%8E%A5%E9%BE%99%E6%8C%91%E6%88%98%E6%98%AF%E8%BE%93%E5%85%A5%E8%BF%87%E9%95%BF">从 LLM 看 Agent：仍是接龙；挑战是输入过长</a></li>
+<li><a href="#16-%E9%95%BF%E4%B8%8A%E4%B8%8B%E6%96%87%E7%9A%84%E5%9D%91%E7%9C%8B%E4%B8%8D%E4%B8%8B%E5%8E%BBlost-in-the-middlecontext-rot">长上下文的坑：看不下去、Lost in the Middle、Context Rot</a></li>
+<li><a href="#17-ce-%E5%9F%BA%E6%9C%AC%E6%96%B9%E6%B3%95%E6%94%BE%E8%BF%9B%E5%8E%BB%E6%B8%85%E5%87%BA%E6%9D%A5">CE 基本方法：放进去／清出来</a></li>
+<li><a href="#18-%E6%8B%9B%E6%95%B0%E4%B8%80select%E6%8C%91%E9%80%89">招数一：Select（挑选）</a></li>
+<li><a href="#19-%E6%8B%9B%E6%95%B0%E4%BA%8Ccompress%E5%8E%8B%E7%BC%A9">招数二：Compress（压缩）</a></li>
+<li><a href="#20-%E6%8B%9B%E6%95%B0%E4%B8%89multi-agent">招数三：Multi-Agent</a></li>
+<li><a href="#21-%E5%B7%A5%E7%A8%8B%E7%BB%8F%E9%AA%8C">工程经验</a></li>
+<li><a href="#22-%E6%95%B0%E5%AD%97%E6%A0%B8%E5%AF%B9%E4%B8%8E%E5%8F%A3%E6%92%AD%E5%8B%98%E8%AF%AF">数字核对与口播勘误</a></li>
+</ol>
+<hr />
+<h2 id="1-开场什么是-context-engineering">1. 开场：什么是 Context Engineering</h2>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/01_title.webp" alt="标题：一堂课搞懂 Context Engineering" /></p>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/02_agent_key_tech.webp" alt="让 AI Agent 成功运行的关键技术" /></p>
+<p>第二讲主题是近期很热的 buzzword：<strong>Context Engineering（上下文工程）</strong>。本讲会：</p>
+<ul>
+<li>介绍 CE 概念，以及它与你熟悉的 <strong>Prompt Engineering</strong> 的异同；  </li>
+<li>说明在 <strong>AI Agent</strong> 时代，CE 为何是让 Agent <strong>成功运作的关键技术</strong>。</li>
+</ul>
+<p>若对 AI Agent 尚无概念，可参考年初机器学习课的导读影片「一堂课搞懂 AI Agent 的原理」（投影片亦链到 <a href="https://youtu.be/M2Yg1kwPpts">https://youtu.be/M2Yg1kwPpts</a> ）。可先看再听本讲，或听完本讲再看——<strong>两堂课角度不同，可互补</strong>。</p>
+<hr />
+<h2 id="2-改-f-还是改-x本讲只改输入">2. 改 f 还是改 x：本讲只改输入</h2>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/03_context_engineering_fx.webp" alt="Context Engineering 与语言模型函数 f" /></p>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/04_change_f_or_x.webp" alt="改参数叫训练；本讲改输入" /></p>
+<p>第 1 讲强调：语言模型本质是<strong>文字接龙</strong>——给输入 <strong>Prompt <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mord mathnormal">x</span></span></span></span></strong>，预测下一个 token，整体可看成函数 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8889em;vertical-align:-0.1944em;"></span><span class="mord mathnormal" style="margin-right:0.1076em;">f</span></span></span></span>，输出 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.1076em;">f</span><span class="mopen">(</span><span class="mord mathnormal">x</span><span class="mclose">)</span></span></span></span>。</p>
+<p>若输出不如预期，只能动两边之一：</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>改什么</th>
+<th>名称</th>
+<th>说明</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>改 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8889em;vertical-align:-0.1944em;"></span><span class="mord mathnormal" style="margin-right:0.1076em;">f</span></span></span></span> 内部参数</td>
+<td><strong>Training / Learning（训练／学习）</strong></td>
+<td>进入模型训练领域；<strong>第五讲之后</strong>才细讲</td>
+</tr>
+<tr>
+<td>改输入 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mord mathnormal">x</span></span></span></span></td>
+<td>准备合适输入</td>
+<td><strong>人人可做</strong>；多数封闭模型你也改不了 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8889em;vertical-align:-0.1944em;"></span><span class="mord mathnormal" style="margin-right:0.1076em;">f</span></span></span></span></td>
+</tr>
+</tbody></table>
+</div><p>本讲<strong>假设 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8889em;vertical-align:-0.1944em;"></span><span class="mord mathnormal" style="margin-right:0.1076em;">f</span></span></span></span> 大体可用</strong>（虽有极限），专注：<strong>如何给合适输入，让 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.1076em;">f</span><span class="mopen">(</span><span class="mord mathnormal">x</span><span class="mclose">)</span></span></span></span> 符合预期</strong>。</p>
+<p>投影片金句：</p>
+<blockquote>
+<p><strong>请注意在这堂课中没有任何模型被训练；这堂课只训练人类。</strong></p>
+</blockquote>
+<hr />
+<h2 id="3-context-engineering-vs-prompt-engineering">3. Context Engineering vs Prompt Engineering</h2>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/05_ce_vs_pe.webp" alt="Context Engineering vs Prompt Engineering" /></p>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/06_prompt_eng_focus.webp" alt="Prompt Engineering 关注格式与神奇咒语" /></p>
+<p>讲者观点：<strong>CE 与 PE 无本质不同</strong>——都是把语言模型输入弄好；有点像早期 Neural Network「臭了」以后改称 Deep Learning——<strong>新瓶装旧酒，听起来更潮</strong>。</p>
+<p>但仍有<strong>关注重点</strong>差异：</p>
+<h3 id="31-prompt-engineering-常让人联想到的">3.1 Prompt Engineering 常让人联想到的</h3>
+<ol>
+<li><strong>输入格式</strong>：JSON、段落用 <code>#</code> 分隔等。模型变强后，<strong>格式重要性下降</strong>——人看得懂的，模型也往往看得懂。  </li>
+<li><strong>神奇咒语（magic spells）</strong>：早年输入输出关系莫名其妙时，靠奇怪触发词「榨」出能力。</li>
+</ol>
+<h3 id="32-神奇咒语举例">3.2 神奇咒语举例</h3>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/07_magic_spell_ways.webp" alt="GPT-3 上 ways ways 加长回应" /></p>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/08_ways_ways_chart.webp" alt="ways 咒语效果柱状图" /></p>
+<p><strong>GPT-3</strong>（ChatGPT 前更早一代；口播称多数人没用过、很难用）上的实验（台达电产学合作；讲者实验室论文，arXiv: <a href="https://arxiv.org/abs/2206.03931">2206.03931</a>）：</p>
+<ul>
+<li>想让回答<strong>尽量长</strong>；  </li>
+<li>什么都不做：平均约 <strong>18.6</strong> 字；  </li>
+<li>直接说「回答越长越好」：约 <strong>23.76</strong> 字；  </li>
+<li><strong>神奇咒语</strong>：在 prompt 里加一连串 <strong>「位置／ways」</strong> 一类触发 → 可到约 <strong>34.3</strong> 字，<strong>比直接要求更有效</strong>（屏幕有 “ways ways ways …” 暴走示意）。</li>
+</ul>
+<p><strong>arXiv 小科普</strong>：AI 领域变化快，常不先等半年审稿，而把成果挂到 arXiv；链接中 <strong><code>2206</code></strong> ≈ <strong>2022 年 6 月</strong>公开——「还没有 ChatGPT 的上古时代」。</p>
+<p>其他知名咒语／技巧（多篇论文，投影片罗列如 2205.11916、2211.01910、2309.03409、2307.11760、2312.16171 等）：</p>
+<ul>
+<li><strong>Let’s think step by step</strong>（一步一步思考）；  </li>
+<li>强调「请确保答案正确」；  </li>
+<li>「深呼吸再回答」；  </li>
+<li>情感绑架：「这题对我非常重要」；  </li>
+<li>「答对给你小费」等。</li>
+</ul>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/09_world_peace_tip.webp" alt="ChatGPT 最在意世界和平实验" /></p>
+<p>有人测「激励」：写满约 200 字故事；纵轴靠近目标长度越好。结果：<strong>「达成世界和平」激励最好</strong>；<strong>「母亲因你骄傲」几乎无效</strong>——口播玩笑：它没有母亲。来源示例：<a href="https://minimaxir.com/2024/02/chatgpt-tips-analysis/">minimaxir.com 分析</a>。</p>
+<h3 id="33-咒语越来越不神奇">3.3 咒语越来越不神奇</h3>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/10_spells_less_magic.webp" alt="神奇咒语效果下降表" /></p>
+<p>《生成式人工智能导论 2024》旧投影片对比 <strong>GPT-3.5 解数学应用题</strong>：</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>条件</th>
+<th>2023-06 旧版</th>
+<th>2024-02 较新</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>无咒语</td>
+<td><strong>72%</strong></td>
+<td><strong>85%</strong></td>
+</tr>
+<tr>
+<td>“Let’s think step by step”</td>
+<td><strong>88%</strong></td>
+<td><strong>89%</strong></td>
+</tr>
+</tbody></table>
+</div><p>→ 咒语增益变小。合理方向：<strong>模型应随时全力以赴</strong>，不该「叫你思考才思考／给小费才好好做」。</p>
+<h3 id="34-ce-新关注点">3.4 CE 新关注点</h3>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/11_ce_automation.webp" alt="CE：自动化管理输入" /></p>
+<p>咒语不神奇后，新重点命名为 <strong>Context Engineering</strong>：<strong>自动化地管理语言模型输入</strong>——甚至用<strong>语言模型自己管理自己的输入</strong>。</p>
+<p>课堂为讲解方便：<strong>暂时把 Context 与 Prompt 画上等号</strong>（都指模型输入）；有人会细拆两词差异，本讲不纠缠。</p>
+<hr />
+<h2 id="4-大纲三部分">4. 大纲三部分</h2>
+<ol>
+<li><strong>Context 里面需要有什么？</strong>  </li>
+<li><strong>为什么 AI Agent 时代需要 Context Engineering？</strong>  </li>
+<li><strong>Context Engineering 的基本方法</strong></li>
+</ol>
+<hr />
+<h2 id="5-context-里要有什么user-prompt">5. Context 里要有什么：User Prompt</h2>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/12_user_prompt_structure.webp" alt="User Prompt 结构示例" /></p>
+<p>最基本是 <strong>User Prompt</strong>。除任务本身外，常应补：</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>要素</th>
+<th>例（给老师请假信）</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>任务说明</td>
+<td>「写一封信跟老师说 meeting 要请假」</td>
+</tr>
+<tr>
+<td>详细指引（optional）</td>
+<td>开头道歉 → 说明身体不适 → 再说之后更新进度</td>
+</tr>
+<tr>
+<td>额外条件</td>
+<td>「100 字以内」（口播也曾说 50 字——<strong>以你实际需求为准</strong>）</td>
+</tr>
+<tr>
+<td>输出风格</td>
+<td>「非常严肃」</td>
+</tr>
+</tbody></table>
+</div><p><strong>关键点</strong>：<strong>语言模型不会读心术</strong>——希望它做到的条件，必须由你讲清楚。</p>
+<h3 id="51-提供前提消歧义">5.1 提供前提（消歧义）</h3>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/13_user_prompt_premise.webp" alt="User Prompt 提供前提：载具" /></p>
+<p>例：「有人告诉我要用载具吗」——模型可能解成「交通工具」或「电子载具」。若补前提「<strong>超商结账时店员问</strong>」，则正确指向<strong>电子发票载具</strong>。</p>
+<p>影像同理：</p>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/14_monitor_lizard_photo.webp" alt="曼谷运河动物照片" /></p>
+<p>口播故事：曼谷运河近照看似鳄鱼；直接问 ChatGPT →「鳄鱼」。补上「<strong>在泰国曼谷</strong>」→ 改为<strong>水巨蜥（吉祥象征）</strong>，也解释当地人为何高兴。<strong>前提改变答案。</strong></p>
+<h3 id="52-给范例">5.2 给范例</h3>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/15_mars_text_example.webp" alt="火星文改写需要范例" /></p>
+<p>叫模型用「火星文」改写：无范例时，它可能自创「每字换成另一字」的规律；给出真例（部分字改注音，如「要去冒险的人」→「要ㄑ冒险ㄉ人…」）后，输出才符合预期。</p>
+<hr />
+<h2 id="6-in-context-learning-与-gemini-15-神迹">6. In-context Learning 与 Gemini 1.5 神迹</h2>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/16_gpt3_incontext.webp" alt="GPT-3 In-context Learning 翻译例" /></p>
+<p>GPT-3 论文（<a href="https://arxiv.org/abs/2005.14165">2005.14165</a>）已指出：弱模型时，只说「Translate English to French」可能失败；给若干 <strong>英文→法文</strong> 范例后再问 cheese，成功率上升。</p>
+<p>此现象称 <strong>In-context “Learning”</strong>——<strong>Learning 必须加引号</strong>：</p>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/19_icl_no_param_change.webp" alt="ICL 不改变参数" /></p>
+<p><strong>关键点</strong>：<strong>参数完全不变</strong>；<span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8889em;vertical-align:-0.1944em;"></span><span class="mord mathnormal" style="margin-right:0.1076em;">f</span></span></span></span> 相同，只因输入变了输出才变。拿掉范例／教科书，能力立刻退回。</p>
+<h3 id="gemini-15--kalamang卡拉蒙语">Gemini 1.5 × Kalamang（卡拉蒙语）</h3>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/17_gemini15_kalamang.webp" alt="Gemini 1.5 长上下文翻译设定" /></p>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/18_kalamang_scores.webp" alt="人类评分：有无教科书差距" /></p>
+<p>技术报告神迹：翻译极稀有语言 <strong>Kalamang</strong>（据说世上仅数千使用者、网上几乎无语料）。无参考材料时各模型人类评分常 <strong>&lt;1／满分 6</strong>；把<strong>半本／整本文法书+字典</strong>塞进 context 后，Gemini 1.5（炫耀超长 context）可达约 <strong>4～5.5</strong>，接近人类学习者。</p>
+<p>后续分析（课堂引 <a href="https://arxiv.org/abs/2409.19151">2409.19151</a>）：真正有用的多半是书中的<strong>平行例句</strong>，而非文法解说——「Almost all improvements stem from the book’s parallel examples…」。</p>
+<hr />
+<h2 id="7-system-prompt以-claude-公开版为例">7. System Prompt：以 Claude 公开版为例</h2>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/20_claude_system_prompt.webp" alt="Claude System Prompt 内容类别" /></p>
+<p>上讲已介绍 System Prompt：平台方认为<strong>每次互动都该有的信息</strong>。Claude 官方公开版本（链接以屏幕为准，如 Anthropic system prompts 发布说明；课堂提 Claude Opus 相关、约 <strong>2516 words</strong>）。</p>
+<p>常见块（屏幕条列）：</p>
+<ul>
+<li>基本身份与产品信息（The assistant is Claude, created by Anthropic）  </li>
+<li>使用说明与限制（API 文档链接等）  </li>
+<li>互动态度与用户反馈（不高兴可建议按倒赞）  </li>
+<li>安全与禁止事项（不提供化学／核武器信息等）  </li>
+<li>回应风格与格式（<strong>never starts with ‘good question’</strong>——因接龙太容易接出这句）  </li>
+<li>知识与事实性（knowledge cutoff，课堂例 <strong>Jan 2025</strong>）  </li>
+<li>自我定位（不声称是人类或有意识）  </li>
+<li>错误处理（被纠正时先仔细想再承认——避免无脑附和）</li>
+</ul>
+<p><strong>关键点</strong>：你看到的「人格／日期／禁区」，很多是 <strong>System Prompt 写进去的接龙约束</strong>，不是权重里「天生知道」。</p>
+<hr />
+<h2 id="8-dialogue-history-与-long-term-memory">8. Dialogue History 与 Long-term Memory</h2>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/21_dialogue_history.webp" alt="Dialogue History 短期记忆" /></p>
+<p>多轮历史 = <strong>短期记忆</strong>：问「隔壁老王是谁」→ 泛泛虚构角色；教它「隔壁老王姓法、叫法老王」→ 同对话内再问会接上「法老王…」（甚至自行加戏「天下无敌王」）。<strong>以上对话并没有训练模型</strong>——只是历史被拼进 prompt 继续接龙。</p>
+<p>开新对话则遗忘——<strong>约到 2024 年 9 月之前</strong>的典型行为。</p>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/22_long_term_memory_ui.webp" alt="Long-term Memory UI" /></p>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/23_memory_who_am_i.webp" alt="问「我是什么样的人」" /></p>
+<p><strong>2024-09 后</strong> ChatGPT 等有<strong>长期记忆</strong>：在「自定义 ChatGPT／个人化」里开启记忆（口播：有两种记忆相关选项，细节以产品 UI 为准）。之后提问前会植入你看不见的记忆摘要。营销玩法：问「我是什么样的人」——多半说好话，并可能提到你聊过的课名等。</p>
+<p>长期记忆<strong>如何实现</strong>留给后文／后课；结尾会给可对照的技术套路供猜测。</p>
+<hr />
+<h2 id="9-外部资料与-rag">9. 外部资料与 RAG</h2>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/24_rag_diagram.webp" alt="RAG：搜索后生成" /></p>
+<p>模型知识有限且可能过时 → 先对网络／自有库<strong>检索</strong>，把额外信息并入 prompt 再接龙。专有名词：<strong>Retrieval-Augmented Generation (RAG)</strong>。作业二将实作；ChatGPT UI 勾选搜索即可体验。</p>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/25_glue_pizza_overview.webp" alt="胶水粘披萨：AI Overview 翻车" /></p>
+<p><strong>有搜索 ≠ 无敌</strong>。经典：Google AI Overview 测试期，「起司黏不住披萨」→ 建议加 <strong>1/8 无毒胶水</strong>——因检索到 Reddit 玩笑帖照单全收。</p>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/26_chatgpt_search_example.webp" alt="开启搜索仍可能错" /></p>
+<p>ChatGPT-4o 开搜索介绍「台大专业学程联盟」课程：网址可比关搜索时合理，但仍可能把课程<strong>一律说成进阶</strong>等细节错误。<strong>仍是对检索文本做接龙。</strong></p>
+<hr />
+<h2 id="10-tool-use原理文字幻觉与-colab">10. Tool Use：原理、文字幻觉与 Colab</h2>
+<p>搜索也是工具；Gmail／Calendar 等同理（Gemini 甚至可写入日历）。</p>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/27_tool_use_instructions.webp" alt="Tool Use 说明写入 Context" /></p>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/28_tool_use_loop.webp" alt="工具调用与 output 回填回路" /></p>
+<p><strong>通用写法（投影片示例，非唯一标准）</strong>：</p>
+<ol>
+<li>System／说明里写：知识不够就用工具；调用放在 <code>&lt;tool&gt;…&lt;/tool&gt;</code>；工具结果会在 <code>&lt;output&gt;…&lt;/output&gt;</code>。  </li>
+<li>列出具体工具，如 <code>Temperature(location, time)</code> 及范例。  </li>
+<li>User 问「2025-03-10 14:00 高雄气温」→ 模型接龙出<br /><code>&lt;tool&gt;Temperature('高雄','2025.03.10 14:00')&lt;/tool&gt;</code>  </li>
+<li><strong>这只是文字</strong>，不会自己跑函数 → 外层程序解析后真正调用，得到如「摄氏 32 度」，再写回 <code>&lt;output&gt;…&lt;/output&gt;</code>（可对用户隐藏）。  </li>
+<li>模型根据 output <strong>继续接龙</strong>成自然语言答案。</li>
+</ol>
+<p>工具说明也可用自然语言；现代模型不一定非要死板 JSON（视框架而定）。</p>
+<h3 id="colab-示范">Colab 示范</h3>
+<p>概念 Colab：<a href="https://colab.research.google.com/drive/1t347cQEyMikpHUHV_ap83A-mq9PMSl3O?usp=sharing">https://colab.research.google.com/drive/1t347cQEyMikpHUHV_ap83A-mq9PMSl3O?usp=sharing</a>  </p>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/29_colab_tool_use.webp" alt="Colab 工具使用笔记本" /></p>
+<p>流程要点（口播）：</p>
+<ul>
+<li>登录 HF；用上讲的 <strong><code>pipeline</code></strong>（实战最常用；上讲长篇是为讲清原理）。  </li>
+<li>示范模型：<strong>Gemma 2 9B</strong>（以屏幕为准）。  </li>
+<li>手写玩具工具：<code>multiply(a,b)</code>、<code>divide(a,b)</code>。  </li>
+<li>模型只会输出像 <code>multiply(3,4)</code> 的<strong>字符串</strong>；在 Python 里用 <strong><code>eval(...)</code></strong> 才会真执行得 12。</li>
+</ul>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/30_colab_fake_tool_call.webp" alt="仅文字接龙假装用工具" /></p>
+<p><strong>第一次坑</strong>：只把工具说明 +「111×222÷777」丢给模型 → 它会<strong>接龙出</strong>一整段「调用 multiply → 24642 → divide → 32.258…」。口播：<strong>「它只调用了一个寂寞」</strong>——<strong>从未真正跑工具</strong>；24642 是心算对的，除法 32.258 则是接龙错（真值约 31.71）。差 1 已惊人，但<strong>不是工具结果</strong>。</p>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/31_colab_real_tool_eval.webp" alt="真正用 eval 执行工具" /></p>
+<p><strong>正确套路</strong>：</p>
+<ol>
+<li>跑模型，若输出含工具请求，<strong>截取</strong> <code>&lt;tool&gt;</code> 内指令；  </li>
+<li><strong>丢掉</strong>它自己幻想的后续 output；  </li>
+<li><code>eval</code> 真执行，把真实结果塞回 context（Gemma 对 tool 角色支持弱：口播称<strong>没有真正 System Prompt</strong>，system 常被贴到首个 user 前；也无专用 tool 角色，只好把 output 当 user，并强调 <code>&lt;output&gt;</code> 标记以免误判）；  </li>
+<li>再生成；可能链式再调下一个工具。</li>
+</ol>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/32_colab_tool_result.webp" alt="工具真实结果回填后再答" /></p>
+<p>→ 最终数字应与 <code>eval</code> 一致。用户界面可隐藏中间 tool/output。</p>
+<hr />
+<h2 id="11-computer-use键鼠也是工具">11. Computer Use：键鼠也是工具</h2>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/33_computer_use_booking.webp" alt="Computer Use 订票等演示" /></p>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/34_computer_use_mouse_kb.webp" alt="键鼠坐标与点击也是工具" /></p>
+<p><strong>Computer Use</strong>：模型用鼠标／键盘操控电脑（Anthropic、OpenAI Agent 等）。人类能用电脑做的事，模型原则上也能做——但仍不稳定（课堂订票卡在验证码等）。</p>
+<p>原理同 Tool Use：给<strong>屏幕截图</strong> + 工具说明（移到坐标、单击、键盘输入）→ 模型输出下一步动作。课堂用 ChatGPT：<strong>要订阅李宏毅 YouTube</strong> → 输出移到约 <strong>(604, 304)</strong>（搜索栏），再左键、键入、Enter。<strong>需较强／Agent 模式</strong>；更旧 GPT-4 可能做不到。</p>
+<hr />
+<h2 id="12-模型自己产生的-reasoning">12. 模型自己产生的 Reasoning</h2>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/35_reasoning_models.webp" alt="可深度思考的模型系列" /></p>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/36_inner_monologue.webp" alt="脑内小剧场再给最终答案" /></p>
+<p>Context 还可含<strong>模型自己生成的思考过程</strong>（ChatGPT o 系列、DeepSeek R、Gemini Deep Think 等）：先「脑内小剧场」——规划、尝试 A/B/C、验证——再给最终答案。用户可选择不看，或平台只给摘要（ChatGPT 常不给完整链）。</p>
+<p>这是<strong>模型自己写入的 context</strong>，再据此接龙出终答。训练原理参见他课（投影片链到相关影片）。</p>
+<hr />
+<h2 id="13-小结context-很长核心是别塞爆">13. 小结：Context 很长，核心是别塞爆</h2>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/37_what_in_context_summary.webp" alt="Context 内容清单与 CE 目标" /></p>
+<p>Context 可能包括：</p>
+<ul>
+<li>User prompt（含范例等）  </li>
+<li>System prompt  </li>
+<li>Dialogue history  </li>
+<li>Memory  </li>
+<li>外部检索信息  </li>
+<li>Tool use 轨迹  </li>
+<li>Reasoning</li>
+</ul>
+<p>→ <strong>Very long!!!</strong><br /><strong>Context Engineering 核心目标：避免塞爆 Context。</strong></p>
+<hr />
+<h2 id="14-为何-agent-时代特别需要-ce">14. 为何 Agent 时代特别需要 CE</h2>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/38_qa_vs_agentic_vs_agent.webp" alt="一问一答 / Agentic Workflow / AI Agent" /></p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>层级</th>
+<th>含义</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>一般使用</td>
+<td><strong>一问一答</strong></td>
+</tr>
+<tr>
+<td>Agentic Workflow</td>
+<td>固定 <strong>SOP</strong> 多步（如批改作业：查相关性 → 给分 → 分数检查；防 Prompt Injection）</td>
+</tr>
+<tr>
+<td><strong>AI Agent</strong></td>
+<td><strong>自己决定步骤</strong>，并依环境反馈<strong>灵活改计划</strong>（调研→假设→实验／写代码→循环）</td>
+</tr>
+</tbody></table>
+</div><p>口播：「Agent」常译「人工智能代理人」。</p>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/39_agent_loop.webp" alt="Goal / Observation / Action 循环" /></p>
+<p>循环：<strong>Goal</strong> → 根据 <strong>Observation</strong> 选 <strong>Action</strong>（工具／代码／对人说话…）→ 环境（工具+用户）反馈新 Observation → 再行动。相对传统 Agent（如 AlphaGo 动作集固定）：LLM <strong>输出近乎无限可能</strong>，且可用<strong>人类语言</strong>给反馈。</p>
+<h3 id="gemini-cli-现场感">Gemini CLI 现场感</h3>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/42_gemini_cli_link.webp" alt="Gemini CLI" /></p>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/40_gemini_cli_start.webp" alt="CLI 启动提示" /></p>
+<p>免费可玩：<a href="https://github.com/google-gemini/gemini-cli">google-gemini/gemini-cli</a>（口播：可能用到 Gemini 1.5 Pro 等）。<strong>危险</strong>：真碰本地电脑（关投影片、删文件都可能；关直播／关机则另说）。ChatGPT Agent Mode 多用云端机，较不影响本机。</p>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/41_gemini_cli_snake.webp" alt="写贪食蛇并改速度" /></p>
+<p>演示：做贪食蛇 → 建文件夹、写 html/css/js、允许操作；嫌太快 → 它把延时 100 改 150。Context 用量一开始可能仅约 <strong>1%</strong>。关投影片后再让 CLI 打开，它可能不知道关了哪个，需人指定路径（如 ML 下 Agent v6）。</p>
+<hr />
+<h2 id="15-从-llm-看-agent仍是接龙挑战是输入过长">15. 从 LLM 看 Agent：仍是接龙；挑战是输入过长</h2>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/43_agent_as_autocomplete.webp" alt="sys / obs / action 序列仍是 LLM 接龙" /></p>
+<p>从 LLM 视角：始终是<br /><code>sys, obs1 → act1</code>；<code>sys, obs1, act1, obs2 → act2</code> …<br /><strong>不是新技术，是榨干接龙能力做长程任务。</strong></p>
+<p>挑战：步骤一多（写博士论文级），<strong>输入爆炸</strong> → 模型「发疯」、接龙崩坏。</p>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/44_context_window_evolution.webp" alt="Context Window 演化图" /></p>
+<p>各厂宣传 <strong>Context Window Size</strong>（训练时见过的最大输入量级；再长行为未定义）。口播量级印象：GPT-4 约三万+ → Claude 十万 → Gemini 百万 → Llama 4 号称千万等（<strong>点状演化图以屏幕为准</strong>）。</p>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/45_harry_potter_context.webp" alt="哈利波特+魔戒塞进窗口的比喻" /></p>
+<p>Gemini 1.5 约 <strong>200 万</strong> token ≈ 读完哈利波特系列 + 几乎三本魔戒——但：</p>
+<blockquote>
+<p><strong>能读上百万 token，并不代表能读「懂」上百万 token。</strong></p>
+</blockquote>
+<hr />
+<h2 id="16-长上下文的坑看不下去lost-in-the-middlecontext-rot">16. 长上下文的坑：看不下去、Lost in the Middle、Context Rot</h2>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/46_rag_more_docs_worse.webp" alt="RAG 资料越多未必越好" /></p>
+<p>Databricks 等实验：检索 token 增多，正确率常<strong>先升后降</strong>；有的大模型「塞最多」甚至<strong>差过只塞最少</strong>。</p>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/47_lost_in_the_middle.webp" alt="Lost in the Middle" /></p>
+<p><a href="https://arxiv.org/abs/2307.03172">Lost in the Middle</a>：约 20 篇文档、~4k token 时，答案在<strong>开头／结尾</strong>较好，在<strong>中间</strong>显著变差；中间时甚至不如<strong>不给 context、只靠参数知识</strong>。人类记忆也偏开头结尾。</p>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/48_lost_in_conversation.webp" alt="Lost in the Conversation" /></p>
+<p>长对话把需求「挤牙膏」拆多轮，往往<strong>不如一次讲清</strong>（能力下降、更不稳定）。指标名 Capability / Unreliability 为论文自定。</p>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/49_context_rot.webp" alt="Context Rot 复制实验" /></p>
+<p><a href="https://research.trychroma.com/context-rot">Context Rot</a>：最简实验——复制一长串 “Apple…”，中间插入 “Apples”。输入变长（远未到百万上限，约 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8141em;"></span><span class="mord">1</span><span class="mord"><span class="mord">0</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8141em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">4</span></span></span></span></span></span></span></span></span></span></span> token 量级就已垮）时，多模型复制准确率骤降。</p>
+<p>→ <strong>窗口大 ≠ 真能用满</strong>；必须主动管理 context。</p>
+<hr />
+<h2 id="17-ce-基本方法放进去清出来">17. CE 基本方法：放进去／清出来</h2>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/50_ce_put_in_take_out.webp" alt="把需要的放进、不需要的清出" /></p>
+<p>两句话：</p>
+<ol>
+<li><strong>把需要的放进去</strong>；  </li>
+<li><strong>把不需要的清出来</strong>。</li>
+</ol>
+<p>两者往往也<strong>由（小）语言模型辅助</strong>完成。常用三大招：<strong>Select / Compress / Multi-Agent</strong>。细节日新月异，本讲抓大概念。</p>
+<hr />
+<h2 id="18-招数一select挑选">18. 招数一：Select（挑选）</h2>
+<h3 id="181-rag-本身就是-select">18.1 RAG 本身就是 Select</h3>
+<p>不要把整网塞进 context；只检索相关片段。</p>
+<h3 id="182-加强-rag-管线">18.2 加强 RAG 管线</h3>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/51_select_rag_keywords.webp" alt="关键词抽取与 Reranking" /></p>
+<ul>
+<li>用 LLM 从 User Prompt <strong>抽搜索关键词</strong>；  </li>
+<li>检索后用 <strong>Small LLM 做 Reranking</strong>，只留最相关文档进主模型 context。</li>
+</ul>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/52_provence_sentences.webp" alt="Provence：挑到句子级" /></p>
+<p><a href="https://arxiv.org/abs/2501.16214">Provence</a>：小到 <strong>&lt;300M</strong> 参数的模型按句判断是否与 prompt 相关，进一步压缩。</p>
+<h3 id="183-tool-rag">18.3 Tool RAG</h3>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/53_tool_rag.webp" alt="不要把全部工具说明塞进 Context" /></p>
+<p>工具说明也占 context。上千工具时做 <strong>Tool RAG</strong>：把说明书当「文档」检索，只注入相关工具。研究与经验：<strong>工具太多模型会疯</strong>；less is more。早期 ChatGPT <strong>Plugin 最多选 3 个</strong>——现已淡出，但限制动机可理解。</p>
+<h3 id="184-memory-rag">18.4 Memory RAG</h3>
+<p>不能把 Agent「一生经历」每次全塞进 context。记忆外置，需要时再检索。</p>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/54_stanford_town.webp" alt="Stanford 小镇" /></p>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/55_memory_stream.webp" alt="Memory Stream 示例" /></p>
+<p>经典：<strong>Stanford Town / Generative Agents</strong>（<a href="https://arxiv.org/abs/2304.03442">2304.03442</a>）：角色记忆在 <strong>Memory Stream</strong>，不进主 context；相关时再取。课堂链到旧讲解影片。</p>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/56_streambench.webp" alt="StreamBench" /></p>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/57_white_bear_memprompt.webp" alt="白熊：MemPrompt 反效果" /></p>
+<p><a href="https://arxiv.org/abs/2406.08747">StreamBench</a>（Appier 等）：序列任务上测记忆策略。口播：<strong>叫你不要想「白熊」反而更常想白熊</strong>——某些「把错误示范放进记忆／prompt」的做法可能有害；以论文消融图为准。</p>
+<hr />
+<h2 id="19-招数二compress压缩">19. 招数二：Compress（压缩）</h2>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/58_compress_summary.webp" alt="把旧 obs/act 摘要成 history" /></p>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/59_recursive_compress.webp" alt="递归压缩：遥远记忆随风而逝" /></p>
+<p>长轨迹：对旧 <code>obs/act</code> 做<strong>摘要</strong>，只留 <code>history + 最近几步</code>。可<strong>递归压缩</strong>——越远越糊（「随风而逝」）。口播猜测 ChatGPT 短期／滑动记忆类似；问「你记得什么」会变；叫它忘记某课「有时有用有时没用」。</p>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/60_compress_computer_use.webp" alt="Computer Use 琐碎轨迹应摘要" /></p>
+<p>Computer Use 尤其碎：移鼠标、点右键、关广告…订位成功后 context 只需：<br />「<strong>A 餐厅订位成功，9/19 18:00，十人</strong>」——无需广告弹窗细节。</p>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/61_compress_to_disk_rag.webp" alt="摘要外再留硬盘路径供日后读取" /></p>
+<p>怕摘要丢信息：原文丢<strong>硬盘</strong>（近乎无限），日后再 RAG；或在摘要里留指针：「详情见 <code>那年夏天的美好回忆.txt</code>」，若 Agent 能开文件可精确回读，降低纯向量检索找错的风险。</p>
+<hr />
+<h2 id="20-招数三multi-agent">20. 招数三：Multi-Agent</h2>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/62_multi_agent_chatdev.webp" alt="ChatDev 多角色" /></p>
+<p><a href="https://github.com/OpenBMB/ChatDev">ChatDev</a> 等：CEO／CTO／programmer／reviewer／tester 分工。好处不只「专长不同」，从 CE 看更是<strong>拆 context</strong>。</p>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/63_single_agent_travel.webp" alt="单 Agent 出游：context 易爆" /></p>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/64_multi_agent_travel.webp" alt="Lead + 订餐 Agent + 订旅馆 Agent" /></p>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/65_multi_agent_context_split.webp" alt="各 Agent context 只含自己事务" /></p>
+<p>单 Agent 规划出游 + Computer Use 订餐厅 + 订旅馆 → <strong>窗口迅速塞满</strong>。<br />Multi-Agent：Lead 只记「订好了」；订餐 Agent context <strong>没有</strong>订旅馆细节，反之亦然——<strong>即使专长相同，拆开也能减负</strong>。</p>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/66_overview_paper_agents.webp" alt="分论文摘要再写 overview" /></p>
+<p>写 overview paper：不必把上千篇塞同一 context；每篇（或每批）一个 Agent 出摘要，再汇总给写作 Agent——类似人类社会分工。</p>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/67_langchain_multiagent_bench.webp" alt="LangChain：难任务上 multi-agent 优势大" /></p>
+<p><a href="https://blog.langchain.com/benchmarking-multi-agent-architectures/">LangChain 评测博客</a>：简单任务 single-agent 可能更好（信息集中、无沟通损耗）；<strong>任务很难时 multi-agent 优势巨大</strong>。代价：A 不知 B（订的餐厅离旅馆很远）——组织成本与人类公司类似。</p>
+<hr />
+<h2 id="21-工程经验">21. 工程经验</h2>
+<ol>
+<li><strong>先改 x 再幻想改 f</strong>：封闭模型下，输入工程是你真正可控的杠杆。  </li>
+<li><strong>CE ≈ 自动化的 PE</strong>：少迷信咒语，多做检索、截断、摘要、分工。  </li>
+<li><strong>前提与范例 &gt; 空喊风格</strong>：消歧义、In-context 示例往往立竿见影。  </li>
+<li><strong>ICL 不是训练</strong>：参数不变；别以为聊天能「教会」跨会话能力（除非产品做了记忆）。  </li>
+<li><strong>System Prompt 决定人格与红线</strong>：读公开 system prompt 能解释大量产品行为。  </li>
+<li><strong>RAG／搜索会放大网页噪声</strong>：胶水披萨、玩笑帖都可能进答案。  </li>
+<li><strong>Tool call 是文本协议</strong>：必须有外层执行器；谨防「只调用了寂寞」。  </li>
+<li><strong><code>eval</code> 仅限教学沙箱</strong>：生产环境应对白名单工具，勿对模型输出盲目 eval。  </li>
+<li><strong>Computer Use = 视觉 + 键鼠工具</strong>：脆、慢、验证码敌对；摘要掉轨迹。  </li>
+<li><strong>窗口规格是广告；可用长度看任务曲线</strong>：Lost in the Middle / Context Rot。  </li>
+<li><strong>一次把需求说清</strong>，优于冗长多轮挤牙膏。  </li>
+<li><strong>Select</strong>：文档 RAG、句子级过滤、Tool RAG、Memory RAG。  </li>
+<li><strong>Compress</strong>：递归摘要 + 冷存储指针。  </li>
+<li><strong>Multi-Agent</strong>：为 context 隔离而拆，不只为角色扮演。  </li>
+<li><strong>简单任务别强行上多 Agent</strong>；复杂长程再上。  </li>
+<li><strong>Gemini CLI 等本地 Agent 权限恐怖</strong>：删除／关进程前要人工门禁。  </li>
+<li><strong>作业二对齐本讲 RAG 主线</strong>；工具课以 Colab 协议为准。</li>
+</ol>
+<hr />
+<h2 id="22-数字核对与口播勘误">22. 数字核对与口播勘误</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>项目</th>
+<th>口播／字幕</th>
+<th>屏幕或材料</th>
+<th>笔记采纳</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>时长</td>
+<td>约 1:50:08</td>
+<td>≈6607 s</td>
+<td>媒体</td>
+</tr>
+<tr>
+<td>字幕</td>
+<td>zh-TW</td>
+<td>yt-dlp <code>lecture.zh-TW.srt</code></td>
+<td>作课程字幕处理</td>
+</tr>
+<tr>
+<td>ways 回应长度</td>
+<td>18.6 / 23.76 / 34.3</td>
+<td>投影片图</td>
+<td>口播+图</td>
+</tr>
+<tr>
+<td>GPT-3.5 数学</td>
+<td>72→88；85→89</td>
+<td>旧投影片表</td>
+<td>表</td>
+</tr>
+<tr>
+<td>Claude system</td>
+<td>&gt;2500 字／2516 words</td>
+<td>屏幕</td>
+<td>屏幕</td>
+</tr>
+<tr>
+<td>知识截止</td>
+<td>Jan 2025</td>
+<td>Claude 条列</td>
+<td>屏幕</td>
+</tr>
+<tr>
+<td>Temperature 例</td>
+<td>高雄 32°C</td>
+<td>投影片</td>
+<td>示意</td>
+</tr>
+<tr>
+<td>111×222</td>
+<td>24642</td>
+<td>口播</td>
+<td>一致</td>
+</tr>
+<tr>
+<td>24642÷777</td>
+<td>模型 32.258；真≈31.71</td>
+<td>口播验算</td>
+<td>口播</td>
+</tr>
+<tr>
+<td>鼠标坐标</td>
+<td>(604, 304)</td>
+<td>口播实测</td>
+<td>口播</td>
+</tr>
+<tr>
+<td>Context 演化数字</td>
+<td>3万／10万／100万／1000万等</td>
+<td>演化图</td>
+<td><strong>以屏幕点位为准</strong></td>
+</tr>
+<tr>
+<td>Gemini 1.5</td>
+<td>~200 万 token</td>
+<td>投影片比喻</td>
+<td>屏幕</td>
+</tr>
+<tr>
+<td>Provence</td>
+<td>&lt;300M</td>
+<td>口播</td>
+<td>口播</td>
+</tr>
+<tr>
+<td>Plugin 上限</td>
+<td>3 个工具</td>
+<td>口播回忆</td>
+<td>口播</td>
+</tr>
+<tr>
+<td>请假字数</td>
+<td>100 字／口播 50 字</td>
+<td>投影片 100</td>
+<td>表内注明</td>
+</tr>
+<tr>
+<td>DeepSeek／o 系列</td>
+<td>口播「DeepMind R」等口误风险</td>
+<td>屏幕 “DeepSeek R”</td>
+<td><strong>以屏幕为准</strong></td>
+</tr>
+<tr>
+<td>胶水披萨</td>
+<td>1/8 胶水</td>
+<td>公开梗图</td>
+<td>一致</td>
+</tr>
+</tbody></table>
+</div><hr />
+<h2 id="本讲收束">本讲收束</h2>
+<p>读完应能：</p>
+<ol>
+<li>说明 CE 与 PE 同概念、不同关注点，以及咒语式 PE 为何过时；  </li>
+<li>列出 Context 常见组成，并举例前提、范例、System、记忆、RAG、Tool、Reasoning；  </li>
+<li>讲清 Tool Use「文本协议 + 外置执行」，避免幻觉式假调用；  </li>
+<li>解释 Agent／Agentic Workflow 与「仍是接龙」视角；  </li>
+<li>列举长上下文失效模式，并掌握 Select／Compress／Multi-Agent 三大套路。</li>
+</ol>
+<p><em>课堂截图取自 YouTube 影片画面（裁切投影区）；术语与论文编号与官方 Agent.pdf 核对。本 zip 不含原始影片、完整字幕与官方 PDF。</em></p>
+</article>
+ <div class="adjacent"><a href="../GenAI-ML-2025-Lecture-01-Generative-AI-Principles-notes/">上一节 <strong>生成式 AI 的原理</strong></a><a href="../GenAI-ML-2025-Lecture-03-Anatomy-of-LLM-notes/">下一节 <strong>解剖大型语言模型 →</strong></a></div>
+ </div><aside class="rail"><div><h3><svg aria-hidden="true" class="lucide lucide-list" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M3 5h.01" /> <path d="M3 12h.01" /> <path d="M3 19h.01" /> <path d="M8 5h13" /> <path d="M8 12h13" /> <path d="M8 19h13" /> </svg>本节目录</h3><nav class="toc" aria-label="本节目录"><a href="#目录">目录</a><a href="#1-开场什么是-context-engineering">1. 开场：什么是 Context Engineering</a><a href="#2-改-f-还是改-x本讲只改输入">2. 改 f 还是改 x：本讲只改输入</a><a href="#3-context-engineering-vs-prompt-engineering">3. Context Engineering vs Prompt Engineering</a><a href="#4-大纲三部分">4. 大纲三部分</a><a href="#5-context-里要有什么user-prompt">5. Context 里要有什么：User Prompt</a><a href="#6-in-context-learning-与-gemini-15-神迹">6. In-context Learning 与 Gemini 1.5 神迹</a><a href="#7-system-prompt以-claude-公开版为例">7. System Prompt：以 Claude 公开版为例</a><a href="#8-dialogue-history-与-long-term-memory">8. Dialogue History 与 Long-term Memory</a><a href="#9-外部资料与-rag">9. 外部资料与 RAG</a><a href="#10-tool-use原理文字幻觉与-colab">10. Tool Use：原理、文字幻觉与 Colab</a><a href="#11-computer-use键鼠也是工具">11. Computer Use：键鼠也是工具</a><a href="#12-模型自己产生的-reasoning">12. 模型自己产生的 Reasoning</a><a href="#13-小结context-很长核心是别塞爆">13. 小结：Context 很长，核心是别塞爆</a><a href="#14-为何-agent-时代特别需要-ce">14. 为何 Agent 时代特别需要 CE</a><a href="#15-从-llm-看-agent仍是接龙挑战是输入过长">15. 从 LLM 看 Agent：仍是接龙；挑战是输入过长</a><a href="#16-长上下文的坑看不下去lost-in-the-middlecontext-rot">16. 长上下文的坑：看不下去、Lost in the Middle、Context Rot</a><a href="#17-ce-基本方法放进去清出来">17. CE 基本方法：放进去／清出来</a><a href="#18-招数一select挑选">18. 招数一：Select（挑选）</a><a href="#19-招数二compress压缩">19. 招数二：Compress（压缩）</a><a href="#20-招数三multi-agent">20. 招数三：Multi-Agent</a><a href="#21-工程经验">21. 工程经验</a><a href="#22-数字核对与口播勘误">22. 数字核对与口播勘误</a><a href="#本讲收束">本讲收束</a></nav>
+ <a class="more" href="../"><svg aria-hidden="true" class="lucide lucide-library" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="m16 6 4 14" /> <path d="M12 6v14" /> <path d="M8 8v12" /> <path d="M4 4v16" /> </svg>系列全部课时</a></div></aside></div>
+ <button id="top" aria-label="返回页首" hidden><svg aria-hidden="true" class="lucide lucide-arrow-up" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="m5 12 7-7 7 7" /> <path d="M12 19V5" /> </svg></button>
+ <dialog id="zoom" aria-label="查看大图"><button aria-label="关闭大图"><svg aria-hidden="true" class="lucide lucide-x" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M18 6 6 18" /> <path d="m6 6 12 12" /> </svg></button><img alt=""></dialog></main>
+<footer class="wrap"><div><b>ML Notes</b> · 李宏毅课程学习笔记</div><div><a class="" href="https://speech.ee.ntu.edu.tw/~hylee/" target="_blank" rel="noopener noreferrer">李宏毅主页</a> <a class="" href="https://vangong1999.github.io/ai-inference/" target="_blank" rel="noopener noreferrer">AI Inference</a> <a class="" href="https://github.com/VanGong1999/hung-yi-lee-learning-notes" target="_blank" rel="noopener noreferrer">GitHub <svg aria-hidden="true" class="lucide lucide-arrow-up-right" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M7 7h10v10" /> <path d="M7 17 17 7" /> </svg></a></div></footer>
+<dialog id="searchBox" aria-label="搜索课程"><div class="search-box"><svg aria-hidden="true" class="lucide lucide-search" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="m21 21-4.34-4.34" /> <circle cx="11" cy="11" r="8" /> </svg><input type="search" autocomplete="off" placeholder="搜课程、概念或关键词" aria-label="搜索关键词" autofocus><button aria-label="关闭搜索"><svg aria-hidden="true" class="lucide lucide-x" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M18 6 6 18" /> <path d="m6 6 12 12" /> </svg></button></div><div class="results"></div></dialog>
+</body></html>

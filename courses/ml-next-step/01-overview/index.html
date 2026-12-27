@@ -1,0 +1,464 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>机器学习的下一步 · 李宏毅机器学习笔记</title><meta name="description" content="当模型走出训练集，准确率之外还有哪些问题？从未知样本、模型解释和持续更新三个场景选择接下来值得学习的专题。">
+<link rel="canonical" href="https://vangong1999.github.io/hung-yi-lee-learning-notes/courses/ml-next-step/01-overview/"><link rel="icon" href="../../../assets/book.svg">
+<script>try{if(localStorage.getItem("lee:theme")==="dark")document.documentElement.dataset.theme="dark"}catch{}</script>
+<link rel="stylesheet" href="../../../assets/katex.css">
+<link rel="stylesheet" href="../../../assets/site.css">
+<script defer src="../../../assets/index.js"></script><script defer src="../../../assets/app.js"></script>
+</head>
+<body data-base="../../../" data-path="courses/ml-next-step/01-overview/">
+<a class="skip" href="#main">跳至正文</a>
+<header class="top"><div class="wrap bar">
+<a href="../../../" class="brand"><img src="../../../assets/book.svg" width="36" height="36" alt="">ML Notes</a>
+<nav><a href="../../../" >课程总览</a><a href="../../../lessons/" aria-current="page">课时索引</a><a href="../../../history/" >学习记录</a><a href="../../../about/" >关于</a></nav>
+<div class="actions"><button type="button" data-search aria-label="搜索课时"><svg aria-hidden="true" class="lucide lucide-search" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="m21 21-4.34-4.34" /> <circle cx="11" cy="11" r="8" /> </svg></button><button id="theme" aria-label="切换深浅模式"><svg aria-hidden="true" class="lucide lucide-moon" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401" /> </svg><svg aria-hidden="true" class="lucide lucide-sun" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <circle cx="12" cy="12" r="4" /> <path d="M12 2v2" /> <path d="M12 20v2" /> <path d="m4.93 4.93 1.41 1.41" /> <path d="m17.66 17.66 1.41 1.41" /> <path d="M2 12h2" /> <path d="M20 12h2" /> <path d="m6.34 17.66-1.41 1.41" /> <path d="m19.07 4.93-1.41 1.41" /> </svg></button><a class="github" href="https://github.com/VanGong1999/hung-yi-lee-learning-notes" target="_blank" rel="noopener noreferrer"><svg aria-hidden="true" class="lucide lucide-github" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M15 22v-4a4.8 4.8 0 0 0-1-3.5c3 0 6-2 6-5.5.08-1.25-.27-2.48-1-3.5.28-1.15.28-2.35 0-3.5 0 0-1 0-3 1.5-2.64-.5-5.36-.5-8 0C6 2 5 2 5 2c-.3 1.15-.3 2.35 0 3.5A5.403 5.403 0 0 0 4 9c0 3.5 3 5.5 6 5.5-.39.49-.68 1.05-.85 1.65-.17.6-.22 1.23-.15 1.85v4" /> <path d="M9 18c-4.51 2-5-2-7-2" /> </svg><span>GitHub</span></a></div>
+</div></header>
+<main id="main" class="wrap"><div class="progress"></div><div class="crumb"><a href="../../../">课程总览</a><svg aria-hidden="true" class="lucide lucide-chevron-right" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="m9 18 6-6-6-6" /> </svg><a href="../">机器学习进阶</a></div>
+ <div class="reading"><div class="column">
+ <section class="lesson-head"><small class="eyebrow">第 01 讲 <i></i> 17 张配图</small><h1>机器学习的下一步</h1><p>当模型走出训练集，准确率之外还有哪些问题？从未知样本、模型解释和持续更新三个场景选择接下来值得学习的专题。</p>
+ <div class="buttons"><a href="#notes" class="btn primary"><svg aria-hidden="true" class="lucide lucide-book-open" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M12 7v14" /> <path d="M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z" /> </svg>阅读笔记</a>
+ <a class="btn" href="https://www.youtube.com/watch?v=XnyM3-xtxHs" target="_blank" rel="noopener noreferrer"><svg aria-hidden="true" class="lucide lucide-youtube" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M2.5 17a24.12 24.12 0 0 1 0-10 2 2 0 0 1 1.4-1.4 49.56 49.56 0 0 1 16.2 0A2 2 0 0 1 21.5 7a24.12 24.12 0 0 1 0 10 2 2 0 0 1-1.4 1.4 49.55 49.55 0 0 1-16.2 0A2 2 0 0 1 2.5 17" /> <path d="m10 15 5-3-5-3z" /> </svg>YouTube 原课<svg aria-hidden="true" class="lucide lucide-arrow-up-right" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M7 7h10v10" /> <path d="M7 17 17 7" /> </svg></a>
+ <a class="btn" href="https://speech.ee.ntu.edu.tw/~tlkagk/courses/ML_2019/Lecture/introduction%20%28v8%29.pdf#page=61" target="_blank" rel="noopener noreferrer"><svg aria-hidden="true" class="lucide lucide-file-text" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z" /> <path d="M14 2v5a1 1 0 0 0 1 1h5" /> <path d="M10 9H8" /> <path d="M16 13H8" /> <path d="M16 17H8" /> </svg>讲义 PDF<svg aria-hidden="true" class="lucide lucide-arrow-up-right" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M7 7h10v10" /> <path d="M7 17 17 7" /> </svg></a></div><p class="resource">本专题位于课程导论讲义的末尾，建议从第 61 页开始。</p>
+ 
+ </section>
+ <details class="mobile-toc"><summary>本节目录</summary><nav class="toc" aria-label="本节目录"><a href="#目录">目录</a><a href="#1-课程开场什么是机器学习的下一步00000030">1. 课程开场：什么是“机器学习的下一步”（00:00–00:30）</a><a href="#2-机器能不能知道我不知道anomaly-detection00300120">2. 机器能不能知道“我不知道”——Anomaly Detection（00:30–01:20）</a><a href="#3-说出为什么我知道explainable-ai01200455">3. 说出为什么“我知道”——Explainable AI（01:20–04:55）</a><a href="#4-机器的错觉adversarial-attack04550645">4. 机器的错觉？——Adversarial Attack（04:55–06:45）</a><a href="#5-终身学习life-long-learning06450846">5. 终身学习（Life-long Learning）（06:45–08:46）</a><a href="#6-学习如何学习meta-learning--learn-to-learn08460946">6. 学习如何学习（Meta-learning / Learn to Learn）（08:46–09:46）</a><a href="#7-一定需要很多训练资料吗few-shot--zero-shot-learning09461055">7. 一定需要很多训练资料吗？——Few-shot / Zero-shot Learning（09:46–10:55）</a><a href="#8-增强式学习真的能用吗reinforcement-learning-的样本效率10551224">8. 增强式学习真的能用吗？——Reinforcement Learning 的样本效率（10:55–12:24）</a><a href="#9-神经网络压缩network-compression12241321">9. 神经网络压缩（Network Compression）（12:24–13:21）</a><a href="#10-机器学习的谎言训练资料与测试资料分布不一样13211508">10. 机器学习的谎言：训练资料与测试资料分布不一样（13:21–15:08）</a><a href="#11-本讲总结九个下一步15081527">11. 本讲总结：九个“下一步”（15:08–15:27）</a><a href="#12-核心直觉与工程经验">12. 核心直觉与工程经验</a><a href="#13-数字与术语核对--口播勘误">13. 数字与术语核对 / 口播勘误</a></nav></details>
+ <div id="notes" class="tools"><b>课堂笔记</b><button id="mark" aria-pressed="false"><svg aria-hidden="true" class="lucide lucide-circle-check" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <circle cx="12" cy="12" r="10" /> <path d="m9 12 2 2 4-4" /> </svg><span>标为已读</span></button><button data-font="-1" aria-label="缩小字号">A−</button><button data-font="1" aria-label="放大字号">A+</button><button id="print" aria-label="打印或另存为 PDF" title="打印或另存为 PDF"><svg aria-hidden="true" class="lucide lucide-printer" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2" /> <path d="M6 9V3a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v6" /> <rect x="6" y="14" width="12" height="8" rx="1" /> </svg></button></div>
+ <article><ul>
+<li><strong>视频</strong>：01. The Next Step for Machine Learning — <a href="https://www.youtube.com/watch?v=XnyM3-xtxHs">https://www.youtube.com/watch?v=XnyM3-xtxHs</a></li>
+<li><strong>讲者</strong>：李宏毅（台湾大学）</li>
+<li><strong>时长</strong>：15:27</li>
+<li><strong>定位</strong>：ML Next Step 系列的<strong>导论课</strong>。这门课要讲的是“过去课堂上没有讲过的技术”，也就是：<strong>如果要把机器学习真正用到日常生活中，还缺哪些技术、还要克服哪些难题？</strong></li>
+<li><strong>字幕来源</strong>：原视频无 YouTube 字幕，本文根据本地语音转写整理，并与 PPT 画面逐页核对。</li>
+</ul>
+<hr />
+<h2 id="目录">目录</h2>
+<ol>
+<li>课程开场：什么是“机器学习的下一步”</li>
+<li>机器能不能知道“我不知道”——Anomaly Detection</li>
+<li>说出为什么“我知道”——Explainable AI</li>
+<li>机器的错觉？——Adversarial Attack</li>
+<li>终身学习（Life-long Learning）</li>
+<li>学习如何学习（Meta-learning / Learn to Learn）</li>
+<li>一定需要很多训练资料吗？——Few-shot / Zero-shot Learning</li>
+<li>增强式学习真的能用吗？——Reinforcement Learning 的样本效率</li>
+<li>神经网络压缩（Network Compression）</li>
+<li>机器学习的谎言：训练资料与测试资料分布不一样</li>
+<li>本讲总结：九个“下一步”</li>
+<li>核心直觉与工程经验</li>
+<li>数字与术语核对 / 口播勘误</li>
+</ol>
+<hr />
+<h2 id="1-课程开场什么是机器学习的下一步00000030">1. 课程开场：什么是“机器学习的下一步”（00:00–00:30）</h2>
+<p>老师开场说明：之前讲过的那些技术，在过去的课堂上或多或少都提到过；而<strong>这门课想讲一些过去从来没有讲过的技术</strong>。老师把这些技术看作“<strong>机器学习的下一步</strong>”，核心问题是：</p>
+<blockquote>
+<p><strong>假设我们今天要把机器学习的技术真的用在日常生活中，还有哪些技术是我们需要的？还有哪些难题是我们需要克服的？</strong></p>
+</blockquote>
+<p>标题页副标题正是：<strong>“在真實的應用中還少了甚麼”</strong>（在真实的应用中还少了什么）。</p>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/01_title.webp" alt="标题页：機器學習的下一步，副标题“在真實的應用中還少了甚麼”" /></p>
+<hr />
+<h2 id="2-机器能不能知道我不知道anomaly-detection00300120">2. 机器能不能知道“我不知道”——Anomaly Detection（00:30–01:20）</h2>
+<h3 id="21-问题">2.1 问题</h3>
+<p>第一个问题是：<strong>机器能不能知道“我不知道”这件事情？</strong> 老师说这是一个很“形而上”的问题——“你知道你不知道”，机器能不能知道这件事？</p>
+<h3 id="22-例子动物分类器遇到动漫人物">2.2 例子：动物分类器遇到动漫人物</h3>
+<ul>
+<li>很多时候你训练一个<strong>动物分类器（Animal Classifier）</strong>。它看到一张猫的图片，知道这是一只猫，<strong>正确率可能非常非常高</strong>。</li>
+<li>但是<strong>真的把这个系统上线的时候</strong>，人家只会乖乖丢一只动物给你吗？他可能丢一个<strong>动漫人物</strong>给你（PPT 中是凉宫春日的形象）。</li>
+<li>这时机器会怎样？<ul>
+<li>是<strong>硬把这个动漫人物塞成某一只动物</strong>，觉得它长得“最像猫”？</li>
+<li>还是机器<strong>有能力知道“这是我不知道的怪东西”</strong>，回答“我不知道这是什么”？</li>
+</ul>
+</li>
+</ul>
+<h3 id="23-技术名称">2.3 技术名称</h3>
+<p>这种让机器<strong>知道自己不知道</strong>的技术叫做 <strong>Anomaly Detection（异常检测）</strong>。</p>
+<p>PPT 上半部分：猫咪图片 → Animal Classifier → “這是貓咪”（这是猫咪）；下半部分：动漫人物 → 分类器 → “我不知道 這是甚麼”（我不知道这是什么），标注为 <strong>Anomaly Detection</strong>。</p>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/02_anomaly_detection.webp" alt="机器能不能知道“我不知道”：动物分类器 vs 异常检测" /></p>
+<hr />
+<h2 id="3-说出为什么我知道explainable-ai01200455">3. 说出为什么“我知道”——Explainable AI（01:20–04:55）</h2>
+<h3 id="31-问题">3.1 问题</h3>
+<p>下一步是：<strong>机器能不能说出“我为什么知道”？</strong> 今天我们看到各式各样的机器学习成果，感觉机器非常强大、非常聪明，<strong>但它看起来这么聪明，实际上真的那么聪明吗？</strong></p>
+<h3 id="32-神马汉斯clever-hans的故事">3.2 神马汉斯（Clever Hans）的故事</h3>
+<p>过去有一个著名的例子叫<strong>神马汉斯（Clever Hans）</strong>：</p>
+<ul>
+<li>故事讲的是动物很聪明。有一只马叫<strong>汉斯</strong>，聪明到<strong>可以做数学</strong>。</li>
+<li>比如你问它“根号 9 是什么？”（老师笑说“根号 3 太难了”），它就会<strong>敲马蹄</strong>，敲到正确的次数停下来，大家欢呼——“得到正确答案了！” 显然这是一匹会算数学、甚至能解开根号问题的马，大家都非常惊叹。</li>
+<li>后来有人怀疑：汉斯真的这么聪明吗？于是让<strong>没有任何观众在场</strong>的情况下，叫汉斯自己解一道数学题。结果它<strong>一直踏马蹄，永远都不停下来</strong>。</li>
+<li>为什么？因为它之前学到的是<strong>观察旁边人的反应</strong>：它知道什么时候该停下来，停对了就能<strong>有胡萝卜吃</strong>。它可能根本不知道自己在干什么，<strong>根本不知道数学是什么</strong>。</li>
+<li>它踏对正确的数目，和它有多聪明<strong>没有关系</strong>，它只是看了旁边人的反应来得到正确答案。</li>
+</ul>
+<p>老师由此发问：<strong>今天我们看到种种惊人的机器学习成果，难道机器真的有那么聪明吗？会不会它跟汉斯一样，只是用了非常奇怪的方法来得到答案？</strong></p>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/03_clever_hans.webp" alt="神马汉斯：围观人群中的马汉斯" /></p>
+<h3 id="33-马辨识器准确率很高但看的是水印">3.3 “马”辨识器：准确率很高，但看的是水印</h3>
+<p>老师说这种情况<strong>确实有可能发生</strong>。例子来自 <strong>GCPR 2017 Tutorial — W. Samek &amp; K.-R. Müller</strong>（幻灯片右上角标注 “This slide is from: GCPR 2017 Tutorial — W. Samek &amp; K.-R. Müller”）：</p>
+<ul>
+<li>有人做了一个**“马”辨识器**，正确率很高，有 <strong>80 几 percent（80% 多）</strong>；做了<strong>两个不同的 model，两个都有 80% 多的辨识正确率</strong>。</li>
+<li>接下来分析这两个 model。有一些机器学习方法（可解释性方法）可以告诉我们：<strong>机器知道这张图片里有马，是根据什么标准、什么特征、什么“暗号”来判断的。</strong></li>
+</ul>
+<p><strong>第一个模型（DNN）</strong>：</p>
+<ul>
+<li>热力图中<strong>红色的地方</strong>代表这些区域<strong>与机器判断图片里有没有马特别有关系</strong>。</li>
+<li>第一个模型是<strong>正常的模型</strong>：红色集中在马的身体轮廓上，显然机器是<strong>看到了马</strong>，所以才说图片里有马。</li>
+</ul>
+<p><strong>第二个模型（FV）</strong>：</p>
+<ul>
+<li>机器却主要看图片的<strong>左下角</strong>，就觉得有马。</li>
+<li>为什么看左下角会发现有马？因为这些马的图片<strong>左下角都有一串英文</strong>（水印 “www.xxx.de … <a href="http://www.pferdefotoarchiv.de%E2%80%9D%EF%BC%89%EF%BC%8C%E8%BF%99%E4%BA%9B%E9%A9%AC%E7%9A%84%E5%9B%BE%E7%89%87**%E9%83%BD%E6%98%AF%E4%BB%8E%E5%90%8C%E4%B8%80%E4%B8%AA%E7%BD%91%E7%AB%99%E6%88%AA%E4%B8%8B%E6%9D%A5%E7%9A%84**%EF%BC%8C%E6%89%80%E4%BB%A5%E5%B7%A6%E4%B8%8B%E8%A7%92%E9%83%BD%E6%9C%89**%E4%B8%80%E6%A0%B7%E7%9A%84%E4%B8%80%E4%B8%B2%E8%8B%B1%E6%96%87**%E3%80%82">www.pferdefotoarchiv.de”），这些马的图片**都是从同一个网站截下来的**，所以左下角都有**一样的一串英文**。</a></li>
+<li>所以机器只是学到：<strong>看到左下角的英文，它就是马</strong>。它<strong>并没有真正学会马长什么样子</strong>。</li>
+</ul>
+<p>PPT 展示：原图（Image，骑马的白马）→ 第一个模型的解释（DNN，红色沿马的轮廓）→ 第二个模型的解释（FV，左下角出现一大块红色）→ 左下角水印被放大显示。</p>
+<p><strong>结论</strong>：<strong>我们不知道今天的 AI 是不是真的那么聪明，所以我们需要一些技术，让 AI 不只是做出决定，还要告诉我们它为什么做出这样的决定。</strong> 这就是 <strong>Explainable AI（可解释的人工智能）</strong>。</p>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/04_horse_classifier_shortcut.webp" alt="“马”辨识器：原图、DNN 与 FV 两个模型的解释热力图，以及左下角网站水印放大图" /></p>
+<hr />
+<h2 id="4-机器的错觉adversarial-attack04550645">4. 机器的错觉？——Adversarial Attack（04:55–06:45）</h2>
+<h3 id="41-人有错觉">4.1 人有错觉</h3>
+<p>老师说：<strong>人是有错觉的。</strong> 他在课堂上做了一个小互动：PPT 上有两个灰色圆圈，左边在浅色背景上，右边在黑色背景上。</p>
+<ul>
+<li>问：哪一个圆圈颜色比较深？觉得左边比较深的举手——少数人；觉得右边比较深的举手；觉得两个一样深的举手——<strong>好像最多</strong>。</li>
+<li>老师揭晓：<strong>事实上左边颜色比较深！</strong></li>
+<li>接着去掉背景，两个圆圈放在同一背景上，可以看出左边确实比较深。</li>
+<li>老师调侃：你可能以为这是一个错觉实验，但我知道你以为这是一个错觉实验——<strong>左边确实是比较深的</strong>。（这是一个“假错觉”的玩笑：很多人因为预期会有错觉，反而不敢相信自己看到的差异。）</li>
+<li>结论：<strong>人是很容易被骗的。</strong></li>
+</ul>
+<h3 id="42-机器也有错觉对抗样本">4.2 机器也有“错觉”：对抗样本</h3>
+<p><strong>机器跟人一样，也很容易被骗。</strong> 老师举例：</p>
+<ul>
+<li>机器本来觉得这张图片是<strong>熊猫（“panda”，57.7% confidence）</strong>；</li>
+<li>加上一些<strong>噪声（noise）<strong>之后，它就觉得这是</strong>长臂猿（“gibbon”，99.3% confidence）</strong>。</li>
+<li>这个技术叫做 <strong>Adversarial Attack（对抗攻击）</strong>。</li>
+<li>老师还提到：对抗攻击甚至可以做到<strong>只改图片里的一个 pixel，机器的判断就完全错掉</strong>。</li>
+</ul>
+<h3 id="43-为什么要研究防御">4.3 为什么要研究防御</h3>
+<p>如果我们未来要把<strong>影像辨识模型</strong>放到真实场景里，如果对抗攻击能做到改一个 pixel 就让机器判断错误，那显然会有<strong>治安（安全）问题</strong>。老师举了一个设想：自驾车开在路上，路边有人拿一面旗子一挥，自驾车就撞车了——<strong>这是有可能会发生的</strong>。</p>
+<p>所以要问的问题是：<strong>如何防止机器发生错觉？</strong>（如何防止 Adversarial Attack）</p>
+<p>PPT：上方“人有錯覺”两个圆圈（去掉背景后）；下方“機器的錯覺？ Adversarial Attack”：熊猫图 + 噪声图 = 熊猫图，分别标注 “panda” 57.7% confidence 和 “gibbon” 99.3% confidence；底部“如何防止 Adversarial Attack 呢？”。</p>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/05_adversarial_attack.webp" alt="机器的错觉：人的错觉示例与对抗攻击——熊猫加噪声被判为长臂猿" /></p>
+<hr />
+<h2 id="5-终身学习life-long-learning06450846">5. 终身学习（Life-long Learning）（06:45–08:46）</h2>
+<h3 id="51-人也是终身学习">5.1 人也是终身学习</h3>
+<p>我们也要让机器能够<strong>终身学习</strong>。<strong>人就是终身学习的</strong>：</p>
+<ul>
+<li>你可能上学期学了「<strong>线性代数</strong>」，这学期学了「<strong>机器学习</strong>」；</li>
+<li>学习「线性代数」<strong>让你「机器学习」学得更好</strong>。</li>
+</ul>
+<p>那么，<strong>机器也能「终身学习」吗？</strong></p>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/06_lifelong_human.webp" alt="终身学习：人类一辈子都在学习新技能，先学线性代数再学机器学习" /></p>
+<h3 id="52-今天的机器并没有终身学习">5.2 今天的机器并没有终身学习</h3>
+<p>今天机器其实<strong>并没有做终身学习</strong>：</p>
+<ul>
+<li><strong>AlphaGo</strong> 就是<strong>下围棋</strong>；</li>
+<li><strong>AlphaStar</strong> 就是<strong>玩星际争霸</strong>；</li>
+<li>AlphaGo 不会玩星际，AlphaStar 不会下围棋，<strong>它们不是同一个模型</strong>。</li>
+</ul>
+<p>今天通常是：<strong>一个机器学习任务，就为那个任务去学一个模型</strong>。但这显然和人类不同。</p>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/07_lifelong_alphago_alphastar.webp" alt="终身学习：今天一般只让一个模型学习一个任务——AlphaGo 与 AlphaStar" /></p>
+<h3 id="53-一个任务一个模型的两个问题">5.3 “一个任务一个模型”的两个问题</h3>
+<p>假设有一个机器人真的要在日常生活中运作，它要解决的任务<strong>绝对不止一两个</strong>：它不只要下围棋、玩星际，还要能做<strong>影像辨识</strong>、做<strong>语音辨识</strong>，任务非常非常多。</p>
+<p>PPT 列出问题：</p>
+<ol>
+<li><strong>模型的数量无限增长</strong>：如果每个任务都要学一个模型，模型数量会无限制增长，直到 <strong>memory 存不下那么多模型</strong>为止。</li>
+<li><strong>之前学到的技能对之后的学习没有帮助</strong>：不同任务各学各的模型，技术之间<strong>没有办法互通</strong>，机器在某个任务学到的技能，<strong>没办法帮助它在另一个任务学得更好</strong>。</li>
+</ol>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/08_lifelong_problems.webp" alt="终身学习的两个问题：模型数量无限增长；之前学到的技能对之后的学习没有帮助" /></p>
+<h3 id="54-为什么不让机器终身学习catastrophic-forgetting">5.4 为什么不让机器终身学习：Catastrophic Forgetting</h3>
+<p>为什么今天不让机器做终身学习？因为：</p>
+<ul>
+<li>让机器<strong>先学下围棋</strong>，它学会了围棋（“我學會圍棋了”）；</li>
+<li>接下来<strong>用同一个模型让它学星际</strong>，它也会玩星际了（“我學會星海了”），<strong>但是它就不会下围棋了</strong>（“我不會下圍棋了 QQ”）。</li>
+</ul>
+<p>这个现象叫做 <strong>Catastrophic Forgetting（灾难性遗忘）</strong>。</p>
+<p>所以，<strong>让同一个模型不断学习新任务</strong>，是一个<strong>尚待解决的问题</strong>。老师说之后的课程会讲现在有哪些 <strong>lifelong learning</strong> 的技术。</p>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/09_catastrophic_forgetting.webp" alt="灾难性遗忘：学会围棋，再学星际后“我不会下围棋了 QQ”，标注 Catastrophic Forgetting" /></p>
+<hr />
+<h2 id="6-学习如何学习meta-learning--learn-to-learn08460946">6. 学习如何学习（Meta-learning / Learn to Learn）（08:46–09:46）</h2>
+<p>我们也要让机器<strong>学习如何学习</strong>。</p>
+<ul>
+<li><strong>过去</strong>：我们<strong>写一个程序，让机器具有学习的能力</strong>。PPT：人 → “program for learning”（学习用的程序）→ 机器 “I can learn!”。标注 <strong>Now we design the learning algorithm</strong>（现在由我们来设计学习算法）。</li>
+<li><strong>接下来</strong>：能不能<strong>写一个程序，这个程序可以写出“具有学习能力的程序”</strong>，然后让机器去做学习？PPT：人 → “program designing program for learning”（设计学习程序的程序）→ “program for learning” → 机器 “I can learn!”。标注 <strong>Can machine learn the learning algorithm?</strong>（机器能不能学会学习算法？）</li>
+</ul>
+<p>老师绕口令式地总结：我们写了一个<strong>可以写出“有学习能力的程序”的程序</strong>，这个程序会写出有学习能力的程序，然后机器就具备了学习的能力。</p>
+<p>这个技术叫做 <strong>Meta-learning（元学习）</strong>，或者叫做 <strong>Learn to Learn（学习如何学习）</strong>。</p>
+<ul>
+<li>过去我们<strong>设定了学习的算法</strong>，机器按照学习算法进行学习；</li>
+<li>今天能不能让机器<strong>自己学出学习的算法</strong>，再根据它自己学出来的学习算法去学习？</li>
+<li>这样有可能做到<strong>过去根据人类设定的学习算法做不到的事情</strong>。</li>
+</ul>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/10_meta_learning.webp" alt="学习如何学习：人类设计学习算法 vs 机器学会学习算法，标注 Meta-learning / Learn to learn" /></p>
+<hr />
+<h2 id="7-一定需要很多训练资料吗few-shot--zero-shot-learning09461055">7. 一定需要很多训练资料吗？——Few-shot / Zero-shot Learning（09:46–10:55）</h2>
+<h3 id="71-工作场景的例子">7.1 工作场景的例子</h3>
+<p>我们知道<strong>机器学习就是需要很多训练资料</strong>。但往往有一天，比如你毕业以后，老板可能说：“听说你修过机器学习这门课，来帮我做一个影像分类的东西吧”，比如辨识“什么是<strong>草泥马</strong>（羊驼）”。</p>
+<ul>
+<li>你问：“那有几张资料呢？” 你可能期待“给我个 <strong>10 万张</strong>差不多”。</li>
+<li>老板说：“<strong>大概就这一张</strong>差不多，你自己回去想办法。”</li>
+<li>这时你有两个选择：一个是（开玩笑地）辞职走人；另一个是考虑用<strong>接下来要讲的方法</strong>，看能不能让机器<strong>只看非常少量的 example，就学会这个任务</strong>。</li>
+</ul>
+<h3 id="72-few-shot-learning">7.2 Few-shot learning</h3>
+<p><strong>Few-shot learning（少样本学习）</strong>：人给机器看**一张（或少数几张）**草泥马图片，并告诉它“这叫草泥马”；之后机器看到另一张草泥马，就能说“<strong>我知道这是草泥马</strong>”。</p>
+<h3 id="73-zero-shot-learning">7.3 Zero-shot learning</h3>
+<p>甚至有没有可能做 <strong>Zero-shot learning（零样本学习）</strong>，也就是<strong>不给机器任何训练资料（图片）</strong>？</p>
+<ul>
+<li>你只告诉它文字描述：“<strong>马来貘</strong>全身除中后段有如穿着肚兜、包着尿布的白色体毛外，其他部位皆呈黑色”（马来貘全身除了中后段像穿着肚兜、包着尿布一样是白色体毛，其他部位都是黑色）。</li>
+<li>机器看到一只马来貘——它<strong>过去从来没有看过马来貘</strong>——但<strong>根据马来貘的文字描述</strong>就认出“<strong>我知道这是马来貘</strong>”。</li>
+<li>这就是 <strong>zero-shot learning</strong> 的机制。</li>
+</ul>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/11_few_zero_shot.webp" alt="一定需要很多训练资料吗：Few-shot learning（看一张草泥马）与 Zero-shot learning（根据文字描述认出马来貘）" /></p>
+<hr />
+<h2 id="8-增强式学习真的能用吗reinforcement-learning-的样本效率10551224">8. 增强式学习真的能用吗？——Reinforcement Learning 的样本效率（10:55–12:24）</h2>
+<h3 id="81-问题">8.1 问题</h3>
+<p><strong>Reinforcement Learning（增强式学习 / 强化学习）</strong> 今天被一讲再讲，好像每个任务不用 reinforcement learning 就不够潮一样。<strong>但是 reinforcement learning 真的有那么强吗？</strong></p>
+<h3 id="82-例子一atari-游戏-frostbite">8.2 例子一：Atari 游戏 Frostbite</h3>
+<ul>
+<li>用 reinforcement learning 去玩一些 <strong>Atari</strong> 电玩、简单小游戏时，它<strong>也许确实可以做到和人差不多的 performance</strong>。</li>
+<li>但看看它玩游戏需要的时间：它需要玩 <strong>900 多个小时</strong>才达到 <strong>4000 分左右</strong>；</li>
+<li>而<strong>人类在两个小时以内</strong>就可以得到 <strong>4000 分左右</strong>。</li>
+<li>所以机器感觉像一个<strong>非常勤奋</strong>的人，但是<strong>很笨</strong>，需要花非常非常多的时间学习，才有可能和人做得一样好。老师的小标题是“<strong>天資不佳卻勤奮不懈？</strong>”（天赋不佳却勤奋不懈？）。</li>
+</ul>
+<p>PPT 图表：横轴 “Amount of game experience (in hours)”（游戏经验量，单位小时），刻度 2、116、231、346、462、578、693、808、924；纵轴 “Frostbite Score”，刻度 0、1000、2000、3000、4000、5000。图例：★ Human、● DQN++、实线 DQN+、虚线 DQN。</p>
+<ul>
+<li>人类（红星）在很少的小时数处就达到约 4000 分；</li>
+<li>DQN+ 曲线随经验增长，从接近 0 上升到约 3200–3700 分，最后在 900 多小时处约 3400 分左右；</li>
+<li>DQN++（黑点）在约 924 小时处达到约 4000 分；</li>
+<li>DQN（虚线）一直停留在几百分量级。</li>
+</ul>
+<p>图表来源：<a href="http://web.stanford.edu/class/psych209/Readings/LakeEtAlBBS.pdf">http://web.stanford.edu/class/psych209/Readings/LakeEtAlBBS.pdf</a></p>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/12_rl_frostbite.webp" alt="增强式学习：Frostbite 分数随游戏经验小时数变化，人类两小时内约 4000 分，DQN++ 需 900 多小时" /></p>
+<h3 id="83-例子二alphastar">8.3 例子二：AlphaStar</h3>
+<ul>
+<li>前面提到的 <strong>AlphaStar</strong>，机器现在可以在<strong>星际争霸</strong>上痛电人类——它的<strong>手速比人快</strong>，自然可以痛电人类。</li>
+<li>但是 AlphaStar <strong>花了 200 年的时间在玩星际</strong>。它实际上玩的时间就是 200 年，只是因为玩星际是在模拟环境里，就像进入了“<strong>精神时光屋</strong>”一样。</li>
+<li>如果让你进入精神时光屋玩 200 年，不吃不睡、只能玩星际，你应该也有 AlphaStar 那么强。</li>
+</ul>
+<p>PPT 引用原文：</p>
+<blockquote>
+<p>In order to train AlphaStar, we built a highly scalable distributed training setup using <strong>Google's v3 TPUs</strong> that supports a population of agents learning from many thousands of parallel instances of StarCraft II. The AlphaStar league was run for 14 days, using 16 TPUs for each agent. During training, each agent experienced up to <strong>200 years</strong> of real-time StarCraft play. The final AlphaStar agent consists of the components of the <strong>Nash distribution of the league</strong> - in other words, the most effective mixture of strategies that have been discovered - that run on a single desktop GPU.</p>
+</blockquote>
+<p>要点：<strong>Google v3 TPU</strong>；<strong>联赛运行 14 天</strong>；<strong>每个 agent 使用 16 个 TPU</strong>；<strong>每个 agent 经历了最多 200 年的实时星际对局</strong>；最终 agent 由<strong>联赛的 Nash 分布</strong>（已发现策略中最有效的混合）组成，<strong>可在单张桌面 GPU 上运行</strong>。</p>
+<h3 id="84-要问的问题">8.4 要问的问题</h3>
+<p><strong>Reinforcement learning 为什么这么慢？有没有办法让它学得快一点？</strong></p>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/13_rl_alphastar_quote.webp" alt="增强式学习：AlphaStar 训练引用——每个 agent 经历最多 200 年的实时星际对局" /></p>
+<hr />
+<h2 id="9-神经网络压缩network-compression12241321">9. 神经网络压缩（Network Compression）（12:24–13:21）</h2>
+<p>如果要把<strong>深度学习模型</strong>应用在日常生活中，很多<strong>终端设备（edge device）<strong>的</strong>运算能力很有限</strong>，<strong>memory 资源匮乏</strong>。所以另一个问题是：</p>
+<ol>
+<li><strong>把大神经网络缩小</strong>：能不能把 network 的架构缩小，但让它<strong>仍然有同样的能力</strong>？能不能把一个大的神经网络缩小，<strong>剪掉多余、没用的参数</strong>？（PPT：“把大神經網路縮小”“剪掉多餘的參數”，图示从全连接的密集网络变成稀疏网络。）</li>
+<li><strong>参数二元化</strong>：能不能把神经网络的参数<strong>二元化</strong>？本来神经网络的每一个参数都是 <strong>continuous number（连续数值）</strong>，需要大量运算来做连续数值的加减乘除，也需要大量 memory 来储存这些连续数值。能不能<strong>把所有参数都变成 +1 和 −1</strong>？这样<strong>运算起来快</strong>，<strong>储存模型时需要的记忆体也会少很多</strong>。（PPT：“參數二元化”“所有的參數都變成 ‘+1’ 和 ‘-1’”）</li>
+</ol>
+<p>老师说这也是这学期会讲的内容之一。</p>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/14_network_compression.webp" alt="神经网络压缩：把大神经网络缩小、剪掉多余参数；参数二元化，所有参数变成 +1 和 −1" /></p>
+<hr />
+<h2 id="10-机器学习的谎言训练资料与测试资料分布不一样13211508">10. 机器学习的谎言：训练资料与测试资料分布不一样（13:21–15:08）</h2>
+<h3 id="101-教科书的假设">10.1 教科书的假设</h3>
+<p>最后老师要告诉大家一个“<strong>机器学习的谎言</strong>”：<strong>所有教科书都会告诉你</strong>，训练和测试时，我们<strong>假设训练资料和测试资料的分布（distribution）是一样的，或者至少非常类似</strong>。<strong>但实际上在真实的应用里，这就是一个谎言。</strong></p>
+<p>PPT：“Training data and testing data have the same distribution”，下面是 MNIST 风格的 Training data 与 Testing data，都是黑底白字手写数字，非常相似。</p>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/15_lie_same_distribution.webp" alt="机器学习的谎言：教科书假设训练资料和测试资料分布相同" /></p>
+<h3 id="102-数字辨识的例子">10.2 数字辨识的例子</h3>
+<ul>
+<li>做<strong>手写数字辨识</strong>时，训练资料和测试资料长得很像、分布相似，可以轻易得到 <strong>99% 以上</strong>的正确率（PPT 标注 <strong>99.5%</strong>）。</li>
+<li>但如果你在工作，老板可能会给你这样的任务：“这是我们公司的训练资料，测试资料差不多就是这个样子，你给我<strong>想个办法处理一下</strong>。” PPT 中测试资料是<strong>带彩色背景的数字</strong>。</li>
+<li>这时你有两个选择：<ul>
+<li>一个是拿出教科书（老师夸张地说那本书有 <strong>600 页</strong>）砸在老板脸上，说“书里告诉我们训练资料和测试资料的分布是一样的，这个问题没办法解”；</li>
+<li>但想想家里有老婆孩子，还是（咬牙）解一下这个问题。</li>
+</ul>
+</li>
+</ul>
+<h3 id="103-直觉-vs-实际结果">10.3 直觉 vs 实际结果</h3>
+<ul>
+<li>你可能觉得：虽然背景加了一些颜色，但<strong>假设机器能真正认识数字的形状、忽略那些颜色</strong>，结果应该也不会太离谱。</li>
+<li><strong>但实际上自己做做看就会发现</strong>：训练资料是黑底白字，测试资料是<strong>有颜色的数字</strong>，<strong>正确率变成 57%（PPT 标注 57.5%）</strong>，<strong>整个就烂掉了</strong>。机器不知道怎么回事，<strong>加了一些背景颜色以后，它就认不得这些数字了</strong>。</li>
+</ul>
+<h3 id="104-要研究的问题">10.4 要研究的问题</h3>
+<p><strong>怎么让机器在测试资料和训练资料分布不太一样的时候，还能稍微做一些事情？</strong> PPT 给出例子：<strong>“Unsupervised Domain Adaptation”（无监督领域自适应）</strong>。</p>
+<p>结果来源（PPT 底部）：The results are from: <a href="http://proceedings.mlr.press/v37/ganin15.pdf">http://proceedings.mlr.press/v37/ganin15.pdf</a></p>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/16_domain_shift.webp" alt="机器学习的谎言：同分布测试 99.5%，彩色背景测试资料降到 57.5%，对应 Unsupervised Domain Adaptation" /></p>
+<hr />
+<h2 id="11-本讲总结九个下一步15081527">11. 本讲总结：九个“下一步”（15:08–15:27）</h2>
+<p>老师总结：<strong>总之这是这学期想要跟大家分享的东西。</strong> 之后老师说先不下课，并介绍课程相关规定，休息 10 分钟后由助教讲作业（课程事务部分）。</p>
+<p>PPT 总结页“機器學習的下一步”列出九项：</p>
+<ol>
+<li><strong>Anomaly Detection</strong>（機器能不能知道「我不知道」）</li>
+<li><strong>Explainable AI</strong>（說出為什麼「我知道」）</li>
+<li><strong>防止 Adversarial Attack</strong></li>
+<li><strong>Life-long Learning</strong>（終身學習）</li>
+<li><strong>Meta-learning / Learn to learn</strong>（學習如何學習）</li>
+<li><strong>Few-shot / Zero-shot Learning</strong>（一定需要很多訓練資料嗎？）</li>
+<li><strong>增強式學習真的能用嗎？</strong></li>
+<li><strong>Network Compression</strong>（神經網路壓縮）</li>
+<li><strong>如果訓練資料和測試資料很不一樣……</strong></li>
+</ol>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/17_summary.webp" alt="总结：机器学习的下一步九个主题" /></p>
+<hr />
+<h2 id="12-核心直觉与工程经验">12. 核心直觉与工程经验</h2>
+<ul>
+<li><strong>上线 ≠ 测试集</strong>：测试集正确率很高，不代表上线后用户只会输入“正常”样本。<strong>先问：遇到没见过的、不该由我处理的输入时，系统能不能说“我不知道”？</strong> 这就是 Anomaly Detection 要解决的问题。</li>
+<li><strong>高准确率不等于学到了正确的东西</strong>：两个都有 80% 多准确率的“马”辨识器，一个看马本身，一个看左下角的网站水印。<strong>只看指标会掩盖“捷径学习”（shortcut learning）</strong>；上线前应使用可解释性方法检查模型依据的特征是否合理。</li>
+<li><strong>数据和来源的偏差会变成模型的暗号</strong>：同一网站截下来的图片带有相同水印，模型就可能把水印当成类别特征。<strong>收集数据时要检查是否存在与标签强相关、但与任务无关的线索。</strong></li>
+<li><strong>模型可能被微小扰动欺骗</strong>：对抗攻击可以只改一个 pixel 就让判断完全错误（熊猫 57.7% → 长臂猿 99.3%）。<strong>涉及安全的场景（如自驾车）必须考虑对抗防御。</strong></li>
+<li><strong>一个任务一个模型不可持续</strong>：任务增多时模型数量无限增长，且任务之间无法互相帮助；而让同一模型连续学新任务会遭遇 <strong>Catastrophic Forgetting</strong>。终身学习的目标是<strong>用有限的模型持续学习，并让旧知识帮助新任务</strong>。</li>
+<li><strong>让机器学“怎么学”</strong>：Meta-learning 把“设计学习算法”本身交给机器，可能做到人工设计的学习算法做不到的事，也是少样本学习的重要基础。</li>
+<li><strong>真实业务往往没有 10 万张标注</strong>：老板可能只给一张图。Few-shot 依赖少量样本，Zero-shot 依赖<strong>文字描述/属性知识</strong>，让模型识别从未见过的类别。</li>
+<li><strong>强化学习的瓶颈是样本效率</strong>：达到人类水平需要的交互量差距巨大（Frostbite：机器 900 多小时 vs 人类 2 小时内；AlphaStar 每个 agent 最多 200 年游戏时间）。<strong>评估 RL 不能只看最终分数，还要看需要多少经验。</strong></li>
+<li><strong>部署要考虑资源</strong>：终端设备算力和内存有限，可以通过<strong>剪枝</strong>和**参数二元化（+1/−1）**缩小模型、加速运算、减少存储。</li>
+<li><strong>训练/测试同分布是假设，不是事实</strong>：背景颜色变化就能让数字辨识从 <strong>99.5%</strong> 掉到 <strong>57.5%</strong>。<strong>上线前要用接近真实环境的数据评估；分布偏移可考虑 Domain Adaptation 等技术。</strong></li>
+</ul>
+<hr />
+<h2 id="13-数字与术语核对--口播勘误">13. 数字与术语核对 / 口播勘误</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>项目</th>
+<th>PPT / 正确写法</th>
+<th>转写或口播情况</th>
+<th>说明</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>课程副标题</td>
+<td>在真實的應用中還少了甚麼</td>
+<td>—</td>
+<td>标题页</td>
+</tr>
+<tr>
+<td>异常检测</td>
+<td>Anomaly Detection</td>
+<td>转写为“anoma的 detection”</td>
+<td>术语以 PPT 为准</td>
+</tr>
+<tr>
+<td>神马汉斯</td>
+<td>神馬漢斯（Clever Hans）</td>
+<td>—</td>
+<td>马观察观众反应而非懂数学</td>
+</tr>
+<tr>
+<td>马辨识器来源</td>
+<td>GCPR 2017 Tutorial — W. Samek &amp; K.-R. Müller</td>
+<td>口播听起来像“GCPR”</td>
+<td>幻灯片印刷为 <strong>GCPR</strong>（German Conference on Pattern Recognition），本文按幻灯片记录</td>
+</tr>
+<tr>
+<td>马辨识器准确率</td>
+<td>—</td>
+<td>“8 十几 percent”</td>
+<td>两个模型都是 <strong>80% 多</strong></td>
+</tr>
+<tr>
+<td>可解释 AI</td>
+<td>Explainable AI</td>
+<td>—</td>
+<td>总结页列出</td>
+</tr>
+<tr>
+<td>对抗攻击</td>
+<td>Adversarial Attack</td>
+<td>转写为“adversial attack”</td>
+<td>拼写以 PPT 为准</td>
+</tr>
+<tr>
+<td>熊猫 / 长臂猿置信度</td>
+<td>“panda” 57.7% confidence；“gibbon” 99.3% confidence</td>
+<td>—</td>
+<td>PPT 印刷数字</td>
+</tr>
+<tr>
+<td>灾难性遗忘</td>
+<td>Catastrophic Forgetting</td>
+<td>转写为“tro forge”</td>
+<td>术语以 PPT 为准</td>
+</tr>
+<tr>
+<td>元学习</td>
+<td>Meta-learning / Learn to learn</td>
+<td>转写为“ma learning”</td>
+<td>术语以 PPT 为准</td>
+</tr>
+<tr>
+<td>少样本 / 零样本</td>
+<td>Few-shot learning / Zero-shot learning</td>
+<td>转写为“zero下的lening”</td>
+<td>术语以 PPT 为准</td>
+</tr>
+<tr>
+<td>期望数据量</td>
+<td>—</td>
+<td>“10 万张” vs “大概就这一张”</td>
+<td>老板只给一张草泥马图片</td>
+</tr>
+<tr>
+<td>RL 游戏</td>
+<td>Frostbite Score</td>
+<td>—</td>
+<td>Atari 游戏 Frostbite</td>
+</tr>
+<tr>
+<td>RL 经验量</td>
+<td>横轴到 924 hours</td>
+<td>“900 多个小时”</td>
+<td>DQN++ 约 924 小时达到约 4000 分</td>
+</tr>
+<tr>
+<td>人类表现</td>
+<td>★ Human 约 4000 分</td>
+<td>“两个小时以内”</td>
+<td>口播数字</td>
+</tr>
+<tr>
+<td>AlphaStar 训练</td>
+<td>up to 200 years；14 days；16 TPUs for each agent</td>
+<td>“200 年”</td>
+<td>引用原文</td>
+</tr>
+<tr>
+<td>终端设备</td>
+<td>edge device</td>
+<td>转写为“H端的deevice”</td>
+<td>指边缘/终端设备</td>
+</tr>
+<tr>
+<td>参数二元化</td>
+<td>“+1” 和 “-1”</td>
+<td>—</td>
+<td>PPT 印刷</td>
+</tr>
+<tr>
+<td>同分布准确率</td>
+<td>99.5%</td>
+<td>口播“99per 以上”</td>
+<td>以 PPT 印刷 99.5% 为准</td>
+</tr>
+<tr>
+<td>分布偏移准确率</td>
+<td>57.5%</td>
+<td>口播“57per”</td>
+<td>以 PPT 印刷 57.5% 为准</td>
+</tr>
+<tr>
+<td>教科书页数</td>
+<td>—</td>
+<td>“600 页”</td>
+<td>老师的夸张说法</td>
+</tr>
+<tr>
+<td>领域自适应</td>
+<td>Unsupervised Domain Adaptation</td>
+<td>—</td>
+<td>分布不一致时的技术例子</td>
+</tr>
+<tr>
+<td>结果来源</td>
+<td><a href="http://proceedings.mlr.press/v37/ganin15.pdf">http://proceedings.mlr.press/v37/ganin15.pdf</a></td>
+<td>—</td>
+<td>PPT 底部</td>
+</tr>
+</tbody></table>
+</div><p><strong>说明</strong>：截图保留了完整原始画面。原视频分辨率为 <strong>1440×1080（4:3）</strong>，因此输出时<strong>居中补对称黑边</strong>到 <strong>1920×1080</strong>，没有裁切任何画面内容。</p>
+</article>
+ <div class="adjacent"><a href="../">返回课程目录</a><a href="../02-anomaly-detection/">下一节 <strong>异常检测 →</strong></a></div>
+ </div><aside class="rail"><div><h3><svg aria-hidden="true" class="lucide lucide-list" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M3 5h.01" /> <path d="M3 12h.01" /> <path d="M3 19h.01" /> <path d="M8 5h13" /> <path d="M8 12h13" /> <path d="M8 19h13" /> </svg>本节目录</h3><nav class="toc" aria-label="本节目录"><a href="#目录">目录</a><a href="#1-课程开场什么是机器学习的下一步00000030">1. 课程开场：什么是“机器学习的下一步”（00:00–00:30）</a><a href="#2-机器能不能知道我不知道anomaly-detection00300120">2. 机器能不能知道“我不知道”——Anomaly Detection（00:30–01:20）</a><a href="#3-说出为什么我知道explainable-ai01200455">3. 说出为什么“我知道”——Explainable AI（01:20–04:55）</a><a href="#4-机器的错觉adversarial-attack04550645">4. 机器的错觉？——Adversarial Attack（04:55–06:45）</a><a href="#5-终身学习life-long-learning06450846">5. 终身学习（Life-long Learning）（06:45–08:46）</a><a href="#6-学习如何学习meta-learning--learn-to-learn08460946">6. 学习如何学习（Meta-learning / Learn to Learn）（08:46–09:46）</a><a href="#7-一定需要很多训练资料吗few-shot--zero-shot-learning09461055">7. 一定需要很多训练资料吗？——Few-shot / Zero-shot Learning（09:46–10:55）</a><a href="#8-增强式学习真的能用吗reinforcement-learning-的样本效率10551224">8. 增强式学习真的能用吗？——Reinforcement Learning 的样本效率（10:55–12:24）</a><a href="#9-神经网络压缩network-compression12241321">9. 神经网络压缩（Network Compression）（12:24–13:21）</a><a href="#10-机器学习的谎言训练资料与测试资料分布不一样13211508">10. 机器学习的谎言：训练资料与测试资料分布不一样（13:21–15:08）</a><a href="#11-本讲总结九个下一步15081527">11. 本讲总结：九个“下一步”（15:08–15:27）</a><a href="#12-核心直觉与工程经验">12. 核心直觉与工程经验</a><a href="#13-数字与术语核对--口播勘误">13. 数字与术语核对 / 口播勘误</a></nav>
+ <a class="more" href="../"><svg aria-hidden="true" class="lucide lucide-library" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="m16 6 4 14" /> <path d="M12 6v14" /> <path d="M8 8v12" /> <path d="M4 4v16" /> </svg>系列全部课时</a></div></aside></div>
+ <button id="top" aria-label="返回页首" hidden><svg aria-hidden="true" class="lucide lucide-arrow-up" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="m5 12 7-7 7 7" /> <path d="M12 19V5" /> </svg></button>
+ <dialog id="zoom" aria-label="查看大图"><button aria-label="关闭大图"><svg aria-hidden="true" class="lucide lucide-x" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M18 6 6 18" /> <path d="m6 6 12 12" /> </svg></button><img alt=""></dialog></main>
+<footer class="wrap"><div><b>ML Notes</b> · 李宏毅课程学习笔记</div><div><a class="" href="https://speech.ee.ntu.edu.tw/~hylee/" target="_blank" rel="noopener noreferrer">李宏毅主页</a> <a class="" href="https://vangong1999.github.io/ai-inference/" target="_blank" rel="noopener noreferrer">AI Inference</a> <a class="" href="https://github.com/VanGong1999/hung-yi-lee-learning-notes" target="_blank" rel="noopener noreferrer">GitHub <svg aria-hidden="true" class="lucide lucide-arrow-up-right" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M7 7h10v10" /> <path d="M7 17 17 7" /> </svg></a></div></footer>
+<dialog id="searchBox" aria-label="搜索课程"><div class="search-box"><svg aria-hidden="true" class="lucide lucide-search" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="m21 21-4.34-4.34" /> <circle cx="11" cy="11" r="8" /> </svg><input type="search" autocomplete="off" placeholder="搜课程、概念或关键词" aria-label="搜索关键词" autofocus><button aria-label="关闭搜索"><svg aria-hidden="true" class="lucide lucide-x" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M18 6 6 18" /> <path d="m6 6 12 12" /> </svg></button></div><div class="results"></div></dialog>
+</body></html>

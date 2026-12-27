@@ -1,0 +1,533 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>扩散模型如何生成图像 · 李宏毅机器学习笔记</title><meta name="description" content="从纯噪声到清晰图像，每一步究竟预测什么？比较训练时加入噪声和采样时逐步去噪的过程，建立扩散模型的直觉。">
+<link rel="canonical" href="https://vangong1999.github.io/hung-yi-lee-learning-notes/courses/diffusion/01-intro/"><link rel="icon" href="../../../assets/book.svg">
+<script>try{if(localStorage.getItem("lee:theme")==="dark")document.documentElement.dataset.theme="dark"}catch{}</script>
+<link rel="stylesheet" href="../../../assets/katex.css">
+<link rel="stylesheet" href="../../../assets/site.css">
+<script defer src="../../../assets/index.js"></script><script defer src="../../../assets/app.js"></script>
+</head>
+<body data-base="../../../" data-path="courses/diffusion/01-intro/">
+<a class="skip" href="#main">跳至正文</a>
+<header class="top"><div class="wrap bar">
+<a href="../../../" class="brand"><img src="../../../assets/book.svg" width="36" height="36" alt="">ML Notes</a>
+<nav><a href="../../../" >课程总览</a><a href="../../../lessons/" aria-current="page">课时索引</a><a href="../../../history/" >学习记录</a><a href="../../../about/" >关于</a></nav>
+<div class="actions"><button type="button" data-search aria-label="搜索课时"><svg aria-hidden="true" class="lucide lucide-search" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="m21 21-4.34-4.34" /> <circle cx="11" cy="11" r="8" /> </svg></button><button id="theme" aria-label="切换深浅模式"><svg aria-hidden="true" class="lucide lucide-moon" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401" /> </svg><svg aria-hidden="true" class="lucide lucide-sun" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <circle cx="12" cy="12" r="4" /> <path d="M12 2v2" /> <path d="M12 20v2" /> <path d="m4.93 4.93 1.41 1.41" /> <path d="m17.66 17.66 1.41 1.41" /> <path d="M2 12h2" /> <path d="M20 12h2" /> <path d="m6.34 17.66-1.41 1.41" /> <path d="m19.07 4.93-1.41 1.41" /> </svg></button><a class="github" href="https://github.com/VanGong1999/hung-yi-lee-learning-notes" target="_blank" rel="noopener noreferrer"><svg aria-hidden="true" class="lucide lucide-github" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M15 22v-4a4.8 4.8 0 0 0-1-3.5c3 0 6-2 6-5.5.08-1.25-.27-2.48-1-3.5.28-1.15.28-2.35 0-3.5 0 0-1 0-3 1.5-2.64-.5-5.36-.5-8 0C6 2 5 2 5 2c-.3 1.15-.3 2.35 0 3.5A5.403 5.403 0 0 0 4 9c0 3.5 3 5.5 6 5.5-.39.49-.68 1.05-.85 1.65-.17.6-.22 1.23-.15 1.85v4" /> <path d="M9 18c-4.51 2-5-2-7-2" /> </svg><span>GitHub</span></a></div>
+</div></header>
+<main id="main" class="wrap"><div class="progress"></div><div class="crumb"><a href="../../../">课程总览</a><svg aria-hidden="true" class="lucide lucide-chevron-right" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="m9 18 6-6-6-6" /> </svg><a href="../">扩散模型</a></div>
+ <div class="reading"><div class="column">
+ <section class="lesson-head"><small class="eyebrow">第 01 讲 <i></i> 17 张配图</small><h1>扩散模型如何生成图像</h1><p>从纯噪声到清晰图像，每一步究竟预测什么？比较训练时加入噪声和采样时逐步去噪的过程，建立扩散模型的直觉。</p>
+ <div class="buttons"><a href="#notes" class="btn primary"><svg aria-hidden="true" class="lucide lucide-book-open" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M12 7v14" /> <path d="M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z" /> </svg>阅读笔记</a>
+ <a class="btn" href="https://www.youtube.com/watch?v=azBugJzmz-o" target="_blank" rel="noopener noreferrer"><svg aria-hidden="true" class="lucide lucide-youtube" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M2.5 17a24.12 24.12 0 0 1 0-10 2 2 0 0 1 1.4-1.4 49.56 49.56 0 0 1 16.2 0A2 2 0 0 1 21.5 7a24.12 24.12 0 0 1 0 10 2 2 0 0 1-1.4 1.4 49.55 49.55 0 0 1-16.2 0A2 2 0 0 1 2.5 17" /> <path d="m10 15 5-3-5-3z" /> </svg>YouTube 原课<svg aria-hidden="true" class="lucide lucide-arrow-up-right" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M7 7h10v10" /> <path d="M7 17 17 7" /> </svg></a>
+ <a class="btn" href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2023-course-data/DiffusionModel%20%28v2%29.pdf" target="_blank" rel="noopener noreferrer"><svg aria-hidden="true" class="lucide lucide-file-text" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z" /> <path d="M14 2v5a1 1 0 0 0 1 1h5" /> <path d="M10 9H8" /> <path d="M16 13H8" /> <path d="M16 17H8" /> </svg>讲义 PDF<svg aria-hidden="true" class="lucide lucide-arrow-up-right" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M7 7h10v10" /> <path d="M7 17 17 7" /> </svg></a></div>
+ 
+ </section>
+ <details class="mobile-toc"><summary>本节目录</summary><nav class="toc" aria-label="本节目录"><a href="#目录">目录</a><a href="#1-开场本讲讲什么依据哪篇论文">1. 开场：本讲讲什么，依据哪篇论文</a><a href="#2-diffusion-model-是如何运作的从一张纯噪声图开始">2. Diffusion Model 是如何运作的：从一张纯噪声图开始</a><a href="#3-逐步去噪与步骤编号reverse-process">3. 逐步去噪与步骤编号：Reverse Process</a><a href="#4-米开朗基罗的比喻雕像本来就在大理石里">4. 米开朗基罗的比喻：雕像本来就在大理石里</a><a href="#5-同一个-denoise-模型反复使用并额外输入步骤编号">5. 同一个 Denoise 模型反复使用，并额外输入步骤编号</a><a href="#6-denoise-模组内部noise-predictor-与减掉噪声">6. Denoise 模组内部：Noise Predictor 与“减掉噪声”</a><a href="#7-为什么预测噪声而不是直接输出去噪后的图片">7. 为什么预测噪声，而不是直接输出去噪后的图片</a><a href="#8-如何训练-noise-predictor训练需要成对资料">8. 如何训练 Noise Predictor：训练需要成对资料</a><a href="#9-forward-processdiffusion-process人为加噪制造训练资料">9. Forward Process（Diffusion Process）：人为加噪制造训练资料</a><a href="#10-训练资料的构造输入与-ground-truth">10. 训练资料的构造：输入与 ground truth</a><a href="#11-加入文字text-to-image-需要图文成对资料">11. 加入文字：Text-to-Image 需要图文成对资料</a><a href="#12-训练资料规模hw6imagenet-与-laion">12. 训练资料规模：HW6、ImageNet 与 LAION</a><a href="#13-laion-搜索平台多语言与名人照片">13. LAION 搜索平台：多语言与名人照片</a><a href="#14-文字条件的去噪过程">14. 文字条件的去噪过程</a><a href="#15-denoise-模组内部如何加入文字">15. Denoise 模组内部如何加入文字</a><a href="#16-文字条件下的训练">16. 文字条件下的训练</a><a href="#17-ddpm-原论文的完整算法">17. DDPM 原论文的完整算法</a><a href="#18-核心直觉与工程经验">18. 核心直觉与工程经验</a><a href="#19-数字与术语核对--口播勘误">19. 数字与术语核对 / 口播勘误</a></nav></details>
+ <div id="notes" class="tools"><b>课堂笔记</b><button id="mark" aria-pressed="false"><svg aria-hidden="true" class="lucide lucide-circle-check" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <circle cx="12" cy="12" r="10" /> <path d="m9 12 2 2 4-4" /> </svg><span>标为已读</span></button><button data-font="-1" aria-label="缩小字号">A−</button><button data-font="1" aria-label="放大字号">A+</button><button id="print" aria-label="打印或另存为 PDF" title="打印或另存为 PDF"><svg aria-hidden="true" class="lucide lucide-printer" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2" /> <path d="M6 9V3a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v6" /> <rect x="6" y="14" width="12" height="8" rx="1" /> </svg></button></div>
+ <article><ul>
+<li><strong>视频</strong>：【生成式AI】淺談圖像生成模型 Diffusion Model 原理</li>
+<li><strong>链接</strong>：<a href="https://www.youtube.com/watch?v=azBugJzmz-o">https://www.youtube.com/watch?v=azBugJzmz-o</a></li>
+<li><strong>时长</strong>：约 13 分 54 秒</li>
+<li><strong>定位</strong>：Diffusion Model 系列（学习顺序第 1 讲）。本讲只讲<strong>基本概念与整体流程</strong>，不展开公式推导；原论文算法里的“玄机”留到下一讲。</li>
+<li><strong>说明</strong>：本文为简体中文学习笔记，截图均取自原视频完整画面（源 1280×720，等比放大到 1920×1080，无裁切）。</li>
+</ul>
+<hr />
+<h2 id="目录">目录</h2>
+<ol>
+<li>开场：本讲讲什么，依据哪篇论文</li>
+<li>Diffusion Model 是如何运作的：从一张纯噪声图开始</li>
+<li>逐步去噪与步骤编号：Reverse Process</li>
+<li>米开朗基罗的比喻：雕像本来就在大理石里</li>
+<li>同一个 Denoise 模型反复使用，并额外输入步骤编号</li>
+<li>Denoise 模组内部：Noise Predictor 与“减掉噪声”</li>
+<li>为什么预测噪声，而不是直接输出去噪后的图片</li>
+<li>如何训练 Noise Predictor：训练需要成对资料</li>
+<li>Forward Process（Diffusion Process）：人为加噪制造训练资料</li>
+<li>训练资料的构造：输入与 ground truth</li>
+<li>加入文字：Text-to-Image 需要图文成对资料</li>
+<li>训练资料规模：HW6、ImageNet 与 LAION</li>
+<li>LAION 搜索平台：多语言与名人照片</li>
+<li>文字条件的去噪过程</li>
+<li>Denoise 模组内部如何加入文字</li>
+<li>文字条件下的训练</li>
+<li>DDPM 原论文的完整算法</li>
+<li>核心直觉与工程经验</li>
+<li>数字与术语核对 / 口播勘误</li>
+</ol>
+<hr />
+<h2 id="1-开场本讲讲什么依据哪篇论文">1. 开场：本讲讲什么，依据哪篇论文</h2>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_01.webp" alt="课程标题页 Diffusion Model，标注 DDPM 论文" /></p>
+<p>老师开场说明：这堂课<strong>简略介绍 Diffusion Model 的基本概念</strong>。</p>
+<ul>
+<li><strong>Diffusion Model 有很多不同的变形</strong>。本讲的说明<strong>主要来自最知名的 Denoising Diffusion Probabilistic Model</strong>，也就是大家常说的 <strong>DDPM</strong>。标题页左下角给出了论文名与链接：<ul>
+<li>Denoising Diffusion Probabilistic Models (DDPM)</li>
+<li><a href="https://arxiv.org/abs/2006.11239">https://arxiv.org/abs/2006.11239</a></li>
+</ul>
+</li>
+<li>老师指出，<strong>目前比较成功的、用 Diffusion Model 做影像生成的系统</strong>，例如 <strong>DALL·E</strong>、<strong>Google 的 Imagen</strong>、<strong>Stable Diffusion</strong>，<strong>基本上都是用差不多的方法</strong>来作为它们的 Diffusion Model。所以理解 DDPM 的基本流程，就能理解这些系统背后的共同骨架。</li>
+</ul>
+<hr />
+<h2 id="2-diffusion-model-是如何运作的从一张纯噪声图开始">2. Diffusion Model 是如何运作的：从一张纯噪声图开始</h2>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_02.webp" alt="Diffusion Model 是如何运作的：先采样一张全是噪声的图片" /></p>
+<p>老师接着问：<strong>Diffusion Model 是怎么运作的？</strong> 他从“它怎么生成一张图片”讲起。</p>
+<p><strong>生成图片的第一步：采样一张全部是噪声的图片。</strong></p>
+<ul>
+<li>具体做法是<strong>从 Gaussian Distribution（高斯分布）里采样出一个向量（Vector）</strong>。</li>
+<li><strong>这个向量的维度（Dimension）与要生成的图片大小一模一样。</strong></li>
+<li>例子：假设要生成一张 <strong><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.7278em;vertical-align:-0.0833em;"></span><span class="mord">256</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">×</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">256</span></span></span></span></strong> 的图片，那么从正态分布（Normal Distribution）采样出来的向量，维度就要有 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.7278em;vertical-align:-0.0833em;"></span><span class="mord">256</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">×</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">256</span></span></span></span> 那么多（若是彩色图还要乘上通道数，老师这里只按图片大小来讲）。</li>
+<li>然后把采样到的这个 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.7278em;vertical-align:-0.0833em;"></span><span class="mord">256</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">×</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">256</span></span></span></span> 的向量<strong>排成一张图片的样子</strong>，就得到幻灯片左边那张彩色噪点图。</li>
+</ul>
+<blockquote>
+<p><strong>直觉</strong>：一开始什么内容都没有，只有随机噪声。生成过程就是从这个“随机起点”出发。</p>
+</blockquote>
+<hr />
+<h2 id="3-逐步去噪与步骤编号reverse-process">3. 逐步去噪与步骤编号：Reverse Process</h2>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_03.webp" alt="第一步去噪：纯噪声经过 Denoise 后出现猫的轮廓" /></p>
+<p>接下来引入一个 <strong>Denoise 的 Module（去噪模组）</strong>，也叫 <strong>Denoise 的 Network</strong>。老师说稍后会讲这个 Network 内部长什么样。</p>
+<ul>
+<li>从名字就能知道它的作用：<strong>输入一张全是噪声的图，输出时把噪声滤掉一点</strong>。</li>
+<li>第一次去噪后，就能看到<strong>一个猫的形状</strong>（轮廓）。</li>
+<li><strong>再做一次 Denoise，猫的形状就逐渐出来。</strong></li>
+<li><strong>Denoise 做得越多，期待最终看到一张清晰的图片。</strong></li>
+</ul>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_04.webp" alt="完整的 Reverse Process：Step 1000、Step 999 …… Step 2、Step 1" /></p>
+<p><strong>Denoise 的次数是事先定好的。</strong> 通常会给每一个去噪步骤一个编号：</p>
+<ul>
+<li><strong>产生最终图片的那个编号比较小</strong>；</li>
+<li><strong>一开始从完全是噪声的输入开始做 Denoise 的编号比较大</strong>。</li>
+</ul>
+<p>所以幻灯片上从 <strong>Step 1000</strong>、<strong>Step 999</strong> 开始，经过中间省略的步骤，一直到 <strong>Step 2</strong>、<strong>Step 1</strong>，最后输出清晰的雪地里的猫。图中第一行是起点的两步去噪，虚线折返到第二行，表示中间还有很多步，最后两步得到清晰图像。</p>
+<p><strong>这个从噪声到图片的过程，叫做 Reverse Process（反向过程）。</strong></p>
+<hr />
+<h2 id="4-米开朗基罗的比喻雕像本来就在大理石里">4. 米开朗基罗的比喻：雕像本来就在大理石里</h2>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_05.webp" alt="米开朗基罗名言与 Midjourney 生成的雕塑半成品" /></p>
+<p>老师用一个概念上的比喻来说明 Reverse Process。幻灯片引用米开朗基罗的话：</p>
+<blockquote>
+<p>The sculpture is already complete within the marble block, before I start my work. It is already there, I just have to chisel away the superfluous material. — Michelangelo</p>
+</blockquote>
+<p>意思是：<strong>雕像其实本来就已经在大理石里面，他只是把不要的部分拿掉。</strong></p>
+<p><strong>Diffusion Model 做的事情是一样的：本来图片就已经在噪声里面，它只是把噪声的部分滤掉，就产生一张图片。</strong></p>
+<h3 id="老师的小插曲用-midjourney-表现这句话的意境">老师的小插曲：用 Midjourney 表现这句话的意境</h3>
+<p>老师说，他本来想用 <strong>Midjourney</strong> 把这句话的意境呈现出来，后来发现有点困难：</p>
+<ol>
+<li>他直接把这句话丢进 Midjourney，结果画出了一些<strong>雕像的半成品</strong>。</li>
+<li>他又用 <strong>ChatGPT</strong> 里一个专门把 prompt 改成 Midjourney 能用的 prompt 的“咒语”来生成，结果看起来“不太行”。</li>
+<li>后来他决定自己手动输入，输入的句子类似“<strong>有一个大卫像在石头里面</strong>”，但 Midjourney 还是没能理解这个意境，画不出“大卫像在石头里面”的感觉。他原本期待的是一块<strong>有点透明的石头，里面有一个大卫像</strong>。</li>
+<li>老师自嘲自己 prompt 的功力很弱；他看 Midjourney 的 Discord，里面大家画出来的图让他叹为观止，觉得每个人都是“咏唱大师”，而自己的“咏唱技巧”还不纯熟，没办法把心中想表达的意境画出来。</li>
+</ol>
+<p>幻灯片下方就是这些 Midjourney 生成的图片：左边和中间是正在从石块中被雕出来的抽象或人物雕塑，右边是完成的古典雕像与大卫像风格的作品，底部标注 “Powered by Midjourney”。</p>
+<hr />
+<h2 id="5-同一个-denoise-模型反复使用并额外输入步骤编号">5. 同一个 Denoise 模型反复使用，并额外输入步骤编号</h2>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_06.webp" alt="同一个 Denoise 模型在 Step 1000 和 Step 1 分别额外输入 1000 和 1" /></p>
+<p>老师提出问题：<strong>从图上看，这些 Denoise 的 Model 是不是同一个？是不是同一个 Denoise Model 反复用很多次？</strong></p>
+<p><strong>答案是：是的，这里是把同一个 Denoise Model 反复使用。</strong></p>
+<p>但问题在于，<strong>每一步输入的图片差异非常大</strong>：</p>
+<ul>
+<li>在开始时，输入的是<strong>纯噪声</strong>；</li>
+<li>在快结束时，输入的<strong>噪声非常小，已经非常接近完整的图</strong>。</li>
+</ul>
+<p>所以如果是同一个模型，<strong>它不一定能真的做得很好</strong>。</p>
+<p><strong>解决办法：Denoise Model 除了吃要被去噪的那张图片以外，还会多吃一个输入，这个输入代表现在噪声的严重程度。</strong></p>
+<ul>
+<li><strong>1000 代表刚开始 Denoise 的时候</strong>，这时噪声很严重；</li>
+<li><strong>1 代表 Denoise 快结束了，是最后一步 Denoise</strong>，这时噪声显然很小。</li>
+</ul>
+<p>Denoise Model 就可以<strong>根据当前处于第几个 Step 的信息，做出不同的回应</strong>。</p>
+<p><strong>结论：确实只用一个 Denoise Model，但这个模型会吃一个额外的数字，告诉它现在是在去噪的哪一个 Step。</strong> 幻灯片下方左边展示：纯噪声图 + 数字 <strong>1000</strong> 输入 Denoise，输出带猫轮廓的噪声图；右边展示：接近清晰的猫图 + 数字 <strong>1</strong> 输入同一个 Denoise，输出更清晰的猫图。</p>
+<hr />
+<h2 id="6-denoise-模组内部noise-predictor-与减掉噪声">6. Denoise 模组内部：Noise Predictor 与“减掉噪声”</h2>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_07.webp" alt="Denoise 模组内部完全展开：Noise Predictor 预测噪声，再从输入图片中减去" /></p>
+<p>老师接着讲 <strong>Denoise Model 内部实际做的事情</strong>。</p>
+<p><strong>Denoise 模组里面实际上有一个 Noise Predictor（噪声预测器）。</strong></p>
+<ul>
+<li>Noise Predictor 做的事情，是<strong>预测这张图片里面的噪声长什么样子</strong>。</li>
+<li>它的输入有两个：<ol>
+<li><strong>要被去噪的图片</strong>；</li>
+<li><strong>噪声现在的严重程度</strong>，也就是<strong>当前进行到去噪第几个步骤的代号</strong>（图中是 <strong>999</strong>）。</li>
+</ol>
+</li>
+<li>输出是<strong>一张噪声图</strong>，也就是它预测的“这张图片里的噪声应该长什么样”。</li>
+</ul>
+<p>然后，<strong>把预测出来的噪声，从要被去噪的输入图片中减掉</strong>，就得到去噪以后的结果。图中上方的输入图片沿着一条线向右走，在圆圈 “−” 处减去下方 Noise Predictor 输出的噪声图，右边输出噪声更少、猫更清楚的图片。</p>
+<p>用式子表示这个直觉（老师没有写公式，这里按图示整理）：</p>
+<span class="katex-display"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord text"><span class="mord">Denoise </span><span class="mord cjk_fallback">的输出</span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.7667em;vertical-align:-0.0833em;"></span><span class="mord text"><span class="mord cjk_fallback">输入的带噪图片</span></span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">−</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.6944em;"></span><span class="mord text"><span class="mord">Noise Predictor </span><span class="mord cjk_fallback">预测的噪声</span></span></span></span></span></span>
+<p><strong>所以 Denoise Model 并不是“输入一张有噪声的图片，直接输出去噪后的图片”。它其实是先产生输入图片中的噪声，再把噪声从输入图片中扣掉，从而达到去噪的效果。</strong></p>
+<hr />
+<h2 id="7-为什么预测噪声而不是直接输出去噪后的图片">7. 为什么预测噪声，而不是直接输出去噪后的图片</h2>
+<p>老师提出一个自然的疑问：<strong>为什么要这么麻烦？为什么不直接训练一个 End-to-End 的 Model，输入要被去噪的图片，输出直接就是去噪的结果？</strong></p>
+<ul>
+<li><strong>可以这么做。</strong> 老师说他在文献上也看过有人这么做。</li>
+<li>不过<strong>现在多数的论文还是选择训练一个 Noise Predictor</strong>。</li>
+</ul>
+<p><strong>原因：产生一张图片，和产生噪声，难度是不一样的。</strong></p>
+<ul>
+<li>如果 Denoise Model 能产生一只有噪声的猫，那几乎就等于说它<strong>已经会画一只猫了</strong>。</li>
+<li>所以“产生一张带噪声的猫”和“产生一张图片里面的噪声”，难度不同。</li>
+<li><strong>直接训练一个 Noise Predictor 可能比较简单</strong>；训练一个 End-to-End 的 Model 直接产生去噪结果<strong>比较困难</strong>。</li>
+</ul>
+<hr />
+<h2 id="8-如何训练-noise-predictor训练需要成对资料">8. 如何训练 Noise Predictor：训练需要成对资料</h2>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_08.webp" alt="如何训练 Noise Predictor：输出应该是噪声，但 ground truth 是问号" /></p>
+<p>接下来的问题是：<strong>怎么训练这个 Noise Predictor？</strong></p>
+<p>老师先回顾：</p>
+<ul>
+<li>Denoise Model 的输入是一张 <strong>Noisy Image</strong> 和一个 <strong>Step ID</strong>（当前去噪步骤的编号），输出是去噪的结果（幻灯片上半部分）。</li>
+<li>但 Denoise Model 里面其实是一个 <strong>Noise Predictor</strong>：它吃这张图片和一个 ID，产生<strong>预测出来的噪声</strong>（幻灯片下半部分）。</li>
+</ul>
+<p><strong>问题在于：要让网络产生预测的噪声，就必须有 ground truth。</strong></p>
+<ul>
+<li>训练 Network 时，<strong>需要 Pair Data（成对资料）才能训练</strong>。</li>
+<li>需要告诉 Noise Predictor：<strong>这张图片里面的噪声长什么样子</strong>，它才能学会把噪声输出出来。</li>
+<li>幻灯片上 Noise Predictor 的输出是 “?????”，右边虽然画着一张噪声图并标为 <strong>Ground truth</strong>，但这个 ground truth 从哪里来，还是未知的。</li>
+</ul>
+<p><strong>那么，怎么制造出这样的资料呢？</strong></p>
+<hr />
+<h2 id="9-forward-processdiffusion-process人为加噪制造训练资料">9. Forward Process（Diffusion Process）：人为加噪制造训练资料</h2>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_09.webp" alt="Forward Process / Diffusion Process：对猫和人像逐步加噪" /></p>
+<p><strong>Noise Predictor 的训练资料是我们人为创造出来的。</strong></p>
+<p>创造方法：</p>
+<ol>
+<li><strong>从 Database 里拿出一张图片</strong>；</li>
+<li><strong>自己往里面加噪声</strong>：从 Gaussian Distribution 里随机采样一组噪声加上去，得到<strong>有点 Noise 的 Image</strong>；</li>
+<li><strong>再采样一次噪声加上去</strong>，得到<strong>更 Noisy 的 Image</strong>，以此类推；</li>
+<li>最后<strong>整张图片就看不出原来是什么东西</strong>。</li>
+</ol>
+<p><strong>把手上所有的照片都做这样的处理。</strong></p>
+<p><strong>这个加噪声的过程叫做 Forward Process（前向过程），又叫做 Diffusion Process（扩散过程）。</strong></p>
+<p>幻灯片展示了两个例子：</p>
+<ul>
+<li>上排是雪地里的猫：从清晰的猫开始，加一次随机噪声（Step 1）、再加一次（Step 2），……，到 Step 1000 时几乎只剩噪声。</li>
+<li>下排是一张人物照片：同样逐步加噪，到最后变成一片灰色噪声。右下角标注 <strong>Forward Process (Diffusion Process)</strong>。</li>
+</ul>
+<p>注意编号方向：<strong>Forward Process 的编号从小到大（Step 1 → Step 1000），图片越来越噪；Reverse Process 的编号从大到小（Step 1000 → Step 1），图片越来越清晰。</strong></p>
+<hr />
+<h2 id="10-训练资料的构造输入与-ground-truth">10. 训练资料的构造：输入与 ground truth</h2>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_10.webp" alt="训练资料构造：加噪后的图片与 Step 2 是输入，加入的噪声是 ground truth" /></p>
+<p><strong>做完 Diffusion Process 以后，就有了 Noise Predictor 的训练资料。</strong></p>
+<p>对 Noise Predictor 来说，它的训练资料是这样对应的：</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>角色</th>
+<th>内容</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>输入 1</strong></td>
+<td><strong>加完噪声的图片</strong></td>
+</tr>
+<tr>
+<td><strong>输入 2</strong></td>
+<td><strong>现在是第几次加噪声</strong>（Step ID）</td>
+</tr>
+<tr>
+<td><strong>ground truth（应该预测的输出）</strong></td>
+<td><strong>这一步加入的噪声</strong></td>
+</tr>
+</tbody></table>
+</div><p>幻灯片用颜色标出：第 2 次加噪后的猫图用蓝框标为 <strong>input</strong>；“Step 2”用蓝框标为 <strong>input</strong>；第 2 步加入的那张随机噪声图用红框标为 <strong>ground truth</strong>。下方展示：把这张加噪后的猫图和数字 <strong>2</strong> 输入 Noise Predictor，它的输出应该接近右边那张噪声图。</p>
+<p>老师的说法是：告诉 Noise Predictor，“看到这张图，看到第二个 Step，输入 2 这个数字，你要输出的 ground truth 就是长这个样子的 Noise”。</p>
+<p><strong>接下来就跟训练一般的 Network 一样，训练下去就结束了。</strong></p>
+<blockquote>
+<p><strong>关键点</strong>：因为噪声是我们自己加进去的，所以<strong>我们知道每一步加了什么噪声</strong>，ground truth 是免费得到的。这就是 Diffusion Model 能用普通的监督学习训练起来的原因。</p>
+</blockquote>
+<hr />
+<h2 id="11-加入文字text-to-image-需要图文成对资料">11. 加入文字：Text-to-Image 需要图文成对资料</h2>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_11.webp" alt="Text-to-Image：输入 A cat in the snow，输出雪地里的猫" /></p>
+<p>老师转折：<strong>我们要的不只是生成图片而已。</strong> 刚才讲的好像只是从噪声里生成图片，<strong>还没有把文字考虑进来</strong>。</p>
+<p>在讲怎么把文字考虑进来之前，老师先说明一件事：</p>
+<p><strong>如果要训练一个吃文字、产生图片的影像生成模型，仍然需要成对的资料，也就是图片和文字成对的资料。</strong></p>
+<p>幻灯片标题为 <strong>Text-to-Image</strong>，图示为：文字 <strong>“A cat in the snow”</strong> 输入 <strong>Text-to-Image Generator</strong>，输出雪地里的猫。左下角给出 LAION 的链接：<a href="https://laion.ai/blog/laion-5b/">https://laion.ai/blog/laion-5b/</a></p>
+<hr />
+<h2 id="12-训练资料规模hw6imagenet-与-laion">12. 训练资料规模：HW6、ImageNet 与 LAION</h2>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_12.webp" alt="资料规模对比：HW6 70k、ImageNet 1M、LAION 5.85B" /></p>
+<p><strong>需要多少成对的资料呢？</strong> 老师用圆圈大小来代表图片数量：</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>资料集</th>
+<th>图片数量</th>
+<th>说明</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>课程作业 6（HW6）</strong></td>
+<td><strong>7 万张（70k）</strong></td>
+<td>作业并没有要求从文字生成图片，只是直接生成图片；7 万张当然非常少</td>
+</tr>
+<tr>
+<td><strong>ImageNet</strong></td>
+<td><strong>100 万张（1M）</strong></td>
+<td>每张图片有一个<strong>类别标记</strong>，不是图片描述（不是像 “A cat in the snow” 这样的描述），只是每张图有一个标记</td>
+</tr>
+<tr>
+<td><strong>LAION</strong></td>
+<td><strong>58.5 亿张（5.85 Billion）</strong></td>
+<td>网上看到的很厉害的模型，如 <strong>Midjourney、Stable Diffusion、DALL·E</strong>，资料往往来自 LAION</td>
+</tr>
+</tbody></table>
+</div><p>幻灯片上用彩色圆圈表示规模：HW6 是一个很小的点，ImageNet 是一个小圆，而 <strong>LAION 的圆大到只露出右下角的一大片蓝色弧形</strong>。</p>
+<p>老师说：<strong>ImageNet 你可能以为已经很大了，但 LAION 有这么多图片，所以难怪这些模型可以产生这么好的结果。</strong></p>
+<hr />
+<h2 id="13-laion-搜索平台多语言与名人照片">13. LAION 搜索平台：多语言与名人照片</h2>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_13.webp" alt="LAION 搜索 Demo：搜索 french cat 得到的结果，包含中文说明的图片" /></p>
+<p><strong>LAION 有一个搜索 Demo 平台</strong>，可以进去看看里面有什么样的图片。老师说里面<strong>真的什么都有</strong>。</p>
+<ul>
+<li>幻灯片右侧是 LAION 的搜索界面，搜索框里是 <strong>“french cat”</strong>，下面是检索到的猫的图片，其中有戴帽子、围围巾的猫等。</li>
+<li>例如猫的图片，<strong>不只是猫的图片和英文文字的对应，还有和中文的对应，以及和日文的对应</strong>。截图右下角就能看到一张带中文说明的图片。</li>
+<li>这就解释了：<strong>为什么这些影像生成模型不只看得懂英文，中文八成也看得懂</strong>——因为训练资料里也有中文和其他语言。</li>
+</ul>
+<p>老师还建议大家可以试试看<strong>能不能在里面找到自己的照片</strong>。他自己试了一下，找不到自己的照片。但<strong>很多名人的照片，比如特朗普（川普），随便一找就一大堆</strong>。所以不用意外为什么 Midjourney 画得出特朗普——<strong>因为它就是知道特朗普长什么样子</strong>。</p>
+<p><strong>以上就是需要准备的训练资料。</strong></p>
+<hr />
+<h2 id="14-文字条件的去噪过程">14. 文字条件的去噪过程</h2>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_14.webp" alt="文字条件的 Reverse Process：每个 Denoise 都额外输入 A cat in the snow" /></p>
+<p>有了文字和影像成对的资料以后，先看<strong>去噪的时候怎么做</strong>。</p>
+<p><strong>做法非常简单：把文字加到 Denoise 模组里就结束了。</strong></p>
+<ul>
+<li>现在 Denoise 模组<strong>不是只看输入的图片来做去噪</strong>，而是<strong>根据输入的图片，加上一段文字叙述，去把噪声拿掉</strong>。</li>
+<li>所以<strong>在每一个 Step，Denoise 模组都会有一个额外的输入</strong>，这个额外输入就是<strong>希望它根据这段文字叙述生成什么样的图片</strong>。</li>
+</ul>
+<p>幻灯片中，从纯噪声开始，每一步的 Denoise 上方都输入 <strong>“A cat in the snow”</strong>，逐步得到轮廓、带噪的猫，最后得到雪地里清晰的猫。</p>
+<hr />
+<h2 id="15-denoise-模组内部如何加入文字">15. Denoise 模组内部如何加入文字</h2>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_15.webp" alt="文字条件的 Denoise 模组内部：Noise Predictor 额外接收 A cat in the snow" /></p>
+<p><strong>Denoise Module 里面的 Noise Predictor 要怎么改？</strong></p>
+<p><strong>直接把这段文字给 Noise Predictor 就结束了。</strong> 也就是让 Noise Predictor <strong>多一个额外的输入，也就是这段文字</strong>。</p>
+<p>幻灯片展示：带噪的猫图和步骤编号 <strong>999</strong> 之外，<strong>“A cat in the snow”</strong> 也作为第三个输入进入 Noise Predictor；Noise Predictor 输出预测的噪声，再从输入图片中减去，得到去噪结果。整体结构和第 6 节完全一样，只是多了文字输入。</p>
+<hr />
+<h2 id="16-文字条件下的训练">16. 文字条件下的训练</h2>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_16.webp" alt="文字条件的训练：原图带有文字 A cat in the snow，Noise Predictor 接收图片、文字和步骤 2" /></p>
+<p><strong>训练的部分要怎么改？</strong></p>
+<ul>
+<li>现在<strong>每一张图片都有一段文字</strong>（幻灯片左上角原图上方标出 <strong>“A cat in the snow”</strong>，并标注为 input）。</li>
+<li>先把这张图片做完 <strong>Diffusion Process</strong>（逐步加噪）。</li>
+<li>训练时，不只给 Noise Predictor <strong>加入噪声后的图片</strong>和<strong>当前 Step 的 ID</strong>，<strong>还要多给一个文字输入</strong>。</li>
+<li><strong>Noise Predictor 会根据这三样东西，产生适当的噪声</strong>，也就是<strong>要去掉的噪声</strong>。</li>
+</ul>
+<p>幻灯片下方：加噪后的猫图、文字 “A cat in the snow”、数字 <strong>2</strong> 一起输入 Noise Predictor，输出与第 2 步加入的噪声（红框 ground truth）比较。</p>
+<hr />
+<h2 id="17-ddpm-原论文的完整算法">17. DDPM 原论文的完整算法</h2>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_17.webp" alt="DDPM 原论文算法：Algorithm 1 Training 与 Algorithm 2 Sampling" /></p>
+<p>老师说：<strong>这就是 DDPM 完整的算法，直接从原始论文里截出来的，就这样，没有更多东西了。</strong> 但是<strong>这两个 Algorithm 里其实还暗藏一些玄机，留到下次再讲</strong>。</p>
+<p>下面把幻灯片上的两个算法完整写成公式，便于对照本讲内容理解。</p>
+<h3 id="algorithm-1-training训练">Algorithm 1 Training（训练）</h3>
+<ol>
+<li><strong>repeat</strong></li>
+<li><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.5944em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathbf">x</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">0</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">∼</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.0359em;">q</span><span class="mopen">(</span><span class="mord"><span class="mord mathbf">x</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">0</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mclose">)</span></span></span></span></li>
+<li><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6151em;"></span><span class="mord mathnormal">t</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">∼</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord"><span class="mord mathrm">Uniform</span></span><span class="mopen">({</span><span class="mord">1</span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="minner">…</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord mathnormal" style="margin-right:0.1389em;">T</span><span class="mclose">})</span></span></span></span></li>
+<li><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.4444em;"></span><span class="mord"><span class="mord"><span class="mord boldsymbol">ϵ</span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">∼</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathcal" style="margin-right:0.1474em;">N</span><span class="mopen">(</span><span class="mord mathbf">0</span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord mathbf">I</span><span class="mclose">)</span></span></span></span></li>
+<li>Take gradient descent step on<span class="katex-display"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1.4351em;vertical-align:-0.35em;"></span><span class="mord"><span class="mord">∇</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3361em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mathnormal mtight" style="margin-right:0.0278em;">θ</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="minner"><span class="minner"><span class="mopen"><span class="delimsizing mult"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.85em;"><span style="top:-2.85em;"><span class="pstrut" style="height:3.2em;"></span><span style="width:0.556em;height:1.2em;"><svg xmlns="http://www.w3.org/2000/svg" width="0.556em" height="1.2em" viewBox="0 0 556 1200"><path d="M145 15 v585 v0 v585 c2.667,10,9.667,15,21,15
+c10,0,16.667,-5,20,-15 v-585 v0 v-585 c-2.667,-10,-9.667,-15,-21,-15
+c-10,0,-16.667,5,-20,15z M188 15 H145 v585 v0 v585 h43z
+M367 15 v585 v0 v585 c2.667,10,9.667,15,21,15
+c10,0,16.667,-5,20,-15 v-585 v0 v-585 c-2.667,-10,-9.667,-15,-21,-15
+c-10,0,-16.667,5,-20,15z M410 15 H367 v585 v0 v585 h43z"/></svg></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.35em;"><span></span></span></span></span></span></span><span class="mord"><span class="mord"><span class="mord boldsymbol">ϵ</span></span></span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">−</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mord"><span class="mord"><span class="mord"><span class="mord boldsymbol">ϵ</span></span></span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3361em;"><span style="top:-2.55em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mathnormal mtight" style="margin-right:0.0278em;">θ</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:-0.1667em;"></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="minner"><span class="mopen delimcenter" style="top:0em;"><span class="delimsizing size1">(</span></span><span class="mord sqrt"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.8428em;"><span class="svg-align" style="top:-3em;"><span class="pstrut" style="height:3em;"></span><span class="mord" style="padding-left:0.833em;"><span class="mord"><span class="mord accent"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.5678em;"><span style="top:-3em;"><span class="pstrut" style="height:3em;"></span><span class="mord mathnormal" style="margin-right:0.0037em;">α</span></span><span style="top:-3em;"><span class="pstrut" style="height:3em;"></span><span class="accent-body" style="left:-0.2222em;"><span class="mord">ˉ</span></span></span></span></span></span></span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.2806em;"><span style="top:-2.55em;margin-left:-0.0037em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">t</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span><span style="top:-2.8028em;"><span class="pstrut" style="height:3em;"></span><span class="hide-tail" style="min-width:0.853em;height:1.08em;"><svg xmlns="http://www.w3.org/2000/svg" width="400em" height="1.08em" viewBox="0 0 400000 1080" preserveAspectRatio="xMinYMin slice"><path d="M95,702
+c-2.7,0,-7.17,-2.7,-13.5,-8c-5.8,-5.3,-9.5,-10,-9.5,-14
+c0,-2,0.3,-3.3,1,-4c1.3,-2.7,23.83,-20.7,67.5,-54
+c44.2,-33.3,65.8,-50.3,66.5,-51c1.3,-1.3,3,-2,5,-2c4.7,0,8.7,3.3,12,10
+s173,378,173,378c0.7,0,35.3,-71,104,-213c68.7,-142,137.5,-285,206.5,-429
+c69,-144,104.5,-217.7,106.5,-221
+l0 -0
+c5.3,-9.3,12,-14,20,-14
+H400000v40H845.2724
+s-225.272,467,-225.272,467s-235,486,-235,486c-2.7,4.7,-9,7,-19,7
+c-6,0,-10,-1,-12,-3s-194,-422,-194,-422s-65,47,-65,47z
+M834 80h400000v40h-400000z"/></svg></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.1972em;"><span></span></span></span></span></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord"><span class="mord mathbf">x</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">0</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mord sqrt"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.8811em;"><span class="svg-align" style="top:-3em;"><span class="pstrut" style="height:3em;"></span><span class="mord" style="padding-left:0.833em;"><span class="mord">1</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">−</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mord"><span class="mord accent"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.5678em;"><span style="top:-3em;"><span class="pstrut" style="height:3em;"></span><span class="mord mathnormal" style="margin-right:0.0037em;">α</span></span><span style="top:-3em;"><span class="pstrut" style="height:3em;"></span><span class="accent-body" style="left:-0.2222em;"><span class="mord">ˉ</span></span></span></span></span></span></span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.2806em;"><span style="top:-2.55em;margin-left:-0.0037em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">t</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span><span style="top:-2.8411em;"><span class="pstrut" style="height:3em;"></span><span class="hide-tail" style="min-width:0.853em;height:1.08em;"><svg xmlns="http://www.w3.org/2000/svg" width="400em" height="1.08em" viewBox="0 0 400000 1080" preserveAspectRatio="xMinYMin slice"><path d="M95,702
+c-2.7,0,-7.17,-2.7,-13.5,-8c-5.8,-5.3,-9.5,-10,-9.5,-14
+c0,-2,0.3,-3.3,1,-4c1.3,-2.7,23.83,-20.7,67.5,-54
+c44.2,-33.3,65.8,-50.3,66.5,-51c1.3,-1.3,3,-2,5,-2c4.7,0,8.7,3.3,12,10
+s173,378,173,378c0.7,0,35.3,-71,104,-213c68.7,-142,137.5,-285,206.5,-429
+c69,-144,104.5,-217.7,106.5,-221
+l0 -0
+c5.3,-9.3,12,-14,20,-14
+H400000v40H845.2724
+s-225.272,467,-225.272,467s-235,486,-235,486c-2.7,4.7,-9,7,-19,7
+c-6,0,-10,-1,-12,-3s-194,-422,-194,-422s-65,47,-65,47z
+M834 80h400000v40h-400000z"/></svg></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.1589em;"><span></span></span></span></span></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord"><span class="mord"><span class="mord boldsymbol">ϵ</span></span></span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord mathnormal">t</span><span class="mclose delimcenter" style="top:0em;"><span class="delimsizing size1">)</span></span></span><span class="mclose"><span class="delimsizing mult"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.85em;"><span style="top:-2.85em;"><span class="pstrut" style="height:3.2em;"></span><span style="width:0.556em;height:1.2em;"><svg xmlns="http://www.w3.org/2000/svg" width="0.556em" height="1.2em" viewBox="0 0 556 1200"><path d="M145 15 v585 v0 v585 c2.667,10,9.667,15,21,15
+c10,0,16.667,-5,20,-15 v-585 v0 v-585 c-2.667,-10,-9.667,-15,-21,-15
+c-10,0,-16.667,5,-20,15z M188 15 H145 v585 v0 v585 h43z
+M367 15 v585 v0 v585 c2.667,10,9.667,15,21,15
+c10,0,16.667,-5,20,-15 v-585 v0 v-585 c-2.667,-10,-9.667,-15,-21,-15
+c-10,0,-16.667,5,-20,15z M410 15 H367 v585 v0 v585 h43z"/></svg></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.35em;"><span></span></span></span></span></span></span></span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:1.0851em;"><span style="top:-3.334em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">2</span></span></span></span></span></span></span></span></span></span></span></span></span>
+</li>
+<li><strong>until</strong> converged</li>
+</ol>
+<p><strong>与本讲内容的对应：</strong></p>
+<ul>
+<li>第 2 行：从资料分布 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.0359em;">q</span><span class="mopen">(</span><span class="mord"><span class="mord mathbf">x</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">0</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mclose">)</span></span></span></span> 中取一张真实图片 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.5944em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathbf">x</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">0</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span>，对应第 9 节“从 Database 里拿一张图片”。</li>
+<li>第 3 行：随机抽一个步骤 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6151em;"></span><span class="mord mathnormal">t</span></span></span></span>，对应训练时告诉模型“现在是第几步”。</li>
+<li>第 4 行：从标准正态分布采样噪声 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.4444em;"></span><span class="mord"><span class="mord"><span class="mord boldsymbol">ϵ</span></span></span></span></span></span>，对应“从 Gaussian Distribution 里随机采样一组噪声”。</li>
+<li>第 5 行括号里的 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1.04em;vertical-align:-0.2461em;"></span><span class="mord sqrt"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.7939em;"><span class="svg-align" style="top:-3em;"><span class="pstrut" style="height:3em;"></span><span class="mord" style="padding-left:0.833em;"><span class="mord"><span class="mord accent"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.5678em;"><span style="top:-3em;"><span class="pstrut" style="height:3em;"></span><span class="mord mathnormal" style="margin-right:0.0037em;">α</span></span><span style="top:-3em;"><span class="pstrut" style="height:3em;"></span><span class="accent-body" style="left:-0.2222em;"><span class="mord">ˉ</span></span></span></span></span></span></span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.2806em;"><span style="top:-2.55em;margin-left:-0.0037em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">t</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span><span style="top:-2.7539em;"><span class="pstrut" style="height:3em;"></span><span class="hide-tail" style="min-width:0.853em;height:1.08em;"><svg xmlns="http://www.w3.org/2000/svg" width="400em" height="1.08em" viewBox="0 0 400000 1080" preserveAspectRatio="xMinYMin slice"><path d="M95,702
+c-2.7,0,-7.17,-2.7,-13.5,-8c-5.8,-5.3,-9.5,-10,-9.5,-14
+c0,-2,0.3,-3.3,1,-4c1.3,-2.7,23.83,-20.7,67.5,-54
+c44.2,-33.3,65.8,-50.3,66.5,-51c1.3,-1.3,3,-2,5,-2c4.7,0,8.7,3.3,12,10
+s173,378,173,378c0.7,0,35.3,-71,104,-213c68.7,-142,137.5,-285,206.5,-429
+c69,-144,104.5,-217.7,106.5,-221
+l0 -0
+c5.3,-9.3,12,-14,20,-14
+H400000v40H845.2724
+s-225.272,467,-225.272,467s-235,486,-235,486c-2.7,4.7,-9,7,-19,7
+c-6,0,-10,-1,-12,-3s-194,-422,-194,-422s-65,47,-65,47z
+M834 80h400000v40h-400000z"/></svg></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.2461em;"><span></span></span></span></span></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord"><span class="mord mathbf">x</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">0</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:1.04em;vertical-align:-0.2078em;"></span><span class="mord sqrt"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.8322em;"><span class="svg-align" style="top:-3em;"><span class="pstrut" style="height:3em;"></span><span class="mord" style="padding-left:0.833em;"><span class="mord">1</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">−</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mord"><span class="mord accent"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.5678em;"><span style="top:-3em;"><span class="pstrut" style="height:3em;"></span><span class="mord mathnormal" style="margin-right:0.0037em;">α</span></span><span style="top:-3em;"><span class="pstrut" style="height:3em;"></span><span class="accent-body" style="left:-0.2222em;"><span class="mord">ˉ</span></span></span></span></span></span></span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.2806em;"><span style="top:-2.55em;margin-left:-0.0037em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">t</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span><span style="top:-2.7922em;"><span class="pstrut" style="height:3em;"></span><span class="hide-tail" style="min-width:0.853em;height:1.08em;"><svg xmlns="http://www.w3.org/2000/svg" width="400em" height="1.08em" viewBox="0 0 400000 1080" preserveAspectRatio="xMinYMin slice"><path d="M95,702
+c-2.7,0,-7.17,-2.7,-13.5,-8c-5.8,-5.3,-9.5,-10,-9.5,-14
+c0,-2,0.3,-3.3,1,-4c1.3,-2.7,23.83,-20.7,67.5,-54
+c44.2,-33.3,65.8,-50.3,66.5,-51c1.3,-1.3,3,-2,5,-2c4.7,0,8.7,3.3,12,10
+s173,378,173,378c0.7,0,35.3,-71,104,-213c68.7,-142,137.5,-285,206.5,-429
+c69,-144,104.5,-217.7,106.5,-221
+l0 -0
+c5.3,-9.3,12,-14,20,-14
+H400000v40H845.2724
+s-225.272,467,-225.272,467s-235,486,-235,486c-2.7,4.7,-9,7,-19,7
+c-6,0,-10,-1,-12,-3s-194,-422,-194,-422s-65,47,-65,47z
+M834 80h400000v40h-400000z"/></svg></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.2078em;"><span></span></span></span></span></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord"><span class="mord"><span class="mord boldsymbol">ϵ</span></span></span></span></span></span> 就是<strong>加噪后的图片</strong>；网络 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.5944em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord"><span class="mord"><span class="mord boldsymbol">ϵ</span></span></span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3361em;"><span style="top:-2.55em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mathnormal mtight" style="margin-right:0.0278em;">θ</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span> 接收这张加噪图片和 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6151em;"></span><span class="mord mathnormal">t</span></span></span></span>，输出预测的噪声；损失是<strong>预测噪声与真实加入噪声 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.4444em;"></span><span class="mord"><span class="mord"><span class="mord boldsymbol">ϵ</span></span></span></span></span></span> 之间的平方误差</strong>。这正是第 10 节讲的训练资料构造。</li>
+</ul>
+<h3 id="algorithm-2-sampling采样--生成">Algorithm 2 Sampling（采样 / 生成）</h3>
+<ol>
+<li><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.5944em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathbf">x</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3283em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight" style="margin-right:0.1389em;">T</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">∼</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathcal" style="margin-right:0.1474em;">N</span><span class="mopen">(</span><span class="mord mathbf">0</span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord mathbf">I</span><span class="mclose">)</span></span></span></span></li>
+<li><strong>for</strong> <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6151em;"></span><span class="mord mathnormal">t</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.8778em;vertical-align:-0.1944em;"></span><span class="mord mathnormal" style="margin-right:0.1389em;">T</span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="minner">…</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord">1</span></span></span></span> <strong>do</strong></li>
+<li><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.4444em;"></span><span class="mord mathbf">z</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">∼</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathcal" style="margin-right:0.1474em;">N</span><span class="mopen">(</span><span class="mord mathbf">0</span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord mathbf">I</span><span class="mclose">)</span></span></span></span> if <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6542em;vertical-align:-0.0391em;"></span><span class="mord mathnormal">t</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">&gt;</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">1</span></span></span></span>, else <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.4444em;"></span><span class="mord mathbf">z</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord mathbf">0</span></span></span></span></li>
+<li><span class="katex-display"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6528em;vertical-align:-0.2083em;"></span><span class="mord"><span class="mord mathbf">x</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mathnormal mtight">t</span><span class="mbin mtight">−</span><span class="mord mtight">1</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.2083em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:2.4507em;vertical-align:-1.0007em;"></span><span class="mord"><span class="mopen nulldelimiter"></span><span class="mfrac"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.3214em;"><span style="top:-2.314em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord sqrt"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.7253em;"><span class="svg-align" style="top:-3em;"><span class="pstrut" style="height:3em;"></span><span class="mord" style="padding-left:0.833em;"><span class="mord"><span class="mord mathnormal" style="margin-right:0.0037em;">α</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.2806em;"><span style="top:-2.55em;margin-left:-0.0037em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">t</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span><span style="top:-2.6853em;"><span class="pstrut" style="height:3em;"></span><span class="hide-tail" style="min-width:0.853em;height:1.08em;"><svg xmlns="http://www.w3.org/2000/svg" width="400em" height="1.08em" viewBox="0 0 400000 1080" preserveAspectRatio="xMinYMin slice"><path d="M95,702
+c-2.7,0,-7.17,-2.7,-13.5,-8c-5.8,-5.3,-9.5,-10,-9.5,-14
+c0,-2,0.3,-3.3,1,-4c1.3,-2.7,23.83,-20.7,67.5,-54
+c44.2,-33.3,65.8,-50.3,66.5,-51c1.3,-1.3,3,-2,5,-2c4.7,0,8.7,3.3,12,10
+s173,378,173,378c0.7,0,35.3,-71,104,-213c68.7,-142,137.5,-285,206.5,-429
+c69,-144,104.5,-217.7,106.5,-221
+l0 -0
+c5.3,-9.3,12,-14,20,-14
+H400000v40H845.2724
+s-225.272,467,-225.272,467s-235,486,-235,486c-2.7,4.7,-9,7,-19,7
+c-6,0,-10,-1,-12,-3s-194,-422,-194,-422s-65,47,-65,47z
+M834 80h400000v40h-400000z"/></svg></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.3147em;"><span></span></span></span></span></span></span></span><span style="top:-3.23em;"><span class="pstrut" style="height:3em;"></span><span class="frac-line" style="border-bottom-width:0.04em;"></span></span><span style="top:-3.677em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord">1</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:1.0007em;"><span></span></span></span></span></span><span class="mclose nulldelimiter"></span></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="minner"><span class="mopen delimcenter" style="top:0em;"><span class="delimsizing size3">(</span></span><span class="mord"><span class="mord mathbf">x</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.2806em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">t</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">−</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mord"><span class="mopen nulldelimiter"></span><span class="mfrac"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.3214em;"><span style="top:-2.2778em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord sqrt"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.8322em;"><span class="svg-align" style="top:-3em;"><span class="pstrut" style="height:3em;"></span><span class="mord" style="padding-left:0.833em;"><span class="mord">1</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">−</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mord"><span class="mord accent"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.5678em;"><span style="top:-3em;"><span class="pstrut" style="height:3em;"></span><span class="mord mathnormal" style="margin-right:0.0037em;">α</span></span><span style="top:-3em;"><span class="pstrut" style="height:3em;"></span><span class="accent-body" style="left:-0.2222em;"><span class="mord">ˉ</span></span></span></span></span></span></span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.2806em;"><span style="top:-2.55em;margin-left:-0.0037em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">t</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span><span style="top:-2.7922em;"><span class="pstrut" style="height:3em;"></span><span class="hide-tail" style="min-width:0.853em;height:1.08em;"><svg xmlns="http://www.w3.org/2000/svg" width="400em" height="1.08em" viewBox="0 0 400000 1080" preserveAspectRatio="xMinYMin slice"><path d="M95,702
+c-2.7,0,-7.17,-2.7,-13.5,-8c-5.8,-5.3,-9.5,-10,-9.5,-14
+c0,-2,0.3,-3.3,1,-4c1.3,-2.7,23.83,-20.7,67.5,-54
+c44.2,-33.3,65.8,-50.3,66.5,-51c1.3,-1.3,3,-2,5,-2c4.7,0,8.7,3.3,12,10
+s173,378,173,378c0.7,0,35.3,-71,104,-213c68.7,-142,137.5,-285,206.5,-429
+c69,-144,104.5,-217.7,106.5,-221
+l0 -0
+c5.3,-9.3,12,-14,20,-14
+H400000v40H845.2724
+s-225.272,467,-225.272,467s-235,486,-235,486c-2.7,4.7,-9,7,-19,7
+c-6,0,-10,-1,-12,-3s-194,-422,-194,-422s-65,47,-65,47z
+M834 80h400000v40h-400000z"/></svg></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.2078em;"><span></span></span></span></span></span></span></span><span style="top:-3.23em;"><span class="pstrut" style="height:3em;"></span><span class="frac-line" style="border-bottom-width:0.04em;"></span></span><span style="top:-3.677em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord">1</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">−</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0037em;">α</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.2806em;"><span style="top:-2.55em;margin-left:-0.0037em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">t</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.93em;"><span></span></span></span></span></span><span class="mclose nulldelimiter"></span></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord"><span class="mord"><span class="mord"><span class="mord boldsymbol">ϵ</span></span></span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3361em;"><span style="top:-2.55em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mathnormal mtight" style="margin-right:0.0278em;">θ</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mopen">(</span><span class="mord"><span class="mord mathbf">x</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.2806em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">t</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord mathnormal">t</span><span class="mclose">)</span><span class="mclose delimcenter" style="top:0em;"><span class="delimsizing size3">)</span></span></span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.5944em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0359em;">σ</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.2806em;"><span style="top:-2.55em;margin-left:-0.0359em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">t</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mord mathbf">z</span></span></span></span></span>
+</li>
+<li><strong>end for</strong></li>
+<li><strong>return</strong> <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.5944em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathbf">x</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">0</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span></li>
+</ol>
+<p><strong>与本讲内容的对应：</strong></p>
+<ul>
+<li>第 1 行：从标准正态分布采样 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.5944em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathbf">x</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3283em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight" style="margin-right:0.1389em;">T</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span>，对应第 2 节“采样一张全是噪声的图片”。</li>
+<li>第 2 行：<span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6151em;"></span><span class="mord mathnormal">t</span></span></span></span> 从 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.1389em;">T</span></span></span></span> 递减到 1，对应第 3 节“从 Step 1000 一直到 Step 1”的 Reverse Process。</li>
+<li>第 4 行：括号里是“当前图片 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.5944em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathbf">x</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.2806em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">t</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span> 减去一个按系数缩放的预测噪声 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord"><span class="mord"><span class="mord"><span class="mord boldsymbol">ϵ</span></span></span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3361em;"><span style="top:-2.55em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mathnormal mtight" style="margin-right:0.0278em;">θ</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mopen">(</span><span class="mord"><span class="mord mathbf">x</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.2806em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">t</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord mathnormal">t</span><span class="mclose">)</span></span></span></span>”，对应第 6 节“预测噪声再减掉”；另外还加上 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.5944em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0359em;">σ</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.2806em;"><span style="top:-2.55em;margin-left:-0.0359em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">t</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mord mathbf">z</span></span></span></span> 这一项随机噪声，而当 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6151em;"></span><span class="mord mathnormal">t</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">1</span></span></span></span> 时 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.4444em;"></span><span class="mord mathbf">z</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord mathbf">0</span></span></span></span>，最后一步不再加噪声。</li>
+<li>第 6 行：返回 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.5944em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathbf">x</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">0</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span>，即最终生成的图片。</li>
+</ul>
+<p>这些系数 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.5806em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0037em;">α</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.2806em;"><span style="top:-2.55em;margin-left:-0.0037em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">t</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span>、<span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.7178em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord accent"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.5678em;"><span style="top:-3em;"><span class="pstrut" style="height:3em;"></span><span class="mord mathnormal" style="margin-right:0.0037em;">α</span></span><span style="top:-3em;"><span class="pstrut" style="height:3em;"></span><span class="accent-body" style="left:-0.2222em;"><span class="mord">ˉ</span></span></span></span></span></span></span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.2806em;"><span style="top:-2.55em;margin-left:-0.0037em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">t</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span>、<span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.5806em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0359em;">σ</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.2806em;"><span style="top:-2.55em;margin-left:-0.0359em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">t</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span> 的含义，老师在本讲没有展开，并说明下一讲再讲。</p>
+<hr />
+<h2 id="18-核心直觉与工程经验">18. 核心直觉与工程经验</h2>
+<ul>
+<li><strong>生成 = 从纯噪声出发，反复去噪。</strong> 起点是从高斯分布采样、维度与目标图片一致的随机向量；终点是清晰图片。这个方向叫 <strong>Reverse Process</strong>。</li>
+<li><strong>一个模型走完全部步骤。</strong> 所有去噪步骤共用<strong>同一个 Denoise Model</strong>，靠额外输入的 <strong>Step ID</strong> 区分“现在噪声有多严重”，让模型在纯噪声阶段和接近完成阶段做出不同处理。</li>
+<li><strong>去噪的实现方式是“预测噪声再减掉”。</strong> Denoise 模组内部是 <strong>Noise Predictor</strong>，输出噪声图，再从输入图片中减去。直接端到端输出去噪图片也可以，但<strong>预测噪声通常更容易</strong>，因为能画出带噪的猫几乎等于已经会画猫。</li>
+<li><strong>训练资料是自己造的。</strong> 真实图片没有“里面的噪声”这种标注，于是通过 <strong>Forward Process / Diffusion Process</strong> 人为逐步加噪；<strong>加噪后的图片 + 步骤编号</strong>作为输入，<strong>这一步加入的噪声</strong>作为 ground truth。因为噪声是自己加的，标注是免费的。</li>
+<li><strong>Forward 与 Reverse 的编号方向相反。</strong> 加噪从 Step 1 到 Step 1000，越来越噪；去噪从 Step 1000 到 Step 1，越来越清晰。</li>
+<li><strong>文字生成图片仍然需要成对资料，而且规模极大。</strong> 课程作业 6 只有 7 万张图；ImageNet 有 100 万张，但只有类别标签；LAION 有 58.5 亿张图文对，是 Midjourney、Stable Diffusion、DALL·E 等模型常用的资料来源。</li>
+<li><strong>多语言能力来自资料。</strong> LAION 中同一类图片有英文、中文、日文等多种文字对应，所以模型往往也能理解中文。名人照片在资料中大量存在，所以模型能画出名人。</li>
+<li><strong>加入文字条件的改动很小。</strong> 生成时每个去噪步骤把文字作为额外输入给 Denoise 模组，也就是给内部的 Noise Predictor；训练时给 Noise Predictor 三个输入：<strong>加噪图片、文字、Step ID</strong>。</li>
+<li><strong>Prompt 本身是一门技术。</strong> 老师用 Midjourney 尝试表现“雕像本来就在石头里”的意境，多次尝试都不理想，说明文字生成图片的效果也取决于 prompt 的写法。</li>
+</ul>
+<hr />
+<h2 id="19-数字与术语核对--口播勘误">19. 数字与术语核对 / 口播勘误</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>项目</th>
+<th>视频 / 字幕中的情况</th>
+<th>核对结果</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>步骤编号</td>
+<td>字幕在 02:14 写作“从1999一直排到2,排到1”</td>
+<td><strong>幻灯片明确是 Step 1000、Step 999 …… Step 2、Step 1</strong>，应为“从 1000 一直排到 2，排到 1”。字幕识别错误</td>
+</tr>
+<tr>
+<td>DDPM</td>
+<td>字幕写作 Denoising Diffusion Probabilistic Model</td>
+<td>论文标题为 <strong>Denoising Diffusion Probabilistic Models</strong>，缩写 DDPM，正确</td>
+</tr>
+<tr>
+<td>DALL·E</td>
+<td>字幕写作 “DALY”“Dali”</td>
+<td>应为 <strong>DALL·E</strong></td>
+</tr>
+<tr>
+<td>Imagen</td>
+<td>字幕写作 “ImageN”</td>
+<td>应为 Google 的 <strong>Imagen</strong></td>
+</tr>
+<tr>
+<td>Midjourney</td>
+<td>字幕写作 “Meet Journey”“Mijohnny”</td>
+<td>应为 <strong>Midjourney</strong></td>
+</tr>
+<tr>
+<td>ChatGPT</td>
+<td>字幕写作 “ChangeBT”</td>
+<td>应为 <strong>ChatGPT</strong></td>
+</tr>
+<tr>
+<td>prompt</td>
+<td>字幕写作 “Pump”</td>
+<td>应为 <strong>prompt</strong></td>
+</tr>
+<tr>
+<td>ground truth</td>
+<td>字幕写作 “光Truth”“光学”“光处”</td>
+<td>应为 <strong>ground truth</strong></td>
+</tr>
+<tr>
+<td>训练</td>
+<td>字幕写作 “Tread下去”</td>
+<td>应为 <strong>train 下去</strong></td>
+</tr>
+<tr>
+<td>LAION</td>
+<td>字幕写作 “Lion”</td>
+<td>应为 <strong>LAION</strong>；LAION-5B 为 58.5 亿张，与幻灯片 “5.85B” 一致</td>
+</tr>
+<tr>
+<td>“Quantum”</td>
+<td>字幕在 13:30 写作“产生这个Quantum”</td>
+<td>结合上下文，应为“产生这个 ground truth”或类似表述，指要去掉的噪声</td>
+</tr>
+<tr>
+<td>图片尺寸例子</td>
+<td><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.7278em;vertical-align:-0.0833em;"></span><span class="mord">256</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">×</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">256</span></span></span></span></td>
+<td>与口播一致</td>
+</tr>
+<tr>
+<td>作业 6 资料量</td>
+<td>7 万张</td>
+<td>与幻灯片 “HW6 70k” 一致</td>
+</tr>
+<tr>
+<td>ImageNet 资料量</td>
+<td>100 万张</td>
+<td>与幻灯片 “1M” 一致</td>
+</tr>
+<tr>
+<td>步骤数</td>
+<td>1000 步</td>
+<td>与幻灯片 Step 1000 一致；DDPM 论文中 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.1389em;">T</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">1000</span></span></span></span></td>
+</tr>
+</tbody></table>
+</div></article>
+ <div class="adjacent"><a href="../">返回课程目录</a><a href="../02-common-framework/">下一节 <strong>文生图的共同框架 →</strong></a></div>
+ </div><aside class="rail"><div><h3><svg aria-hidden="true" class="lucide lucide-list" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M3 5h.01" /> <path d="M3 12h.01" /> <path d="M3 19h.01" /> <path d="M8 5h13" /> <path d="M8 12h13" /> <path d="M8 19h13" /> </svg>本节目录</h3><nav class="toc" aria-label="本节目录"><a href="#目录">目录</a><a href="#1-开场本讲讲什么依据哪篇论文">1. 开场：本讲讲什么，依据哪篇论文</a><a href="#2-diffusion-model-是如何运作的从一张纯噪声图开始">2. Diffusion Model 是如何运作的：从一张纯噪声图开始</a><a href="#3-逐步去噪与步骤编号reverse-process">3. 逐步去噪与步骤编号：Reverse Process</a><a href="#4-米开朗基罗的比喻雕像本来就在大理石里">4. 米开朗基罗的比喻：雕像本来就在大理石里</a><a href="#5-同一个-denoise-模型反复使用并额外输入步骤编号">5. 同一个 Denoise 模型反复使用，并额外输入步骤编号</a><a href="#6-denoise-模组内部noise-predictor-与减掉噪声">6. Denoise 模组内部：Noise Predictor 与“减掉噪声”</a><a href="#7-为什么预测噪声而不是直接输出去噪后的图片">7. 为什么预测噪声，而不是直接输出去噪后的图片</a><a href="#8-如何训练-noise-predictor训练需要成对资料">8. 如何训练 Noise Predictor：训练需要成对资料</a><a href="#9-forward-processdiffusion-process人为加噪制造训练资料">9. Forward Process（Diffusion Process）：人为加噪制造训练资料</a><a href="#10-训练资料的构造输入与-ground-truth">10. 训练资料的构造：输入与 ground truth</a><a href="#11-加入文字text-to-image-需要图文成对资料">11. 加入文字：Text-to-Image 需要图文成对资料</a><a href="#12-训练资料规模hw6imagenet-与-laion">12. 训练资料规模：HW6、ImageNet 与 LAION</a><a href="#13-laion-搜索平台多语言与名人照片">13. LAION 搜索平台：多语言与名人照片</a><a href="#14-文字条件的去噪过程">14. 文字条件的去噪过程</a><a href="#15-denoise-模组内部如何加入文字">15. Denoise 模组内部如何加入文字</a><a href="#16-文字条件下的训练">16. 文字条件下的训练</a><a href="#17-ddpm-原论文的完整算法">17. DDPM 原论文的完整算法</a><a href="#18-核心直觉与工程经验">18. 核心直觉与工程经验</a><a href="#19-数字与术语核对--口播勘误">19. 数字与术语核对 / 口播勘误</a></nav>
+ <a class="more" href="../"><svg aria-hidden="true" class="lucide lucide-library" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="m16 6 4 14" /> <path d="M12 6v14" /> <path d="M8 8v12" /> <path d="M4 4v16" /> </svg>系列全部课时</a></div></aside></div>
+ <button id="top" aria-label="返回页首" hidden><svg aria-hidden="true" class="lucide lucide-arrow-up" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="m5 12 7-7 7 7" /> <path d="M12 19V5" /> </svg></button>
+ <dialog id="zoom" aria-label="查看大图"><button aria-label="关闭大图"><svg aria-hidden="true" class="lucide lucide-x" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M18 6 6 18" /> <path d="m6 6 12 12" /> </svg></button><img alt=""></dialog></main>
+<footer class="wrap"><div><b>ML Notes</b> · 李宏毅课程学习笔记</div><div><a class="" href="https://speech.ee.ntu.edu.tw/~hylee/" target="_blank" rel="noopener noreferrer">李宏毅主页</a> <a class="" href="https://vangong1999.github.io/ai-inference/" target="_blank" rel="noopener noreferrer">AI Inference</a> <a class="" href="https://github.com/VanGong1999/hung-yi-lee-learning-notes" target="_blank" rel="noopener noreferrer">GitHub <svg aria-hidden="true" class="lucide lucide-arrow-up-right" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M7 7h10v10" /> <path d="M7 17 17 7" /> </svg></a></div></footer>
+<dialog id="searchBox" aria-label="搜索课程"><div class="search-box"><svg aria-hidden="true" class="lucide lucide-search" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="m21 21-4.34-4.34" /> <circle cx="11" cy="11" r="8" /> </svg><input type="search" autocomplete="off" placeholder="搜课程、概念或关键词" aria-label="搜索关键词" autofocus><button aria-label="关闭搜索"><svg aria-hidden="true" class="lucide lucide-x" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M18 6 6 18" /> <path d="m6 6 12 12" /> </svg></button></div><div class="results"></div></dialog>
+</body></html>

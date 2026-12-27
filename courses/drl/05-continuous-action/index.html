@@ -1,0 +1,627 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>连续动作空间 · 李宏毅机器学习笔记</title><meta name="description" content="方向和力度都可以连续变化时，怎样找到价值最高的动作？比较离散化、特殊函数形式和直接学习动作的取舍。">
+<link rel="canonical" href="https://vangong1999.github.io/hung-yi-lee-learning-notes/courses/drl/05-continuous-action/"><link rel="icon" href="../../../assets/book.svg">
+<script>try{if(localStorage.getItem("lee:theme")==="dark")document.documentElement.dataset.theme="dark"}catch{}</script>
+<link rel="stylesheet" href="../../../assets/katex.css">
+<link rel="stylesheet" href="../../../assets/site.css">
+<script defer src="../../../assets/index.js"></script><script defer src="../../../assets/app.js"></script>
+</head>
+<body data-base="../../../" data-path="courses/drl/05-continuous-action/">
+<a class="skip" href="#main">跳至正文</a>
+<header class="top"><div class="wrap bar">
+<a href="../../../" class="brand"><img src="../../../assets/book.svg" width="36" height="36" alt="">ML Notes</a>
+<nav><a href="../../../" >课程总览</a><a href="../../../lessons/" aria-current="page">课时索引</a><a href="../../../history/" >学习记录</a><a href="../../../about/" >关于</a></nav>
+<div class="actions"><button type="button" data-search aria-label="搜索课时"><svg aria-hidden="true" class="lucide lucide-search" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="m21 21-4.34-4.34" /> <circle cx="11" cy="11" r="8" /> </svg></button><button id="theme" aria-label="切换深浅模式"><svg aria-hidden="true" class="lucide lucide-moon" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401" /> </svg><svg aria-hidden="true" class="lucide lucide-sun" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <circle cx="12" cy="12" r="4" /> <path d="M12 2v2" /> <path d="M12 20v2" /> <path d="m4.93 4.93 1.41 1.41" /> <path d="m17.66 17.66 1.41 1.41" /> <path d="M2 12h2" /> <path d="M20 12h2" /> <path d="m6.34 17.66-1.41 1.41" /> <path d="m19.07 4.93-1.41 1.41" /> </svg></button><a class="github" href="https://github.com/VanGong1999/hung-yi-lee-learning-notes" target="_blank" rel="noopener noreferrer"><svg aria-hidden="true" class="lucide lucide-github" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M15 22v-4a4.8 4.8 0 0 0-1-3.5c3 0 6-2 6-5.5.08-1.25-.27-2.48-1-3.5.28-1.15.28-2.35 0-3.5 0 0-1 0-3 1.5-2.64-.5-5.36-.5-8 0C6 2 5 2 5 2c-.3 1.15-.3 2.35 0 3.5A5.403 5.403 0 0 0 4 9c0 3.5 3 5.5 6 5.5-.39.49-.68 1.05-.85 1.65-.17.6-.22 1.23-.15 1.85v4" /> <path d="M9 18c-4.51 2-5-2-7-2" /> </svg><span>GitHub</span></a></div>
+</div></header>
+<main id="main" class="wrap"><div class="progress"></div><div class="crumb"><a href="../../../">课程总览</a><svg aria-hidden="true" class="lucide lucide-chevron-right" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="m9 18 6-6-6-6" /> </svg><a href="../">深度强化学习</a></div>
+ <div class="reading"><div class="column">
+ <section class="lesson-head"><small class="eyebrow">第 05 讲 <i></i> 31 张配图</small><h1>连续动作空间</h1><p>方向和力度都可以连续变化时，怎样找到价值最高的动作？比较离散化、特殊函数形式和直接学习动作的取舍。</p>
+ <div class="buttons"><a href="#notes" class="btn primary"><svg aria-hidden="true" class="lucide lucide-book-open" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M12 7v14" /> <path d="M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z" /> </svg>阅读笔记</a>
+ <a class="btn" href="https://www.youtube.com/watch?v=tnPVcec22cg" target="_blank" rel="noopener noreferrer"><svg aria-hidden="true" class="lucide lucide-youtube" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M2.5 17a24.12 24.12 0 0 1 0-10 2 2 0 0 1 1.4-1.4 49.56 49.56 0 0 1 16.2 0A2 2 0 0 1 21.5 7a24.12 24.12 0 0 1 0 10 2 2 0 0 1-1.4 1.4 49.55 49.55 0 0 1-16.2 0A2 2 0 0 1 2.5 17" /> <path d="m10 15 5-3-5-3z" /> </svg>YouTube 原课<svg aria-hidden="true" class="lucide lucide-arrow-up-right" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M7 7h10v10" /> <path d="M7 17 17 7" /> </svg></a>
+ <a class="btn" href="https://speech.ee.ntu.edu.tw/~tlkagk/courses/MLDS_2018/Lecture/QLearning%20%28v2%29.pdf" target="_blank" rel="noopener noreferrer"><svg aria-hidden="true" class="lucide lucide-file-text" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z" /> <path d="M14 2v5a1 1 0 0 0 1 1h5" /> <path d="M10 9H8" /> <path d="M16 13H8" /> <path d="M16 17H8" /> </svg>讲义 PDF<svg aria-hidden="true" class="lucide lucide-arrow-up-right" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M7 7h10v10" /> <path d="M7 17 17 7" /> </svg></a></div><p class="resource">第 3 至 5 讲共用 Q-learning 讲义。</p>
+ 
+ </section>
+ <details class="mobile-toc"><summary>本节目录</summary><nav class="toc" aria-label="本节目录"><a href="#目录">目录</a><a href="#1-开场与本讲在课程中的位置">1. 开场与本讲在课程中的位置</a><a href="#2-为什么-q-learning-比-policy-gradient-稳">2. 为什么 Q-learning 比 policy gradient 稳</a><a href="#3-连续动作带来的困难">3. 连续动作带来的困难</a><a href="#4-solution-1采样一批动作挑-q-最大的">4. Solution 1：采样一批动作，挑 Q 最大的</a><a href="#5-solution-2把动作当参数用梯度上升">5. Solution 2：把动作当参数，用梯度上升</a><a href="#6-solution-3专门设计网络让-arg-max-变得容易">6. Solution 3：专门设计网络，让 arg max 变得容易</a><a href="#7-课堂提问σ-必须是正定的">7. 课堂提问：Σ 必须是正定的</a><a href="#8-演示用-q-learning-训练机械臂开门">8. 演示：用 Q-learning 训练机械臂开门</a><a href="#9-solution-4不用-q-learning走向-actor-critic">9. Solution 4：不用 Q-learning，走向 Actor-Critic</a><a href="#10-工程经验">10. 工程经验</a><a href="#11-数字核对与口播勘误">11. 数字核对与口播勘误</a></nav></details>
+ <div id="notes" class="tools"><b>课堂笔记</b><button id="mark" aria-pressed="false"><svg aria-hidden="true" class="lucide lucide-circle-check" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <circle cx="12" cy="12" r="10" /> <path d="m9 12 2 2 4-4" /> </svg><span>标为已读</span></button><button data-font="-1" aria-label="缩小字号">A−</button><button data-font="1" aria-label="放大字号">A+</button><button id="print" aria-label="打印或另存为 PDF" title="打印或另存为 PDF"><svg aria-hidden="true" class="lucide lucide-printer" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2" /> <path d="M6 9V3a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v6" /> <rect x="6" y="14" width="12" height="8" rx="1" /> </svg></button></div>
+ <article><ul>
+<li>课程：李宏毅（Hung-yi Lee）Deep Reinforcement Learning</li>
+<li>视频：<a href="https://www.youtube.com/watch?v=tnPVcec22cg">DRL Lecture 5: Q-learning (Continuous Action)</a></li>
+<li>播放列表：<a href="https://www.youtube.com/playlist?list=PLJV_el3uVTsODxQFgzMzPLa16h6B8kWM_">DRL 课程播放列表</a></li>
+<li>本讲主题：<strong>Q-learning 怎样处理连续动作</strong>。核心困难是每一步都要解 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mord mathnormal">a</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mop">ar<span style="margin-right:0.0139em;">g</span></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mop"><span class="mop">max</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.1514em;"><span style="top:-2.55em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">a</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord mathnormal">Q</span><span class="mopen">(</span><span class="mord mathnormal">s</span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord mathnormal">a</span><span class="mclose">)</span></span></span></span>，而连续动作无法穷举。</li>
+<li>字幕来源：YouTube 提供的繁体中文字幕，正文整理为简体中文。课中插入的机械臂演示片段（约 11:47–14:32）没有对应字幕，这一段按<strong>画面上的英文字幕和标注</strong>整理，讲者的口头评论只在能听清时补充。</li>
+<li>专名和数字以屏幕为准。课件是英文，口播是中文。</li>
+</ul>
+<h2 id="目录">目录</h2>
+<ol>
+<li><a href="#1-%E5%BC%80%E5%9C%BA%E4%B8%8E%E6%9C%AC%E8%AE%B2%E5%9C%A8%E8%AF%BE%E7%A8%8B%E4%B8%AD%E7%9A%84%E4%BD%8D%E7%BD%AE">开场与本讲在课程中的位置</a></li>
+<li><a href="#2-%E4%B8%BA%E4%BB%80%E4%B9%88-q-learning-%E6%AF%94-policy-gradient-%E7%A8%B3">为什么 Q-learning 比 policy gradient 稳</a></li>
+<li><a href="#3-%E8%BF%9E%E7%BB%AD%E5%8A%A8%E4%BD%9C%E5%B8%A6%E6%9D%A5%E7%9A%84%E5%9B%B0%E9%9A%BE">连续动作带来的困难</a></li>
+<li><a href="#4-solution-1%E9%87%87%E6%A0%B7%E4%B8%80%E6%89%B9%E5%8A%A8%E4%BD%9C%E6%8C%91-q-%E6%9C%80%E5%A4%A7%E7%9A%84">Solution 1：采样一批动作，挑 Q 最大的</a></li>
+<li><a href="#5-solution-2%E6%8A%8A%E5%8A%A8%E4%BD%9C%E5%BD%93%E5%8F%82%E6%95%B0%E7%94%A8%E6%A2%AF%E5%BA%A6%E4%B8%8A%E5%8D%87">Solution 2：把动作当参数，用梯度上升</a></li>
+<li><a href="#6-solution-3%E4%B8%93%E9%97%A8%E8%AE%BE%E8%AE%A1%E7%BD%91%E7%BB%9C%E8%AE%A9-arg-max-%E5%8F%98%E5%BE%97%E5%AE%B9%E6%98%93">Solution 3：专门设计网络，让 arg max 变得容易</a></li>
+<li><a href="#7-%E8%AF%BE%E5%A0%82%E6%8F%90%E9%97%AE%CF%83-%E5%BF%85%E9%A1%BB%E6%98%AF%E6%AD%A3%E5%AE%9A%E7%9A%84">课堂提问：Σ 必须是正定的</a></li>
+<li><a href="#8-%E6%BC%94%E7%A4%BA%E7%94%A8-q-learning-%E8%AE%AD%E7%BB%83%E6%9C%BA%E6%A2%B0%E8%87%82%E5%BC%80%E9%97%A8">演示：用 Q-learning 训练机械臂开门</a></li>
+<li><a href="#9-solution-4%E4%B8%8D%E7%94%A8-q-learning%E8%B5%B0%E5%90%91-actor-critic">Solution 4：不用 Q-learning，走向 Actor-Critic</a></li>
+<li><a href="#10-%E5%B7%A5%E7%A8%8B%E7%BB%8F%E9%AA%8C">工程经验</a></li>
+<li><a href="#11-%E6%95%B0%E5%AD%97%E6%A0%B8%E5%AF%B9%E4%B8%8E%E5%8F%A3%E6%92%AD%E5%8B%98%E8%AF%AF">数字核对与口播勘误</a></li>
+</ol>
+<hr />
+<h2 id="1-开场与本讲在课程中的位置">1. 开场与本讲在课程中的位置</h2>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/01_00m12s.webp" alt="课程大纲，红框标出本讲主题 Q-Learning for Continuous Actions" /></p>
+<p>开场画面就是 <strong>Outline</strong>，三项依次是：</p>
+<ul>
+<li><strong>Introduction of Q-Learning</strong>（黄色条）</li>
+<li><strong>Tips of Q-Learning</strong>（绿色条）</li>
+<li><strong>Q-Learning for Continuous Actions</strong>（蓝色条，<strong>红框圈出，表示本讲内容</strong>）</li>
+</ul>
+<p>讲者先交代今天的安排：</p>
+<ul>
+<li>把剩下的一点 <strong>Q-learning</strong> 讲完。</li>
+<li>接下来讲 <strong>Actor-Critic</strong>。</li>
+<li>再往后讲：如果强化学习里碰到 <strong>reward 非常 sparse（稀疏）</strong> 的情况怎么办。</li>
+<li>最后讲：<strong>完全没有 reward</strong> 时怎么办。完全没有 reward 的情况叫做 <strong>Imitation Learning（模仿学习）</strong>。</li>
+</ul>
+<p>然后进入本讲：“今天首先跟大家继续讲一下 Q-learning。”</p>
+<hr />
+<h2 id="2-为什么-q-learning-比-policy-gradient-稳">2. 为什么 Q-learning 比 policy gradient 稳</h2>
+<p>讲者先比较两类方法，说明为什么值得把 Q-learning 讲完，再讨论它的局限。</p>
+<ul>
+<li><strong>和 policy gradient based 方法比起来，Q-learning 其实比较稳。</strong></li>
+<li>policy gradient <strong>没有太多游戏是玩得起来的</strong>。</li>
+<li>课程作业的例子：<ul>
+<li><strong>作业 4-1 是 Pong</strong>；</li>
+<li><strong>作业 4-2 是 Breakout</strong>（字幕写成 “Breaking”，屏幕与课程作业对应的是 Breakout）。</li>
+</ul>
+</li>
+<li>为什么 4-1 不用 Breakout？因为 <strong>policy gradient 在 Breakout 上做不太起来</strong>。</li>
+<li><strong>policy gradient 比较不稳，尤其是在没有 PPO 之前</strong>，很难用 policy gradient 做成什么事情。</li>
+<li><strong>Q-learning 相对而言比较稳。</strong> 最早让大家注意到 deep reinforcement learning 的工作，是 <strong>DeepMind 用 deep reinforcement learning 玩 Atari 游戏</strong>的论文，<strong>用的就是 Q-learning</strong>。</li>
+</ul>
+<p>讲者给出他认为 Q-learning <strong>比较容易、比较好 train</strong> 的理由：</p>
+<ol>
+<li>在 Q-learning 里，<strong>只要能够 estimate 出 Q-function，就保证一定可以找到一个比较好的 policy</strong>。也就是说，只要估出 Q-function，就保证可以 <strong>improve 你的 policy</strong>。</li>
+<li><strong>estimate Q-function 比较容易，因为它就是一个 regression problem（回归问题）。</strong></li>
+<li>回归问题里，<strong>看 regression 的 loss 有没有下降，就知道 model 现在 learn 得是不是越来越好</strong>。训练进度是可以直接观察的。</li>
+<li>所以 <strong>estimate Q-function 比直接 learn 一个 policy 更容易</strong>；而且只要估出了 Q-function，就保证能得到更好的 policy。</li>
+<li>结论：<strong>一般而言 Q-learning 比较容易操作。</strong></li>
+</ol>
+<p>接着转折：<strong>Q-learning 最大的问题，是它不太容易处理 continuous action（连续动作）。</strong></p>
+<hr />
+<h2 id="3-连续动作带来的困难">3. 连续动作带来的困难</h2>
+<p>什么时候动作是连续的？</p>
+<ul>
+<li>作业里只玩 Atari 游戏，agent 只需要决定<strong>上下左右</strong>这类动作，这些动作是 <strong>discrete（离散）</strong> 的。</li>
+<li>很多时候动作是连续的。例子一：<strong>开自驾车</strong>。agent 要决定方向盘<strong>左转几度、右转几度</strong>，这是连续的。</li>
+<li>例子二：<strong>机器人</strong>。假设机器人身上有 <strong>50 个关节</strong>，它的每一个 action 就对应这 <strong>50 个关节的角度</strong>，而这些角度也是连续的。</li>
+</ul>
+<p>所以很多时候，<strong>action 不是一个离散的东西，而是一个 vector（向量）</strong>。这个向量的<strong>每一个 dimension 都有一个对应的 value，而且都是 real number（实数）</strong>，因此是连续的。</p>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/02_03m22s.webp" alt="Continuous Actions：动作是连续向量，关键一步是解 arg max" /></p>
+<p>这一页标题是 <strong>Continuous Actions</strong>，屏幕上写出：</p>
+<ul>
+<li><strong>Action <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mord mathnormal">a</span></span></span></span> is a continuous vector</strong></li>
+<li><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mord mathnormal">a</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mop">ar<span style="margin-right:0.0139em;">g</span></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mop"><span class="mop">max</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.1514em;"><span style="top:-2.55em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">a</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord mathnormal">Q</span><span class="mopen">(</span><span class="mord mathnormal">s</span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord mathnormal">a</span><span class="mclose">)</span></span></span></span></li>
+<li>下方先列出标题 <strong>Solution 1</strong> 和 <strong>Solution 2</strong>，具体内容随后逐步出现。</li>
+</ul>
+<p>为什么连续动作让 Q-learning 变难？</p>
+<ul>
+<li>做 Q-learning 时，<strong>很重要的一步是要解这个 optimization problem</strong>：估出 Q-function <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal">Q</span><span class="mopen">(</span><span class="mord mathnormal">s</span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord mathnormal">a</span><span class="mclose">)</span></span></span></span> 以后，<strong>必须找到一个 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mord mathnormal">a</span></span></span></span>，让 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal">Q</span><span class="mopen">(</span><span class="mord mathnormal">s</span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord mathnormal">a</span><span class="mclose">)</span></span></span></span> 最大</strong>。</li>
+<li>如果 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mord mathnormal">a</span></span></span></span> 是离散的，<strong>可能性是有限的</strong>。例如 Atari 小游戏里，<span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mord mathnormal">a</span></span></span></span> 就是<strong>上、下、左、右和开火</strong>，数量有限，<strong>可以把每一个可能的 action 都代入 Q，算出它的 Q value</strong>，再取最大。</li>
+<li>如果 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mord mathnormal">a</span></span></span></span> 是连续的，就很麻烦：<strong>无法穷举所有可能的 continuous action</strong>，去试哪一个能让 Q 最大。</li>
+</ul>
+<p>于是问题变成：概念上反正就是要解 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mord mathnormal">a</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mop">ar<span style="margin-right:0.0139em;">g</span></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mop"><span class="mop">max</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.1514em;"><span style="top:-2.55em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">a</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord mathnormal">Q</span><span class="mopen">(</span><span class="mord mathnormal">s</span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord mathnormal">a</span><span class="mclose">)</span></span></span></span>，<strong>但怎么解？</strong> 讲者给出几种不同的 solution。</p>
+<hr />
+<h2 id="4-solution-1采样一批动作挑-q-最大的">4. Solution 1：采样一批动作，挑 Q 最大的</h2>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/03_04m12s.webp" alt="Solution 1：采样 N 个动作，看哪个得到最大的 Q value" /></p>
+<p>屏幕在 Solution 1 下逐步写出两行：</p>
+<ul>
+<li><strong>Sample a set of actions: <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mopen">{</span><span class="mord"><span class="mord mathnormal">a</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">1</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord"><span class="mord mathnormal">a</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="minner">⋯</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord"><span class="mord mathnormal">a</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3283em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight" style="margin-right:0.109em;">N</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mclose">}</span></span></span></span></strong></li>
+<li><strong>See which action can obtain the largest Q value</strong></li>
+</ul>
+<p>讲解过程：</p>
+<ul>
+<li>如果不知道怎么解，因为 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mord mathnormal">a</span></span></span></span> 很多、<strong>没有办法穷举</strong>，那就<strong>用 sample 的</strong>：采样出 <strong><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.109em;">N</span></span></span></span> 个</strong>可能的 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mord mathnormal">a</span></span></span></span>。</li>
+<li>把这 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.109em;">N</span></span></span></span> 个动作<strong>一个一个代入 Q-function</strong>，看谁的 Q value 最大。（口播里有一句“看谁最快”，按上下文意思是<strong>看谁的 Q 最大</strong>。）</li>
+<li>这个方法<strong>其实也不会太不 efficient</strong>：真正运算时会用 <strong>GPU</strong>，所以可以<strong>一次把 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.109em;">N</span></span></span></span> 个 continuous action 都丢进 Q-function，一次得到 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.109em;">N</span></span></span></span> 个 Q value</strong>，再看谁最大。</li>
+<li>局限：<strong>这不是一个非常精确的做法</strong>。因为实际上<strong>没有办法做太多的 sample</strong>，所以最后决定的 action <strong>可能不是非常精确</strong>。</li>
+</ul>
+<p>这是第一个 solution。</p>
+<hr />
+<h2 id="5-solution-2把动作当参数用梯度上升">5. Solution 2：把动作当参数，用梯度上升</h2>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/04_05m42s.webp" alt="Solution 2：用 gradient ascent 解这个优化问题" /></p>
+<p>屏幕在 Solution 2 下写出：</p>
+<ul>
+<li><strong>Using gradient ascent to solve the optimization problem.</strong></li>
+</ul>
+<p>讲解过程：</p>
+<ul>
+<li>既然要解的是一个 <strong>optimization problem</strong>，就可以用梯度方法来解。</li>
+<li>讲者口误说成 “gradient descent”，随即更正：<strong>现在是要 maximize objective function，所以这是 gradient ascent，不是 descent</strong>。“我的意思是一样的，我相信大家都很清楚。”屏幕上写的也是 <strong>gradient ascent</strong>。</li>
+<li>做法：<strong>把 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mord mathnormal">a</span></span></span></span> 当作 parameter</strong>，找一组 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mord mathnormal">a</span></span></span></span> 去 <strong>maximize Q-function</strong>。用 <strong>gradient ascent 去 update <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mord mathnormal">a</span></span></span></span> 的 value</strong>，看最后能不能找到一个让 Q 最大的 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mord mathnormal">a</span></span></span></span>。这里 Q-function 就是要最大化的 objective function。</li>
+</ul>
+<p>两个问题：</p>
+<ol>
+<li><strong>global maximum 的问题</strong>：梯度上升<strong>不见得能真的找到最 optimal 的结果</strong>，可能停在局部最优。</li>
+<li><strong>运算量显然很大</strong>，因为要 <strong>iterative 地 update <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mord mathnormal">a</span></span></span></span></strong>。讲者的类比是：<strong>train 一个 network 就已经很花时间了</strong>；如果用 gradient ascent 处理连续动作，<strong>等于每次要决定 take 哪一个 action 时，都还要再做一次类似 train network 的过程</strong>。运算量很大。</li>
+</ol>
+<p>这是第二个 solution。</p>
+<hr />
+<h2 id="6-solution-3专门设计网络让-arg-max-变得容易">6. Solution 3：专门设计网络，让 arg max 变得容易</h2>
+<p>讲者说第三个 solution <strong>有点神奇</strong>：</p>
+<ul>
+<li><strong>特别 design 一个 network 的架构，特别 design 你的 Q-function，使得解那个 arg max 的 problem 变得非常容易。</strong></li>
+<li>也就是说，这里的 Q-function <strong>不是一个 general 的 Q-function</strong>，而是<strong>特别设计它的样子</strong>，让“找哪一个 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mord mathnormal">a</span></span></span></span> 能让 Q 最大”这件事变得非常容易。</li>
+</ul>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/05_06m42s.webp" alt="Solution 3：网络由状态输出 μ(s)、Σ(s)、V(s)，再与动作合成 Q" /></p>
+<p>这一页的标题仍是 <strong>Continuous Actions</strong>，小节是：</p>
+<ul>
+<li><strong>Solution 3　Design a network to make the optimization easy.</strong></li>
+</ul>
+<p>动画逐步展开的结构：</p>
+<ul>
+<li>左边输入 <strong><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mord mathnormal">s</span></span></span></span></strong>，粗箭头进入橙色方块 <strong><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8778em;vertical-align:-0.1944em;"></span><span class="mord"><span class="mord mathnormal">Q</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.6644em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight" style="margin-right:0.0359em;">π</span></span></span></span></span></span></span></span></span></span></span></strong>。</li>
+<li>网络分出三个输出：<ul>
+<li><strong><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal">μ</span><span class="mopen">(</span><span class="mord mathnormal">s</span><span class="mclose">)</span></span></span></span></strong>，旁边标注 <strong>vector</strong>（黄色竖条）；</li>
+<li><strong><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord">Σ</span><span class="mopen">(</span><span class="mord mathnormal">s</span><span class="mclose">)</span></span></span></span></strong>，旁边标注 <strong>matrix</strong>（绿色方块）；</li>
+<li><strong><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.2222em;">V</span><span class="mopen">(</span><span class="mord mathnormal">s</span><span class="mclose">)</span></span></span></span></strong>，旁边标注 <strong>scalar</strong>（蓝色小方块）。</li>
+</ul>
+</li>
+<li>底部公式：</li>
+</ul>
+<span class="katex-display"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal">Q</span><span class="mopen">(</span><span class="mord mathnormal">s</span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord mathnormal">a</span><span class="mclose">)</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord">−</span><span class="mopen">(</span><span class="mord mathnormal">a</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">−</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:1.1413em;vertical-align:-0.25em;"></span><span class="mord mathnormal">μ</span><span class="mopen">(</span><span class="mord mathnormal">s</span><span class="mclose">)</span><span class="mclose"><span class="mclose">)</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8913em;"><span style="top:-3.113em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mathnormal mtight" style="margin-right:0.1389em;">T</span></span></span></span></span></span></span></span></span><span class="mord">Σ</span><span class="mopen">(</span><span class="mord mathnormal">s</span><span class="mclose">)</span><span class="mopen">(</span><span class="mord mathnormal">a</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">−</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal">μ</span><span class="mopen">(</span><span class="mord mathnormal">s</span><span class="mclose">))</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.2222em;">V</span><span class="mopen">(</span><span class="mord mathnormal">s</span><span class="mclose">)</span></span></span></span></span>
+<p>讲解：</p>
+<ul>
+<li>输入的 state <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mord mathnormal">s</span></span></span></span> <strong>通常是一个 image</strong>，也可以用<strong>一个向量或一个 matrix</strong> 来表示。</li>
+<li>输入 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mord mathnormal">s</span></span></span></span> 以后，这个 Q-function <strong>output 3 个东西</strong>：<ul>
+<li><strong><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal">μ</span><span class="mopen">(</span><span class="mord mathnormal">s</span><span class="mclose">)</span></span></span></span>，是一个 vector</strong>；</li>
+<li><strong><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord">Σ</span><span class="mopen">(</span><span class="mord mathnormal">s</span><span class="mclose">)</span></span></span></span>，是一个 matrix</strong>；</li>
+<li><strong><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.2222em;">V</span><span class="mopen">(</span><span class="mord mathnormal">s</span><span class="mclose">)</span></span></span></span>，是一个 scalar</strong>。</li>
+</ul>
+</li>
+<li>Q-function 本来是<strong>吃一个 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mord mathnormal">s</span></span></span></span> 和一个 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mord mathnormal">a</span></span></span></span>，再决定一个 value</strong>：在某一个 state take 某一个 action 时，<strong>expected reward 有多大</strong>。</li>
+<li><strong>到目前为止，这个网络只吃 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mord mathnormal">s</span></span></span></span>，还没有把 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mord mathnormal">a</span></span></span></span> 吃进来。</strong> <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mord mathnormal">a</span></span></span></span> 是在网络吐出 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.625em;vertical-align:-0.1944em;"></span><span class="mord mathnormal">μ</span></span></span></span>、<span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord">Σ</span></span></span></span> 和 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.2222em;">V</span></span></span></span> 之后才引入的，<strong>用 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mord mathnormal">a</span></span></span></span> 和这 3 个东西互相作用</strong>，才算出最终的 Q value。</li>
+<li>实际运作顺序：<strong>先 input <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mord mathnormal">s</span></span></span></span>，得到 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.625em;vertical-align:-0.1944em;"></span><span class="mord mathnormal">μ</span></span></span></span>、<span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord">Σ</span></span></span></span>、<span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.2222em;">V</span></span></span></span>；然后再 input <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mord mathnormal">a</span></span></span></span></strong>，按底部公式计算。</li>
+</ul>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/06_07m22s.webp" alt="写出 Q(s,a) 的二次型公式" /></p>
+<p>这一帧公式已经完整出现，讲者开始解释 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mord mathnormal">a</span></span></span></span> 怎样和三个输出相互作用。</p>
+<h3 id="61-公式里每一项的形状">6.1 公式里每一项的形状</h3>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/07_07m52s.webp" alt="用色块标出动作向量、转置后的行向量和矩阵" /></p>
+<p>动画用色块标出各项的形状：</p>
+<ul>
+<li>公式最左边的 <strong><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mord mathnormal">a</span></span></span></span></strong> 上方有一根<strong>蓝色竖条</strong>，表示动作是<strong>竖着的 column vector</strong>。</li>
+<li>第一个括号 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mopen">(</span><span class="mord mathnormal">a</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">−</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal">μ</span><span class="mopen">(</span><span class="mord mathnormal">s</span><span class="mclose">))</span></span></span></span> 下面，是<strong>横放的蓝色条和黄色条</strong>，对应 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mopen">(</span><span class="mord mathnormal">a</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">−</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:1.0913em;vertical-align:-0.25em;"></span><span class="mord mathnormal">μ</span><span class="mopen">(</span><span class="mord mathnormal">s</span><span class="mclose">)</span><span class="mclose"><span class="mclose">)</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8413em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mathnormal mtight" style="margin-right:0.1389em;">T</span></span></span></span></span></span></span></span></span></span></span></span>：讲者说它是<strong>一个横的 vector，是倒下来的 vector</strong>。</li>
+<li>第二个括号 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mopen">(</span><span class="mord mathnormal">a</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">−</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal">μ</span><span class="mopen">(</span><span class="mord mathnormal">s</span><span class="mclose">))</span></span></span></span> 里，<strong>蓝色竖条和黄色竖条</strong>分别对应 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mord mathnormal">a</span></span></span></span> 和 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal">μ</span><span class="mopen">(</span><span class="mord mathnormal">s</span><span class="mclose">)</span></span></span></span>，两者都是竖的 vector。</li>
+<li>下一帧还会在 <strong><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord">Σ</span><span class="mopen">(</span><span class="mord mathnormal">s</span><span class="mclose">)</span></span></span></span></strong> 下面补上<strong>绿色方块</strong>，表示它是 matrix。</li>
+</ul>
+<p>讲解：</p>
+<ul>
+<li><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mord mathnormal">a</span></span></span></span> 现在是 continuous action，所以 <strong><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mord mathnormal">a</span></span></span></span> 也是一个 vector</strong>。如果是操作机器人，<strong>这个 vector 的每一个 dimension 可能对应机器人某一个关节，数值就是那个关节的角度</strong>。</li>
+<li>把 <strong><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mord mathnormal">a</span></span></span></span> 这个 vector 减掉 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.625em;vertical-align:-0.1944em;"></span><span class="mord mathnormal">μ</span></span></span></span> 这个 vector</strong>，再<strong>取 transpose</strong>，所以得到一个横的 vector。</li>
+<li><strong><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord">Σ</span></span></span></span> 是一个 matrix。</strong></li>
+<li><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mord mathnormal">a</span></span></span></span> 和 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal">μ</span><span class="mopen">(</span><span class="mord mathnormal">s</span><span class="mclose">)</span></span></span></span> <strong>都是 vector，相减以后还是一个竖的 vector</strong>。</li>
+<li>接着把这个（横的）vector <strong>乘上 matrix <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord">Σ</span></span></span></span>，再乘上那个竖的 vector</strong>，得到的是<strong>一个 scalar</strong>。</li>
+<li>把这个 scalar <strong>再加上 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.2222em;">V</span><span class="mopen">(</span><span class="mord mathnormal">s</span><span class="mclose">)</span></span></span></span></strong>，得到另一个 scalar。<strong>这个数值就是 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal">Q</span><span class="mopen">(</span><span class="mord mathnormal">s</span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord mathnormal">a</span><span class="mclose">)</span></span></span></span>，就是 Q value。</strong></li>
+</ul>
+<p>形状可以记成：</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>量</th>
+<th>形状</th>
+<th>作用</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mord mathnormal">a</span></span></span></span></td>
+<td>vector</td>
+<td>连续动作，例如各关节角度</td>
+</tr>
+<tr>
+<td><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal">μ</span><span class="mopen">(</span><span class="mord mathnormal">s</span><span class="mclose">)</span></span></span></span></td>
+<td>vector</td>
+<td>网络根据状态输出，后面会看到它就是最优动作</td>
+</tr>
+<tr>
+<td><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mopen">(</span><span class="mord mathnormal">a</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">−</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:1.0913em;vertical-align:-0.25em;"></span><span class="mord mathnormal">μ</span><span class="mopen">(</span><span class="mord mathnormal">s</span><span class="mclose">)</span><span class="mclose"><span class="mclose">)</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8413em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mathnormal mtight" style="margin-right:0.1389em;">T</span></span></span></span></span></span></span></span></span></span></span></span></td>
+<td>行向量</td>
+<td>差值取转置后变成横的</td>
+</tr>
+<tr>
+<td><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord">Σ</span><span class="mopen">(</span><span class="mord mathnormal">s</span><span class="mclose">)</span></span></span></span></td>
+<td>matrix</td>
+<td>夹在两个向量中间</td>
+</tr>
+<tr>
+<td><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mopen">(</span><span class="mord mathnormal">a</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">−</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:1.0913em;vertical-align:-0.25em;"></span><span class="mord mathnormal">μ</span><span class="mopen">(</span><span class="mord mathnormal">s</span><span class="mclose">)</span><span class="mclose"><span class="mclose">)</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8413em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mathnormal mtight" style="margin-right:0.1389em;">T</span></span></span></span></span></span></span></span></span><span class="mord">Σ</span><span class="mopen">(</span><span class="mord mathnormal">s</span><span class="mclose">)</span><span class="mopen">(</span><span class="mord mathnormal">a</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">−</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal">μ</span><span class="mopen">(</span><span class="mord mathnormal">s</span><span class="mclose">))</span></span></span></span></td>
+<td>scalar</td>
+<td>二次型</td>
+</tr>
+<tr>
+<td><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.2222em;">V</span><span class="mopen">(</span><span class="mord mathnormal">s</span><span class="mclose">)</span></span></span></span></td>
+<td>scalar</td>
+<td>加到二次型上</td>
+</tr>
+<tr>
+<td><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal">Q</span><span class="mopen">(</span><span class="mord mathnormal">s</span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord mathnormal">a</span><span class="mclose">)</span></span></span></span></td>
+<td>scalar</td>
+<td>最终的 Q value</td>
+</tr>
+</tbody></table>
+</div><h3 id="62-为什么最优动作就是-mus">6.2 为什么最优动作就是 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal">μ</span><span class="mopen">(</span><span class="mord mathnormal">s</span><span class="mclose">)</span></span></span></span></h3>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/08_08m52s.webp" alt="结论：μ(s) 就是使 Q(s,a) 最大的动作" /></p>
+<p>这一帧补全了：</p>
+<ul>
+<li><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord">Σ</span><span class="mopen">(</span><span class="mord mathnormal">s</span><span class="mclose">)</span></span></span></span> 下方的<strong>绿色方块</strong>，表示 matrix；</li>
+<li>右侧红色结论：</li>
+</ul>
+<span class="katex-display"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal">μ</span><span class="mopen">(</span><span class="mord mathnormal">s</span><span class="mclose">)</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:1.45em;vertical-align:-0.7em;"></span><span class="mop">ar<span style="margin-right:0.0139em;">g</span></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mop op-limits"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.4306em;"><span style="top:-2.4em;margin-left:0em;"><span class="pstrut" style="height:3em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">a</span></span></span><span style="top:-3em;"><span class="pstrut" style="height:3em;"></span><span><span class="mop">max</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.7em;"><span></span></span></span></span></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord mathnormal">Q</span><span class="mopen">(</span><span class="mord mathnormal">s</span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord mathnormal">a</span><span class="mclose">)</span></span></span></span></span>
+<p>推导过程：</p>
+<ul>
+<li>Q 被定义成这个样子以后，要找一个 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mord mathnormal">a</span></span></span></span> 去 maximize 这个 Q value。<strong>这个 solution 非常简单。</strong></li>
+<li>关键在中间这一项：<span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mopen">(</span><span class="mord mathnormal">a</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">−</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal">μ</span><span class="mclose">)</span></span></span></span> 乘上 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord">Σ</span></span></span></span> 再乘上 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mopen">(</span><span class="mord mathnormal">a</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">−</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal">μ</span><span class="mclose">)</span></span></span></span>，<strong>这一项一定是正的</strong>（正定条件见下一节）。</li>
+<li><strong>前面再乘上一个负号。</strong></li>
+<li>所以，如果不看这个负号，<strong>第一项的值越小，最终的 Q value 就越大</strong>。因为整体是 <strong>用 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.2222em;">V</span></span></span></span> 减去第一项</strong>（第一项带着负号）。</li>
+<li>怎样让第一项最小？<strong>直接把 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mord mathnormal">a</span></span></span></span> 设成 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.625em;vertical-align:-0.1944em;"></span><span class="mord mathnormal">μ</span></span></span></span></strong>，让 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6667em;vertical-align:-0.0833em;"></span><span class="mord mathnormal">a</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">−</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.625em;vertical-align:-0.1944em;"></span><span class="mord mathnormal">μ</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">0</span></span></span></span>，这一项就变成 0，也就是最小。</li>
+<li>因此 <strong><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mord mathnormal">a</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal">μ</span><span class="mopen">(</span><span class="mord mathnormal">s</span><span class="mclose">)</span></span></span></span> 时 Q 最大</strong>，也就是 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal">μ</span><span class="mopen">(</span><span class="mord mathnormal">s</span><span class="mclose">)</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mop">ar<span style="margin-right:0.0139em;">g</span></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mop"><span class="mop">max</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.1514em;"><span style="top:-2.55em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">a</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord mathnormal">Q</span><span class="mopen">(</span><span class="mord mathnormal">s</span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord mathnormal">a</span><span class="mclose">)</span></span></span></span>。</li>
+</ul>
+<hr />
+<h2 id="7-课堂提问σ-必须是正定的">7. 课堂提问：Σ 必须是正定的</h2>
+<p>讲到“这一项一定是正的”时，有同学提问。讲者回应：</p>
+<ul>
+<li>“你这个问题问得很好。”</li>
+<li>问题是：<strong>如果 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord">Σ</span></span></span></span> 不是正定的呢？</strong> 如果它不是正定的，<strong>这个二次型有可能出现 negative 的 value</strong>。</li>
+<li>讲者承认：<strong>其实有假设它是正定的，这边少讲一个东西。</strong></li>
+<li>原因：这个结构和 <strong>Gaussian distribution</strong> 类似。<strong><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.625em;vertical-align:-0.1944em;"></span><span class="mord mathnormal">μ</span></span></span></span> 就是 Gaussian 的 mean，<span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord">Σ</span></span></span></span> 就是 Gaussian 的 variance / covariance</strong>。而 covariance <strong>是一个 positive definite 的 matrix</strong>。</li>
+<li>怎样保证 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord">Σ</span></span></span></span> 一定是 positive definite？<ul>
+<li>在这个网络 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8778em;vertical-align:-0.1944em;"></span><span class="mord"><span class="mord mathnormal">Q</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.6644em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight" style="margin-right:0.0359em;">π</span></span></span></span></span></span></span></span></span></span></span> 里，<strong>它不是直接 output <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord">Σ</span></span></span></span></strong>。</li>
+<li>如果直接 output 一个 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord">Σ</span></span></span></span>，<strong>它可能不见得是 positive definite</strong>。</li>
+<li>网络其实是 <strong>output 一个 matrix，再把那个 matrix 和它的 transpose 相乘</strong>，这样可以确保结果是 positive definite 的。</li>
+</ul>
+</li>
+<li>讲者说：<strong>这边确实漏讲了一块，感谢你特别提出来。</strong> 并建议<strong>去那篇 paper 里面 check 一下这个 trick</strong>，它能保证 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord">Σ</span></span></span></span> 是 positive definite 的。</li>
+</ul>
+<p>补上这个条件之后：</p>
+<ul>
+<li>前面这一项因为 <strong><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord">Σ</span></span></span></span> 是 positive definite，所以一定是正的</strong>。</li>
+<li>要让这一项最小，就把 <strong><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mord mathnormal">a</span></span></span></span> 设成 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal">μ</span><span class="mopen">(</span><span class="mord mathnormal">s</span><span class="mclose">)</span></span></span></span></strong>。设成 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal">μ</span><span class="mopen">(</span><span class="mord mathnormal">s</span><span class="mclose">)</span></span></span></span> 以后，<strong>Q 的值最大</strong>。</li>
+<li>于是这个问题就解了。一般而言，如果 Q 是一个 general function，arg max 很难算；但这里 <strong>specifically design 了 Q 这个 function</strong>，所以 <strong><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mord mathnormal">a</span></span></span></span> 只要设成 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal">μ</span><span class="mopen">(</span><span class="mord mathnormal">s</span><span class="mclose">)</span></span></span></span>，就得到 maximum 的 value</strong>。解 arg max 变得非常容易。</li>
+</ul>
+<p>小结（约 11:41）：</p>
+<ul>
+<li><strong>Q-learning 不是不能用在 continuous 的情况，是可以用的。</strong></li>
+<li><strong>只是有一些局限：Q-function 不能随便乱设，它必须有一些限制。</strong></li>
+</ul>
+<hr />
+<h2 id="8-演示用-q-learning-训练机械臂开门">8. 演示：用 Q-learning 训练机械臂开门</h2>
+<p>讲完 Solution 3 后，课程插入一段文献中的演示视频。讲者说：刚才那个方法用在 <strong>robotic</strong> 上面，看起来可以得到一些不错的结果；这是<strong>文献上的例子，用 Q-learning 来训练机械手臂</strong>。</p>
+<p>演示片信息（画面标题与作者）：</p>
+<ul>
+<li>标题：<strong>Deep Reinforcement Learning for Robotic Manipulation</strong></li>
+<li>作者：<strong>Shixiang Gu, Ethan Holly, Timothy Lillicrap, Sergey Levine</strong></li>
+<li>链接一直显示在画面下方：<strong><a href="https://www.youtube.com/watch?v=ZhsEKTo7V04">https://www.youtube.com/watch?v=ZhsEKTo7V04</a></strong></li>
+</ul>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/09_12m07s.webp" alt="演示片标题 Deep Reinforcement Learning for Robotic Manipulation" /></p>
+<h3 id="81-任务用一个或两个机器人学习开门">8.1 任务：用一个或两个机器人学习开门</h3>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/10_12m10s.webp" alt="用一个或两个 robot workers 训练开门策略" /></p>
+<p>画面文字：</p>
+<blockquote>
+<p><strong>We train door opening policies using one or two robot workers.</strong></p>
+</blockquote>
+<p>也就是训练<strong>开门策略</strong>，比较 <strong>1 个 robot worker</strong> 和 <strong>2 个 robot workers</strong>。</p>
+<h3 id="82-学习曲线两个-worker-学得更快">8.2 学习曲线：两个 worker 学得更快</h3>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/11_12m17s.webp" alt="test reward 随训练小时数变化，蓝线为 1 worker，绿线为 2 workers" /></p>
+<p>坐标轴上印出的刻度：</p>
+<ul>
+<li>纵轴 <strong>test reward</strong>：<strong>0.4、0.3、0.2、0.1、0.0、−0.1、−0.2、−0.3</strong></li>
+<li>横轴 <strong>hours</strong>：<strong>0.5、1.0、1.5、2.0、2.5、3.0、3.5、4.0</strong></li>
+<li>图例：<strong>蓝色 = 1 worker</strong>，<strong>绿色 = 2 workers</strong></li>
+</ul>
+<p>下面的曲线高度是按曲线和网格线的相对位置读出的近似值。坐标轴刻度是屏幕上印出的：</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>训练时间</th>
+<th>1 worker（蓝）</th>
+<th>2 workers（绿）</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>曲线左端，约 0.1 h</td>
+<td>约 −0.16</td>
+<td>约 −0.08</td>
+</tr>
+<tr>
+<td>0.5 h</td>
+<td>约 0.00</td>
+<td>约 0.04</td>
+</tr>
+<tr>
+<td>1.0 h</td>
+<td>约 0.05</td>
+<td>约 0.07</td>
+</tr>
+<tr>
+<td>1.5 h</td>
+<td>约 0.07</td>
+<td>约 0.19</td>
+</tr>
+<tr>
+<td>2.0 h</td>
+<td>约 0.08</td>
+<td>约 0.27</td>
+</tr>
+<tr>
+<td>2.5 h</td>
+<td>约 0.08</td>
+<td>约 0.39</td>
+</tr>
+<tr>
+<td>3.0 h</td>
+<td>约 0.11</td>
+<td>约 0.33</td>
+</tr>
+<tr>
+<td>3.5 h</td>
+<td>约 0.11</td>
+<td>约 0.34</td>
+</tr>
+<tr>
+<td>4.0 h</td>
+<td>约 0.19</td>
+<td>约 0.42</td>
+</tr>
+<tr>
+<td>曲线右端，约 4.1 h 附近</td>
+<td>约 0.20</td>
+<td>绿色最高约 0.44</td>
+</tr>
+</tbody></table>
+</div><p>读图要点：</p>
+<ul>
+<li>两条曲线都从负的 test reward 开始上升。</li>
+<li><strong>1 worker 在大约 1.5 h 到 2.8 h 之间几乎停在略高于 0 的位置</strong>，大约 0.08，之后才继续升到约 0.2。</li>
+<li><strong>2 workers 从大约 1.2 h 起明显超过 1 worker</strong>，在 2.5 h 前后已经到约 0.3–0.4，之后在约 0.22 到 0.44 之间波动，整体明显高于蓝线。</li>
+<li>讲者在这一段说，后面还有另外一个机器人，<strong>两个机器人一起学</strong>；两个一起学比单独一个更快。画面上的曲线支持这一点：<strong>同样的训练小时数下，2 workers 的 test reward 更高。</strong></li>
+</ul>
+<h3 id="83-单个-worker-训练-4-小时">8.3 单个 worker 训练 4 小时</h3>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/12_12m21s.webp" alt="红圈标在 1 worker 曲线约 4.0 小时处" /></p>
+<p>红色圆圈和向上的箭头标在<strong>蓝色 1 worker 曲线、约 4.0 hours</strong> 的位置，该处 test reward <strong>大约 0.1，略高于 0.1 刻度线</strong>。接着播放这个策略的实际表现。</p>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/13_12m28s.webp" alt="Single Worker - 4 hours，播放速度 1.5x" /></p>
+<p>画面标注：</p>
+<ul>
+<li><strong>Single Worker - 4 hours</strong></li>
+<li>右下角播放速度 <strong>1.5x</strong></li>
+</ul>
+<p>机械臂伸向门，抓住并转动门上的机构，把门打开。讲者前面说这是在学习开门。</p>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/14_12m36s.webp" alt="单个 worker 仍然不够鲁棒，成功率低于 20%" /></p>
+<p>随后出现黑底字幕：</p>
+<blockquote>
+<p><strong>However, it is still not robust (&lt;20% success rate).</strong></p>
+</blockquote>
+<p>意思是：单个 worker 训练 4 小时后虽然能开门，<strong>但仍然不够鲁棒，成功率低于 20%</strong>。</p>
+<h3 id="84-两个-worker-训练-25-小时">8.4 两个 worker 训练 2.5 小时</h3>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/15_12m46s.webp" alt="Two Workers - 2.5 hours - Ep1，1.5x" /></p>
+<p>标注：<strong>Two Workers - 2.5 hours - Ep1　1.5x</strong>。前景机械臂在开门，门后还能看到另一台机械臂。</p>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/16_12m56s.webp" alt="Two Workers - 2.5 hours - Ep2，1.5x" /></p>
+<p>标注：<strong>Two Workers - 2.5 hours - Ep2　1.5x</strong>。这是两个 worker、训练 2.5 小时后的第二次演示。</p>
+<h3 id="85-单个-worker-训练-25-小时作为对照">8.5 单个 worker 训练 2.5 小时作为对照</h3>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/17_13m00s.webp" alt="红圈标在 1 worker 曲线的 2.5 小时处" /></p>
+<p>红色圆圈标在<strong>蓝色 1 worker 曲线、2.5 hours</strong> 处。该处略低于 <strong>0.0</strong> 刻度线，test reward <strong>大约 −0.02</strong>。</p>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/18_13m10s.webp" alt="Single Worker - 2.5 hours，1.5x" /></p>
+<p>标注：<strong>Single Worker - 2.5 hours　1.5x</strong>。这一段用来对照：同样训练 2.5 小时，单个 worker 的表现还停留在较低的 test reward。</p>
+<h3 id="86-加入噪声后的训练阶段">8.6 加入噪声后的训练阶段</h3>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/19_13m24s.webp" alt="接下来看加入噪声后的训练阶段" /></p>
+<p>黑底字幕：</p>
+<blockquote>
+<p><strong>Next, we will look at the stages of training with added noise.</strong></p>
+</blockquote>
+<p>接下来看<strong>加入噪声（added noise）之后，训练的各个阶段</strong>。</p>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/20_13m28s.webp" alt="曲线早期，约 0.5 小时处的红圈" /></p>
+<p>红色箭头指向曲线左侧的红圈，位置在 <strong>0.5 hours</strong> 附近、两条曲线刚分开之后。红圈落在略低于 <strong>0.0</strong> 的位置，test reward <strong>大约 −0.06</strong>。这对应训练很早的阶段。</p>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/21_13m32s.webp" alt="Training - 30 minutes，1.5x" /></p>
+<p>标注：<strong>Training - 30 minutes</strong>，左侧速度 <strong>1.5x</strong>。机械臂在门前摸索，动作还不成形。</p>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/22_13m48s.webp" alt="Training - 1 hour，1.5x" /></p>
+<p>标注：<strong>Training - 1 hour</strong>，左侧速度 <strong>1.5x</strong>。机械臂的末端靠近门把手一带，仍在尝试。</p>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/23_13m54s.webp" alt="红圈标在 2 workers 曲线约 2.5 小时处" /></p>
+<p>红色圆圈和向上箭头标在<strong>绿色 2 workers 曲线、约 2.5 hours</strong> 的位置，test reward <strong>大约 0.29，略低于 0.3 刻度线</strong>。</p>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/24_13m58s.webp" alt="Training - 2.5 hours，1.5x" /></p>
+<p>标注：<strong>Training - 2.5 hours</strong>，左侧速度 <strong>1.5x</strong>。对应上面绿线在 2.5 小时附近的阶段，机械臂已经能把手伸到门上操作。</p>
+<h3 id="87-扰动测试与多台机械臂">8.7 扰动测试与多台机械臂</h3>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/25_14m08s.webp" alt="Disturbance - Held Door，1x" /></p>
+<p>标注：<strong>Disturbance - Held Door</strong>，左侧速度 <strong>1x</strong>。测试扰动：门被按住（held door）时，机械臂仍尝试开门。</p>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/26_14m18s.webp" alt="Disturbance - Pushed Arm，1x" /></p>
+<p>标注：<strong>Disturbance - Pushed Arm</strong>，左侧速度 <strong>1x</strong>。测试扰动：机械臂被推动（pushed arm）时的表现。这一段讲者有口头评论，大意是在看外界干扰策略，但这段没有字幕，具体措辞无法可靠还原；画面标注本身是清楚的。</p>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/27_14m24s.webp" alt="一排机械臂，Reaching Up，3x" /></p>
+<p>标注：<strong>Reaching Up</strong>，左侧速度 <strong>3x</strong>。画面是<strong>一排机械臂</strong>同时做向上够取的动作。讲者说：看起来蛮强的，有一大堆机器手臂；<strong>所以看起来用这招还是可以用</strong>。</p>
+<p>演示的结论，对应讲者的收束：前面特别设计的 Q-learning 方法<strong>可以用在连续动作的机器人控制上</strong>，但下一节会说明，处理连续动作时 Q-learning 仍然比较麻烦。</p>
+<hr />
+<h2 id="9-solution-4不用-q-learning走向-actor-critic">9. Solution 4：不用 Q-learning，走向 Actor-Critic</h2>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/28_14m32s.webp" alt="Solution 4：Don't use Q-learning" /></p>
+<p>屏幕：</p>
+<ul>
+<li><strong>Solution 4　Don't use Q-learning</strong></li>
+</ul>
+<p>讲者：</p>
+<ul>
+<li><strong>第四招就是不要用 Q-learning。</strong></li>
+<li><strong>用 Q-learning 处理 continuous 的 action 还是比较麻烦。</strong></li>
+</ul>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/29_14m44s.webp" alt="先出现 Policy-based" /></p>
+<p>动画先画出左边的圆，里面写 <strong>Policy-based</strong>。</p>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/30_14m48s.webp" alt="Policy-based 与 Value-based 两个圆相交" /></p>
+<p>随后画出右边的圆 <strong>Value-based</strong>，两个圆相交。</p>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/31_14m53s.webp" alt="交集是 Actor + Critic，下一讲讲解" /></p>
+<p>最后补上三个箭头和文字：</p>
+<ul>
+<li>左边 <strong>Policy-based</strong> → <strong>Learning an Actor</strong></li>
+<li>中间交集 → <strong>Actor + Critic</strong>，下面红字 <strong>(Next Lecture)</strong></li>
+<li>右边 <strong>Value-based</strong> → <strong>Learning a Critic</strong></li>
+</ul>
+<p>讲解：</p>
+<ul>
+<li>到目前为止，课程讲过 <strong>policy-based 的方法</strong>，也讲过 <strong>PPO</strong>，这是<strong>上上周</strong>讲的。</li>
+<li><strong>上周</strong>讲了 <strong>value-based 的方法，也就是 Q-learning</strong>。</li>
+<li><strong>这两者其实可以结合在一起，也就是 Actor-Critic 的方法。</strong></li>
+<li>图上用红字标明，Actor + Critic 是 <strong>Next Lecture（下一讲）</strong> 的内容。</li>
+</ul>
+<p>本讲到这里结束：连续动作下，Q-learning 可以用采样、对动作做梯度上升，或把 Q 设计成二次型，使最优动作直接等于 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal">μ</span><span class="mopen">(</span><span class="mord mathnormal">s</span><span class="mclose">)</span></span></span></span>；如果仍嫌麻烦，就把 policy-based 和 value-based 结合起来，进入 Actor-Critic。</p>
+<hr />
+<h2 id="10-工程经验">10. 工程经验</h2>
+<ul>
+<li><strong>先判断动作空间是离散还是连续。</strong> Atari 的上下左右和开火可以逐个代入 Q 再取最大；自驾车的方向盘角度、机器人 <strong>50 个关节</strong>的角度是连续向量，<strong>不能穷举</strong>。动作空间一旦连续，<span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mop">ar<span style="margin-right:0.0139em;">g</span></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mop"><span class="mop">max</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.1514em;"><span style="top:-2.55em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">a</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord mathnormal">Q</span><span class="mopen">(</span><span class="mord mathnormal">s</span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord mathnormal">a</span><span class="mclose">)</span></span></span></span> 本身就变成一个优化问题。</li>
+<li><strong>Q-learning 通常比早期的 policy gradient 稳，是因为估 Q 是回归。</strong> 只要 Q 估得准，就能改进 policy；回归的 <strong>loss 是否下降</strong>可以直接当作训练是否在进步的信号。policy gradient 在没有 PPO 之前更不稳定，课程用 Pong 和 Breakout 的作业安排说明了这一点。</li>
+<li><strong>采样法适合先做基线，但精度受采样数限制。</strong> 采 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.109em;">N</span></span></span></span> 个动作，用 GPU <strong>一次 batch 算出 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.109em;">N</span></span></span></span> 个 Q</strong>，实现简单。<span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.109em;">N</span></span></span></span> 不够大时，选中的动作只是样本里最好的，不一定接近真正的最大值。</li>
+<li><strong>对动作做梯度上升，代价接近“每选一次动作就训练一次”。</strong> 它能处理连续动作，但可能只到局部最优，而且每次决策都要迭代更新 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mord mathnormal">a</span></span></span></span>。如果控制频率高，这个开销很难接受。</li>
+<li><strong>把 Q 设计成关于动作的二次型，可以把 arg max 变成直接读网络输出。</strong> 网络只输入 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mord mathnormal">s</span></span></span></span>，输出 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal">μ</span><span class="mopen">(</span><span class="mord mathnormal">s</span><span class="mclose">)</span></span></span></span>、<span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord">Σ</span><span class="mopen">(</span><span class="mord mathnormal">s</span><span class="mclose">)</span></span></span></span>、<span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.2222em;">V</span><span class="mopen">(</span><span class="mord mathnormal">s</span><span class="mclose">)</span></span></span></span>，再和候选 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mord mathnormal">a</span></span></span></span> 合成 Q。执行时不必搜索动作，<strong>直接取 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mord mathnormal">a</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal">μ</span><span class="mopen">(</span><span class="mord mathnormal">s</span><span class="mclose">)</span></span></span></span></strong>。</li>
+<li><strong>二次型前面的负号和 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord">Σ</span></span></span></span> 的正定性必须同时成立。</strong> 只有 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord">Σ</span></span></span></span> 正定，<span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mopen">(</span><span class="mord mathnormal">a</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">−</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:1.0913em;vertical-align:-0.25em;"></span><span class="mord mathnormal">μ</span><span class="mclose"><span class="mclose">)</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8413em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight" style="margin-right:0.1389em;">T</span></span></span></span></span></span></span></span><span class="mord">Σ</span><span class="mopen">(</span><span class="mord mathnormal">a</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">−</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal">μ</span><span class="mclose">)</span></span></span></span> 才对所有 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8889em;vertical-align:-0.1944em;"></span><span class="mord mathnormal">a</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel"><span class="mrel"><span class="mord vbox"><span class="thinbox"><span class="rlap"><span class="strut" style="height:0.8889em;vertical-align:-0.1944em;"></span><span class="inner"><span class="mord"><span class="mrel"></span></span></span><span class="fix"></span></span></span></span></span><span class="mspace nobreak"></span><span class="mrel">=</span></span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.625em;vertical-align:-0.1944em;"></span><span class="mord mathnormal">μ</span></span></span></span> 为正，再乘负号后，<span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mord mathnormal">a</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.625em;vertical-align:-0.1944em;"></span><span class="mord mathnormal">μ</span></span></span></span> 才是最大值。若 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord">Σ</span></span></span></span> 不正定，二次型可能为负，最优动作就不再是 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal">μ</span><span class="mopen">(</span><span class="mord mathnormal">s</span><span class="mclose">)</span></span></span></span>。</li>
+<li><strong>不要让网络直接吐出 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord">Σ</span></span></span></span>。</strong> 直接输出的矩阵不一定正定。常见做法是让网络输出一个矩阵，再与它的转置相乘，得到正定矩阵。实现时要检查这一步，讲者也提醒去对应论文里核对这个 trick。</li>
+<li><strong>连续动作可以用 Q-learning，但 Q 的形式必须受限制。</strong> Solution 3 的代价是放弃任意形状的 Q-function，换来容易求解的 arg max。</li>
+<li><strong>并行多个机器人采集经验，可以加快学习。</strong> 演示曲线上，2 workers 大约从 1.2 小时之后就明显高于 1 worker；单个 worker 训练 4 小时仍被标注为成功率低于 20%，说明能完成任务不等于鲁棒。</li>
+<li><strong>评估连续控制策略时，要看扰动，而不只看顺利情况下的一次成功。</strong> 演示专门展示了 <strong>Held Door</strong> 和 <strong>Pushed Arm</strong>。成功率、训练时长和扰动下的表现要分开看。</li>
+<li><strong>连续动作仍然麻烦时，可以不用纯 Q-learning。</strong> policy-based 直接学 actor，value-based 学 critic，两者结合就是 Actor-Critic，适合连续动作。</li>
+</ul>
+<hr />
+<h2 id="11-数字核对与口播勘误">11. 数字核对与口播勘误</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>项目</th>
+<th>屏幕或讲解中的内容</th>
+<th>说明</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>作业编号</td>
+<td>作业 <strong>4-1</strong> 是 <strong>Pong</strong>，作业 <strong>4-2</strong> 是 Breakout</td>
+<td>字幕把 Breakout 写成 “Breaking”，按课程作业名称应为 Breakout</td>
+</tr>
+<tr>
+<td>机器人关节数</td>
+<td>口播 <strong>50 个关节</strong></td>
+<td>数字来自口播</td>
+</tr>
+<tr>
+<td>采样个数</td>
+<td>屏幕写作 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mopen">{</span><span class="mord"><span class="mord mathnormal">a</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">1</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord"><span class="mord mathnormal">a</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="minner">⋯</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord"><span class="mord mathnormal">a</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3283em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight" style="margin-right:0.109em;">N</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mclose">}</span></span></span></span></td>
+<td><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.109em;">N</span></span></span></span> 是采样动作的个数</td>
+</tr>
+<tr>
+<td>梯度方向</td>
+<td>屏幕：<strong>gradient ascent</strong></td>
+<td>口播先说 gradient descent，随即更正为 ascent，因为目标是 maximize Q</td>
+</tr>
+<tr>
+<td>网络输出</td>
+<td><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal">μ</span><span class="mopen">(</span><span class="mord mathnormal">s</span><span class="mclose">)</span></span></span></span> <strong>vector</strong>，<span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord">Σ</span><span class="mopen">(</span><span class="mord mathnormal">s</span><span class="mclose">)</span></span></span></span> <strong>matrix</strong>，<span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.2222em;">V</span><span class="mopen">(</span><span class="mord mathnormal">s</span><span class="mclose">)</span></span></span></span> <strong>scalar</strong></td>
+<td>与屏幕标注一致</td>
+</tr>
+<tr>
+<td>Q 的公式</td>
+<td><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal">Q</span><span class="mopen">(</span><span class="mord mathnormal">s</span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord mathnormal">a</span><span class="mclose">)</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord">−</span><span class="mopen">(</span><span class="mord mathnormal">a</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">−</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:1.0913em;vertical-align:-0.25em;"></span><span class="mord mathnormal">μ</span><span class="mopen">(</span><span class="mord mathnormal">s</span><span class="mclose">)</span><span class="mclose"><span class="mclose">)</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8413em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mathnormal mtight" style="margin-right:0.1389em;">T</span></span></span></span></span></span></span></span></span><span class="mord">Σ</span><span class="mopen">(</span><span class="mord mathnormal">s</span><span class="mclose">)</span><span class="mopen">(</span><span class="mord mathnormal">a</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">−</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal">μ</span><span class="mopen">(</span><span class="mord mathnormal">s</span><span class="mclose">))</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.2222em;">V</span><span class="mopen">(</span><span class="mord mathnormal">s</span><span class="mclose">)</span></span></span></span></td>
+<td>与屏幕一致</td>
+</tr>
+<tr>
+<td>最优动作</td>
+<td><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal">μ</span><span class="mopen">(</span><span class="mord mathnormal">s</span><span class="mclose">)</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mop">ar<span style="margin-right:0.0139em;">g</span></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mop"><span class="mop">max</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.1514em;"><span style="top:-2.55em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">a</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord mathnormal">Q</span><span class="mopen">(</span><span class="mord mathnormal">s</span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord mathnormal">a</span><span class="mclose">)</span></span></span></span></td>
+<td>屏幕用红字写出</td>
+</tr>
+<tr>
+<td>正定条件</td>
+<td><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord">Σ</span></span></span></span> 必须 positive definite</td>
+<td>讲者承认课件上漏讲，并说明用矩阵乘自身转置来保证正定</td>
+</tr>
+<tr>
+<td>演示链接</td>
+<td><a href="https://www.youtube.com/watch?v=ZhsEKTo7V04">https://www.youtube.com/watch?v=ZhsEKTo7V04</a></td>
+<td>演示画面下方一直显示这个链接</td>
+</tr>
+<tr>
+<td>演示作者</td>
+<td>Shixiang Gu, Ethan Holly, Timothy Lillicrap, Sergey Levine</td>
+<td>与标题页一致</td>
+</tr>
+<tr>
+<td>学习曲线纵轴</td>
+<td>test reward：0.4, 0.3, 0.2, 0.1, 0.0, −0.1, −0.2, −0.3</td>
+<td>屏幕刻度</td>
+</tr>
+<tr>
+<td>学习曲线横轴</td>
+<td>hours：0.5, 1.0, 1.5, 2.0, 2.5, 3.0, 3.5, 4.0</td>
+<td>屏幕刻度</td>
+</tr>
+<tr>
+<td>图例</td>
+<td>蓝线 1 worker，绿线 2 workers</td>
+<td>屏幕图例</td>
+</tr>
+<tr>
+<td>曲线上的点值</td>
+<td>正文表格中的 reward 是按网格位置读出的近似值</td>
+<td>这些是读图得到的近似高度</td>
+</tr>
+<tr>
+<td>单 worker 4 小时标记</td>
+<td>红圈在蓝线约 4.0 h，reward 约 0.1</td>
+<td>随后画面写 Single Worker - 4 hours</td>
+</tr>
+<tr>
+<td>鲁棒性</td>
+<td><strong>(&lt;20% success rate)</strong></td>
+<td>屏幕原文</td>
+</tr>
+<tr>
+<td>两个 worker</td>
+<td>Two Workers - 2.5 hours - Ep1 / Ep2</td>
+<td>速度标注 <strong>1.5x</strong></td>
+</tr>
+<tr>
+<td>单 worker 2.5 小时标记</td>
+<td>红圈在蓝线 2.5 h，reward 略低于 0.0</td>
+<td>随后画面写 Single Worker - 2.5 hours</td>
+</tr>
+<tr>
+<td>训练阶段</td>
+<td>Training - 30 minutes；Training - 1 hour；Training - 2.5 hours</td>
+<td>左侧速度均为 <strong>1.5x</strong></td>
+</tr>
+<tr>
+<td>扰动</td>
+<td>Disturbance - Held Door；Disturbance - Pushed Arm</td>
+<td>左侧速度均为 <strong>1x</strong></td>
+</tr>
+<tr>
+<td>多臂画面</td>
+<td>Reaching Up</td>
+<td>左侧速度 <strong>3x</strong></td>
+</tr>
+<tr>
+<td>下一讲</td>
+<td>红字 <strong>(Next Lecture)</strong> 标在 Actor + Critic 下</td>
+<td>与口播“两者结合就是 Actor-Critic”一致</td>
+</tr>
+<tr>
+<td>课程时间</td>
+<td>policy-based 与 PPO 是<strong>上上周</strong>；value-based / Q-learning 是<strong>上周</strong></td>
+<td>口播</td>
+</tr>
+</tbody></table>
+</div><p>口播勘误与用词：</p>
+<ul>
+<li>“看谁最快”按上下文是“看谁的 Q 最大”。</li>
+<li>“gradient descent”已由讲者自己改口为 <strong>gradient ascent</strong>。</li>
+<li>口播 “Q(pi)” 指屏幕上的网络 <strong><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8778em;vertical-align:-0.1944em;"></span><span class="mord"><span class="mord mathnormal">Q</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.6644em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight" style="margin-right:0.0359em;">π</span></span></span></span></span></span></span></span></span></span></span></strong>。</li>
+<li>口播 “various” 指 Gaussian 的 <strong>variance</strong>。</li>
+<li>口播 “continuous path” 指 continuous 的情况，不是另一条路径。</li>
+<li>字幕 “Breaking” 指 <strong>Breakout</strong>。</li>
+</ul>
+</article>
+ <div class="adjacent"><a href="../04-q-learning-advanced/">上一节 <strong>Q-learning 进阶</strong></a><a href="../06-actor-critic/">下一节 <strong>Actor-Critic →</strong></a></div>
+ </div><aside class="rail"><div><h3><svg aria-hidden="true" class="lucide lucide-list" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M3 5h.01" /> <path d="M3 12h.01" /> <path d="M3 19h.01" /> <path d="M8 5h13" /> <path d="M8 12h13" /> <path d="M8 19h13" /> </svg>本节目录</h3><nav class="toc" aria-label="本节目录"><a href="#目录">目录</a><a href="#1-开场与本讲在课程中的位置">1. 开场与本讲在课程中的位置</a><a href="#2-为什么-q-learning-比-policy-gradient-稳">2. 为什么 Q-learning 比 policy gradient 稳</a><a href="#3-连续动作带来的困难">3. 连续动作带来的困难</a><a href="#4-solution-1采样一批动作挑-q-最大的">4. Solution 1：采样一批动作，挑 Q 最大的</a><a href="#5-solution-2把动作当参数用梯度上升">5. Solution 2：把动作当参数，用梯度上升</a><a href="#6-solution-3专门设计网络让-arg-max-变得容易">6. Solution 3：专门设计网络，让 arg max 变得容易</a><a href="#7-课堂提问σ-必须是正定的">7. 课堂提问：Σ 必须是正定的</a><a href="#8-演示用-q-learning-训练机械臂开门">8. 演示：用 Q-learning 训练机械臂开门</a><a href="#9-solution-4不用-q-learning走向-actor-critic">9. Solution 4：不用 Q-learning，走向 Actor-Critic</a><a href="#10-工程经验">10. 工程经验</a><a href="#11-数字核对与口播勘误">11. 数字核对与口播勘误</a></nav>
+ <a class="more" href="../"><svg aria-hidden="true" class="lucide lucide-library" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="m16 6 4 14" /> <path d="M12 6v14" /> <path d="M8 8v12" /> <path d="M4 4v16" /> </svg>系列全部课时</a></div></aside></div>
+ <button id="top" aria-label="返回页首" hidden><svg aria-hidden="true" class="lucide lucide-arrow-up" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="m5 12 7-7 7 7" /> <path d="M12 19V5" /> </svg></button>
+ <dialog id="zoom" aria-label="查看大图"><button aria-label="关闭大图"><svg aria-hidden="true" class="lucide lucide-x" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M18 6 6 18" /> <path d="m6 6 12 12" /> </svg></button><img alt=""></dialog></main>
+<footer class="wrap"><div><b>ML Notes</b> · 李宏毅课程学习笔记</div><div><a class="" href="https://speech.ee.ntu.edu.tw/~hylee/" target="_blank" rel="noopener noreferrer">李宏毅主页</a> <a class="" href="https://vangong1999.github.io/ai-inference/" target="_blank" rel="noopener noreferrer">AI Inference</a> <a class="" href="https://github.com/VanGong1999/hung-yi-lee-learning-notes" target="_blank" rel="noopener noreferrer">GitHub <svg aria-hidden="true" class="lucide lucide-arrow-up-right" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M7 7h10v10" /> <path d="M7 17 17 7" /> </svg></a></div></footer>
+<dialog id="searchBox" aria-label="搜索课程"><div class="search-box"><svg aria-hidden="true" class="lucide lucide-search" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="m21 21-4.34-4.34" /> <circle cx="11" cy="11" r="8" /> </svg><input type="search" autocomplete="off" placeholder="搜课程、概念或关键词" aria-label="搜索关键词" autofocus><button aria-label="关闭搜索"><svg aria-hidden="true" class="lucide lucide-x" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M18 6 6 18" /> <path d="m6 6 12 12" /> </svg></button></div><div class="results"></div></dialog>
+</body></html>

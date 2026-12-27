@@ -1,0 +1,17 @@
+{
+  "name": "hung-yi-lee-learning-notes",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "test": "node scripts/check.mjs"
+  },
+  "devDependencies": {
+    "marked": "18.3.0",
+    "katex": "0.17.0",
+    "github-slugger": "2.0.0",
+    "lucide-static": "0.577.0",
+    "sanitize-html": "2.17.0",
+    "image-size": "2.0.2"
+  }
+}

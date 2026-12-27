@@ -1,0 +1,1048 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>网络压缩 · 李宏毅机器学习笔记</title><meta name="description" content="同一个模型怎样在更少内存和计算量下运行？对照剪枝、低秩分解、蒸馏和量化，分清参数量与实际推理速度。">
+<link rel="canonical" href="https://vangong1999.github.io/hung-yi-lee-learning-notes/courses/ml-next-step/09-network-compression/"><link rel="icon" href="../../../assets/book.svg">
+<script>try{if(localStorage.getItem("lee:theme")==="dark")document.documentElement.dataset.theme="dark"}catch{}</script>
+<link rel="stylesheet" href="../../../assets/katex.css">
+<link rel="stylesheet" href="../../../assets/site.css">
+<script defer src="../../../assets/index.js"></script><script defer src="../../../assets/app.js"></script>
+</head>
+<body data-base="../../../" data-path="courses/ml-next-step/09-network-compression/">
+<a class="skip" href="#main">跳至正文</a>
+<header class="top"><div class="wrap bar">
+<a href="../../../" class="brand"><img src="../../../assets/book.svg" width="36" height="36" alt="">ML Notes</a>
+<nav><a href="../../../" >课程总览</a><a href="../../../lessons/" aria-current="page">课时索引</a><a href="../../../history/" >学习记录</a><a href="../../../about/" >关于</a></nav>
+<div class="actions"><button type="button" data-search aria-label="搜索课时"><svg aria-hidden="true" class="lucide lucide-search" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="m21 21-4.34-4.34" /> <circle cx="11" cy="11" r="8" /> </svg></button><button id="theme" aria-label="切换深浅模式"><svg aria-hidden="true" class="lucide lucide-moon" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401" /> </svg><svg aria-hidden="true" class="lucide lucide-sun" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <circle cx="12" cy="12" r="4" /> <path d="M12 2v2" /> <path d="M12 20v2" /> <path d="m4.93 4.93 1.41 1.41" /> <path d="m17.66 17.66 1.41 1.41" /> <path d="M2 12h2" /> <path d="M20 12h2" /> <path d="m6.34 17.66-1.41 1.41" /> <path d="m19.07 4.93-1.41 1.41" /> </svg></button><a class="github" href="https://github.com/VanGong1999/hung-yi-lee-learning-notes" target="_blank" rel="noopener noreferrer"><svg aria-hidden="true" class="lucide lucide-github" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M15 22v-4a4.8 4.8 0 0 0-1-3.5c3 0 6-2 6-5.5.08-1.25-.27-2.48-1-3.5.28-1.15.28-2.35 0-3.5 0 0-1 0-3 1.5-2.64-.5-5.36-.5-8 0C6 2 5 2 5 2c-.3 1.15-.3 2.35 0 3.5A5.403 5.403 0 0 0 4 9c0 3.5 3 5.5 6 5.5-.39.49-.68 1.05-.85 1.65-.17.6-.22 1.23-.15 1.85v4" /> <path d="M9 18c-4.51 2-5-2-7-2" /> </svg><span>GitHub</span></a></div>
+</div></header>
+<main id="main" class="wrap"><div class="progress"></div><div class="crumb"><a href="../../../">课程总览</a><svg aria-hidden="true" class="lucide lucide-chevron-right" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="m9 18 6-6-6-6" /> </svg><a href="../">机器学习进阶</a></div>
+ <div class="reading"><div class="column">
+ <section class="lesson-head"><small class="eyebrow">第 09 讲 <i></i> 31 张配图</small><h1>网络压缩</h1><p>同一个模型怎样在更少内存和计算量下运行？对照剪枝、低秩分解、蒸馏和量化，分清参数量与实际推理速度。</p>
+ <div class="buttons"><a href="#notes" class="btn primary"><svg aria-hidden="true" class="lucide lucide-book-open" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M12 7v14" /> <path d="M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z" /> </svg>阅读笔记</a>
+ <a href="#videos" class="btn"><svg aria-hidden="true" class="lucide lucide-youtube" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M2.5 17a24.12 24.12 0 0 1 0-10 2 2 0 0 1 1.4-1.4 49.56 49.56 0 0 1 16.2 0A2 2 0 0 1 21.5 7a24.12 24.12 0 0 1 0 10 2 2 0 0 1-1.4 1.4 49.55 49.55 0 0 1-16.2 0A2 2 0 0 1 2.5 17" /> <path d="m10 15 5-3-5-3z" /> </svg>6 段原课</a>
+ <a class="btn" href="https://speech.ee.ntu.edu.tw/~tlkagk/courses/ML_2019/Lecture/Small%20%28v6%29.pdf" target="_blank" rel="noopener noreferrer"><svg aria-hidden="true" class="lucide lucide-file-text" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z" /> <path d="M14 2v5a1 1 0 0 0 1 1h5" /> <path d="M10 9H8" /> <path d="M16 13H8" /> <path d="M16 17H8" /> </svg>讲义 PDF<svg aria-hidden="true" class="lucide lucide-arrow-up-right" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M7 7h10v10" /> <path d="M7 17 17 7" /> </svg></a></div>
+ <details id="videos" open><summary>分段导读与原课</summary><div class="segment"><a href="#part-16为什么需要网络压缩五大方向与-network-pruning-流程">Part 1/6：为什么需要网络压缩、五大方向与 Network Pruning 流程</a><a class="" href="https://www.youtube.com/watch?v=dPp8rCAnU_A" target="_blank" rel="noopener noreferrer"><svg aria-hidden="true" class="lucide lucide-youtube" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M2.5 17a24.12 24.12 0 0 1 0-10 2 2 0 0 1 1.4-1.4 49.56 49.56 0 0 1 16.2 0A2 2 0 0 1 21.5 7a24.12 24.12 0 0 1 0 10 2 2 0 0 1-1.4 1.4 49.55 49.55 0 0 1-16.2 0A2 2 0 0 1 2.5 17" /> <path d="m10 15 5-3-5-3z" /> </svg>视频 01</a></div><div class="segment"><a href="#part-26为什么要剪枝lottery-ticket-hypothesis-与剪枝的实作问题">Part 2/6：为什么要剪枝、Lottery Ticket Hypothesis 与剪枝的实作问题</a><a class="" href="https://www.youtube.com/watch?v=7B8Cx7woQk4" target="_blank" rel="noopener noreferrer"><svg aria-hidden="true" class="lucide lucide-youtube" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M2.5 17a24.12 24.12 0 0 1 0-10 2 2 0 0 1 1.4-1.4 49.56 49.56 0 0 1 16.2 0A2 2 0 0 1 21.5 7a24.12 24.12 0 0 1 0 10 2 2 0 0 1-1.4 1.4 49.55 49.55 0 0 1-16.2 0A2 2 0 0 1 2.5 17" /> <path d="m10 15 5-3-5-3z" /> </svg>视频 02</a></div><div class="segment"><a href="#part-36knowledge-distillation知识蒸馏">Part 3/6：Knowledge Distillation（知识蒸馏）</a><a class="" href="https://www.youtube.com/watch?v=mzZzn8fBvEs" target="_blank" rel="noopener noreferrer"><svg aria-hidden="true" class="lucide lucide-youtube" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M2.5 17a24.12 24.12 0 0 1 0-10 2 2 0 0 1 1.4-1.4 49.56 49.56 0 0 1 16.2 0A2 2 0 0 1 21.5 7a24.12 24.12 0 0 1 0 10 2 2 0 0 1-1.4 1.4 49.55 49.55 0 0 1-16.2 0A2 2 0 0 1 2.5 17" /> <path d="m10 15 5-3-5-3z" /> </svg>视频 03</a></div><div class="segment"><a href="#part-46parameter-quantization参数量化weight-clustering-与-binary-weights">Part 4/6：Parameter Quantization（参数量化）、Weight Clustering 与 Binary Weights</a><a class="" href="https://www.youtube.com/watch?v=fMsNf0ufYnY" target="_blank" rel="noopener noreferrer"><svg aria-hidden="true" class="lucide lucide-youtube" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M2.5 17a24.12 24.12 0 0 1 0-10 2 2 0 0 1 1.4-1.4 49.56 49.56 0 0 1 16.2 0A2 2 0 0 1 21.5 7a24.12 24.12 0 0 1 0 10 2 2 0 0 1-1.4 1.4 49.55 49.55 0 0 1-16.2 0A2 2 0 0 1 2.5 17" /> <path d="m10 15 5-3-5-3z" /> </svg>视频 04</a></div><div class="segment"><a href="#part-56architecture-design架构设计low-rank-approximation-与-depthwise-separable-convolution">Part 5/6：Architecture Design（架构设计）——Low Rank Approximation 与 Depthwise Separable Convolution</a><a class="" href="https://www.youtube.com/watch?v=L0TOXlNpCJ8" target="_blank" rel="noopener noreferrer"><svg aria-hidden="true" class="lucide lucide-youtube" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M2.5 17a24.12 24.12 0 0 1 0-10 2 2 0 0 1 1.4-1.4 49.56 49.56 0 0 1 16.2 0A2 2 0 0 1 21.5 7a24.12 24.12 0 0 1 0 10 2 2 0 0 1-1.4 1.4 49.55 49.55 0 0 1-16.2 0A2 2 0 0 1 2.5 17" /> <path d="m10 15 5-3-5-3z" /> </svg>视频 05</a></div><div class="segment"><a href="#part-66深度可分离卷积的直觉与参数量推导dynamic-computation-与课程总结">Part 6/6：深度可分离卷积的直觉与参数量推导、Dynamic Computation 与课程总结</a><a class="" href="https://www.youtube.com/watch?v=f0rOMyZSZi4" target="_blank" rel="noopener noreferrer"><svg aria-hidden="true" class="lucide lucide-youtube" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M2.5 17a24.12 24.12 0 0 1 0-10 2 2 0 0 1 1.4-1.4 49.56 49.56 0 0 1 16.2 0A2 2 0 0 1 21.5 7a24.12 24.12 0 0 1 0 10 2 2 0 0 1-1.4 1.4 49.55 49.55 0 0 1-16.2 0A2 2 0 0 1 2.5 17" /> <path d="m10 15 5-3-5-3z" /> </svg>视频 06</a></div></details>
+ </section>
+ <details class="mobile-toc"><summary>本节目录</summary><nav class="toc" aria-label="本节目录"><a href="#课程总览与分集导航">课程总览与分集导航</a><a href="#part-16为什么需要网络压缩五大方向与-network-pruning-流程">Part 1/6：为什么需要网络压缩、五大方向与 Network Pruning 流程</a><a href="#part-26为什么要剪枝lottery-ticket-hypothesis-与剪枝的实作问题">Part 2/6：为什么要剪枝、Lottery Ticket Hypothesis 与剪枝的实作问题</a><a href="#part-36knowledge-distillation知识蒸馏">Part 3/6：Knowledge Distillation（知识蒸馏）</a><a href="#part-46parameter-quantization参数量化weight-clustering-与-binary-weights">Part 4/6：Parameter Quantization（参数量化）、Weight Clustering 与 Binary Weights</a><a href="#part-56architecture-design架构设计low-rank-approximation-与-depthwise-separable-convolution">Part 5/6：Architecture Design（架构设计）——Low Rank Approximation 与 Depthwise Separable Convolution</a><a href="#part-66深度可分离卷积的直觉与参数量推导dynamic-computation-与课程总结">Part 6/6：深度可分离卷积的直觉与参数量推导、Dynamic Computation 与课程总结</a><a href="#核心直觉与工程经验">核心直觉与工程经验</a><a href="#公式与数字核对--口播勘误">公式与数字核对 / 口播勘误</a></nav></details>
+ <div id="notes" class="tools"><b>课堂笔记</b><button id="mark" aria-pressed="false"><svg aria-hidden="true" class="lucide lucide-circle-check" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <circle cx="12" cy="12" r="10" /> <path d="m9 12 2 2 4-4" /> </svg><span>标为已读</span></button><button data-font="-1" aria-label="缩小字号">A−</button><button data-font="1" aria-label="放大字号">A+</button><button id="print" aria-label="打印或另存为 PDF" title="打印或另存为 PDF"><svg aria-hidden="true" class="lucide lucide-printer" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2" /> <path d="M6 9V3a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v6" /> <rect x="6" y="14" width="12" height="8" rx="1" /> </svg></button></div>
+ <article><blockquote>
+<p><strong>课程来源</strong>：李宏毅（Hung-yi Lee）《Machine Learning Next Step》播放列表第 52–57 集（共 6 集，总时长约 61 分钟）
+<strong>整理目标</strong>：可完全替代观看原视频的简体中文学习文档，按 Part 1/6 到 Part 6/6 逐集完整覆盖老师讲的全部概念、流程、公式推导、数值例子、实验结果、工程经验、课堂问答，并嵌入 31 张 1920×1080 完整画幅关键 PPT 截图（源视频为 640×480 的 4:3 画面，已等比放大后左右对称补黑边，未裁切任何画面）。</p>
+</blockquote>
+<hr />
+<h2 id="课程总览与分集导航">课程总览与分集导航</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>分集</th>
+<th>播放列表序号</th>
+<th>原视频标题与链接</th>
+<th>时长</th>
+<th>核心主题</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>Part 1/6</strong></td>
+<td>第 52 集</td>
+<td><a href="https://www.youtube.com/watch?v=dPp8rCAnU_A">Network Compression (1/6)</a></td>
+<td>08:23</td>
+<td>为什么需要网络压缩、五大方向总览、Network Pruning 的动机与迭代式剪枝流程</td>
+</tr>
+<tr>
+<td><strong>Part 2/6</strong></td>
+<td>第 53 集</td>
+<td><a href="https://www.youtube.com/watch?v=7B8Cx7woQk4">Network Compression (2/6)</a></td>
+<td>12:43</td>
+<td>为什么要剪枝而不直接训练小网络、Lottery Ticket Hypothesis、Rethinking the Value of Network Pruning、Weight Pruning 与 Neuron Pruning 的实作差异</td>
+</tr>
+<tr>
+<td><strong>Part 3/6</strong></td>
+<td>第 54 集</td>
+<td><a href="https://www.youtube.com/watch?v=mzZzn8fBvEs">Network Compression (3/6)</a></td>
+<td>08:33</td>
+<td>Knowledge Distillation：Teacher–Student、交叉熵问答、软标签的信息量、Ensemble 压缩、Temperature Softmax</td>
+</tr>
+<tr>
+<td><strong>Part 4/6</strong></td>
+<td>第 55 集</td>
+<td><a href="https://www.youtube.com/watch?v=fMsNf0ufYnY">Network Compression (4/6)</a></td>
+<td>06:37</td>
+<td>Parameter Quantization：降低位宽、Weight Clustering、Huffman Coding、Binary Weights 与 Binary Connect</td>
+</tr>
+<tr>
+<td><strong>Part 5/6</strong></td>
+<td>第 56 集</td>
+<td><a href="https://www.youtube.com/watch?v=L0TOXlNpCJ8">Network Compression (5/6)</a></td>
+<td>11:52</td>
+<td>Architecture Design：全连接层的 Low Rank Approximation、标准卷积回顾、Depthwise Separable Convolution</td>
+</tr>
+<tr>
+<td><strong>Part 6/6</strong></td>
+<td>第 57 集</td>
+<td><a href="https://www.youtube.com/watch?v=f0rOMyZSZi4">Network Compression (6/6)</a></td>
+<td>13:08</td>
+<td>深度可分离卷积的「拆成两层 + 参数共享」直觉、参数量公式推导、MobileNet 等延伸阅读、Dynamic Computation、MSDNet、全课总结</td>
+</tr>
+</tbody></table>
+</div><p><strong>五大方向一览</strong>（贯穿全课）：</p>
+<ol>
+<li><strong>Network Pruning（网络剪枝）</strong>：Part 1–2</li>
+<li><strong>Knowledge Distillation（知识蒸馏）</strong>：Part 3</li>
+<li><strong>Parameter Quantization（参数量化）</strong>：Part 4</li>
+<li><strong>Architecture Design（架构设计）</strong>：Part 5–6</li>
+<li><strong>Dynamic Computation（动态计算）</strong>：Part 6</li>
+</ol>
+<hr />
+<h2 id="part-16为什么需要网络压缩五大方向与-network-pruning-流程">Part 1/6：为什么需要网络压缩、五大方向与 Network Pruning 流程</h2>
+<blockquote>
+<p>对应视频：第 52 集 <a href="https://www.youtube.com/watch?v=dPp8rCAnU_A">Network Compression (1/6)</a>（08:23）</p>
+</blockquote>
+<h3 id="11-为什么我们会在意-network-compression">1.1 为什么我们会在意 Network Compression？</h3>
+<ul>
+<li>未来我们会希望把 <strong>Deep Model（深度模型）</strong> 放到很多 <strong>mobile device（移动设备）</strong> 上。</li>
+<li>但很多设备上的 <strong>资源是有限的</strong>：<ul>
+<li><strong>储存空间有限</strong>：所以不能存太深、太巨大的 network；</li>
+<li><strong>Computing power（运算能力）有限</strong>：所以 network 不能太多层、不能有太多参数，<strong>否则设备可能无法做出 real-time（实时）的回应</strong>。</li>
+</ul>
+</li>
+<li>PPT 图中列举的资源受限设备：<strong>智能手表、手机、智能眼镜、无人机（drone），以及未来的机器人</strong>等。它们都只有有限的储存空间与有限的运算能力。</li>
+<li>如果我们希望把深度学习技术放到这些设备上，就需要<strong>把 network 缩小，让它可以 fit（适配）这些设备上有限的运算资源</strong>。</li>
+</ul>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/p1_01_resource_limited_devices.webp" alt="资源受限的移动设备：储存空间与运算能力有限" /></p>
+<h3 id="12-本课大纲让-network-变小的五个方向">1.2 本课大纲：让 Network 变小的五个方向</h3>
+<p>这一堂课讲的就是<strong>可以让 network 变小的方式</strong>，共讲 <strong>5 个方向</strong>：</p>
+<ol>
+<li>Network Pruning</li>
+<li>Knowledge Distillation</li>
+<li>Parameter Quantization</li>
+<li>Architecture Design</li>
+<li>Dynamic Computation</li>
+</ol>
+<p>另外还有一个可能的方向是<strong>重新设计硬件架构</strong>：例如针对特定的 network 特制化硬件架构，做一些 <strong>ASIC（专用集成电路）</strong>，就可以让运算比较快。不过老师说明这<strong>不是他的专长</strong>，所以本课<strong>不会讲到任何与硬件有关的内容</strong>（PPT 上写着 “We will not talk about hard-ware solution today.”）。</p>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/p1_02_outline_five_directions.webp" alt="课程大纲：五个方向，且不讨论硬件方案" /></p>
+<h3 id="13-network-pruning-的基本想法与过度参数化">1.3 Network Pruning 的基本想法与「过度参数化」</h3>
+<ul>
+<li>第一个方法叫做 <strong>Network Pruning（网络剪枝）</strong>。从名字就可以猜想：把一个<strong>大的 network</strong> 里的<strong>一些 weight 或一些 neuron 剪掉</strong>，让它变得比较小。</li>
+<li>为什么可以做 pruning？因为我们通常相信，训练出来的 network 是 <strong>over-parameterized（过度参数化）</strong> 的：<ul>
+<li>里面有很多参数<strong>没有用</strong>；</li>
+<li>我们其实<strong>并不需要那么多参数</strong>就能解决当前的问题，是给了 network <strong>过多的参数</strong>。</li>
+</ul>
+</li>
+<li>如果分析 network 的参数、分析 neuron 的输出，会发现：<ul>
+<li>很多 neuron <strong>根本没有被用到</strong>，它的<strong>输出总是 0</strong>；</li>
+<li>有些 weight 的值<strong>非常接近 0</strong>，对 network 输出什么<strong>根本没有影响</strong>。</li>
+</ul>
+</li>
+<li>所以很多 weight 或 neuron 根本没有派上用场，可以把它们<strong>从 network 中移除</strong>，得到比较小的 network。</li>
+</ul>
+<h3 id="14-古老的概念optimal-brain-damage-与人脑的突触修剪">1.4 古老的概念：Optimal Brain Damage 与人脑的突触修剪</h3>
+<ul>
+<li>Network pruning 是一个<strong>非常古老的概念，至少在 90 年代就已经有了</strong>。</li>
+<li>例如 <strong>Yann LeCun</strong> 在 90 年代发表了一篇 paper，做的就是 network pruning。它的标题开头很有趣：<strong>Optimal Brain Damage（最佳脑损伤）</strong>。<ul>
+<li>他把 network pruning 看成 <strong>brain damage（脑部受损）</strong>；</li>
+<li>但我们希望这个损伤是 <strong>optimal（最佳的）</strong>，<strong>伤在最好的地方</strong>，让损伤造成的影响<strong>最小</strong>。</li>
+</ul>
+</li>
+<li><strong>人脑其实也有这种 pruning 机制</strong>。老师提到这张图是他高三上生物课时就看过的：<ul>
+<li><strong>刚出生时</strong>：婴儿的神经元之间的连结<strong>非常稀疏</strong>；</li>
+<li><strong>6 岁时</strong>：有非常非常多的连结；</li>
+<li><strong>随着年纪增长</strong>：很多连结又<strong>慢慢消失</strong>了。</li>
+<li>所以人脑好像也在做 pruning 这件事。</li>
+</ul>
+</li>
+</ul>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/p1_03_networks_over_parameterized_obd_brain.webp" alt="Network can be pruned：过度参数化、Optimal Brain Damage 与人脑突触密度随年龄的变化" /></p>
+<h3 id="15-network-pruning-的标准流程">1.5 Network Pruning 的标准流程</h3>
+<p>文献上一般的 pruning 做法如下（对应右侧流程图）：</p>
+<ol>
+<li><strong>先训练一个大的 network</strong>：用手上的训练资料先训练好一个大的 network（流程图：<strong>Pre-trained Network</strong>，标注 <strong>large</strong>）。</li>
+<li><strong>评估重要性（Evaluate the Importance）</strong>：评估大 network 中<strong>每一个 weight 或每一个 neuron 的重要程度</strong>。<ul>
+<li><strong>怎么评估一个 weight 重不重要？</strong> 文献上有非常多不同的做法。例如<strong>直接看这个 weight 的数值</strong>：<ul>
+<li>如果 weight 的值<strong>很接近 0</strong>，它可能是比较<strong>不重要</strong>的 weight；</li>
+<li>如果 weight 的值<strong>非常正或非常负（绝对值很大）</strong>，它可能是<strong>重要</strong>的 weight；</li>
+<li>所以可以计算一个 weight 的 <strong>L1 或 L2</strong> 数值，看看它重要还是不重要。</li>
+</ul>
+</li>
+<li><strong>怎么看一个 neuron 重不重要？</strong> 如果给定一个 data set，某个 neuron 的<strong>输出几乎都是 0</strong>，那它可能就是一个不重要的 neuron（PPT：<em>the number of times it wasn't zero on a given data set</em>，即统计它在给定数据集上输出不为 0 的次数）。</li>
+<li>老师说明这里不细讲各种衡量方法，文献上有各式各样有创意的方法来衡量 weight 或 neuron 的重要性。</li>
+</ul>
+</li>
+<li><strong>排序并移除（Remove）</strong>：把所有 weight 或 neuron 按重要性排序，然后<strong>移除不重要的 weight 或不重要的 neuron</strong>。移除之后，原本比较大的 network 就变得比较小（标注 <strong>smaller</strong>）。</li>
+<li><strong>准确率下降</strong>：因为移除了一些 weight 或 neuron，network 与原来不一样，<strong>performance 会掉一点</strong>。但由于移除的是<strong>最不重要</strong>的东西，所以希望 performance <strong>不会掉太多</strong>（PPT：<em>After pruning, the accuracy will drop (hopefully not too much)</em>）。</li>
+<li><strong>Fine-tune 恢复损伤</strong>：把剪枝后的新 network 放到<strong>原来的训练资料</strong>上<strong>再 fine-tune 一下</strong>、再 update 一次参数，往往就可以把刚才的损伤 <strong>recover（复原）</strong> 回来（PPT：<em>Fine-tuning on training data for recover</em>）。</li>
+<li><strong>判断是否满意（Are you happy?）</strong>：看当前 network 的大小是否让人满意。<ul>
+<li>如果满意（<strong>yes</strong>）→ 结束，得到一个比较小的 network（<strong>Smaller Network</strong>）；</li>
+<li>如果不满意（<strong>no</strong>）→ 回到「评估重要性」这一步。</li>
+</ul>
+</li>
+</ol>
+<h3 id="16-为什么要迭代式剪枝不要一次剪太多">1.6 为什么要迭代式剪枝：不要一次剪太多</h3>
+<ul>
+<li>做 remove 时，<strong>通常不会一次 remove 掉太多东西</strong>。一次移除太多，<strong>损伤可能太严重，之后就 recover 不回来</strong>。</li>
+<li><strong>剪掉一点点，往往可以 recover 回来；剪掉太多，就 recover 不回来</strong>（PPT：<em>Don't prune too much at once, or the network won't recover.</em>）。</li>
+<li>所以常见做法是 <strong>iterative（迭代式）地做 pruning</strong>：<ol>
+<li>先剪掉一点点 → recover 回来 → 看剪掉的量够不够；</li>
+<li>如果觉得剪掉的量不够，就<strong>回头重新计算一次</strong>每个 neuron 或 weight 的重要性——因为中间做了 fine-tune，network 的参数、weight 都变了，所以要<strong>重新评估</strong>；</li>
+<li>再剪掉最不重要的 → 再 fine-tune → 得到新的 network → 再重新评估重要性 → 再 remove 一些 → 再 fine-tune；</li>
+<li>这样走几个循环，直到觉得 network <strong>够小</strong>，输出一个小的 network。</li>
+</ol>
+</li>
+</ul>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/p1_04_pruning_iterative_procedure.webp" alt="Network Pruning 的迭代流程：预训练大网络、评估重要性、移除、fine-tune、判断是否满意" /></p>
+<h3 id="17-本集结尾的伏笔">1.7 本集结尾的伏笔</h3>
+<p>老师说：这些都很简单，一听就懂；其实 network pruning <strong>讲到这一页就可以结束了</strong>。但是 deep learning 神奇的地方在于，这些都是<strong>还在发展中的技术</strong>。于是引出下一集的问题：「你有没有想过一个问题……」</p>
+<hr />
+<h2 id="part-26为什么要剪枝lottery-ticket-hypothesis-与剪枝的实作问题">Part 2/6：为什么要剪枝、Lottery Ticket Hypothesis 与剪枝的实作问题</h2>
+<blockquote>
+<p>对应视频：第 53 集 <a href="https://www.youtube.com/watch?v=7B8Cx7woQk4">Network Compression (2/6)</a>（12:43）</p>
+</blockquote>
+<h3 id="21-为什么要先训练大网络再剪枝为什么不直接训练小网络">2.1 为什么要先训练大网络再剪枝？为什么不直接训练小网络？</h3>
+<p>承接上一集：有没有想过一个问题——<strong>为什么我们要做 pruning？</strong></p>
+<ul>
+<li>既然你要的就是一个<strong>比较小的 network</strong>，<strong>为什么不一开始就训练一个比较小的 network？</strong></li>
+<li>为什么要训练一个比较大的 network 再砍掉一些 weight？为什么不直接训练那个小的 network？为什么要<strong>舍本逐末、舍近求远</strong>，先训练大的再把它变小？</li>
+</ul>
+<p><strong>常见的说法</strong>：<strong>小的 network 比较难训练</strong>。老师补充：在实作上他也感觉小的 network 比较难训练，「不知道大家觉得怎么样」。</p>
+<p><strong>为什么小的 network 比较难训练？</strong> 一个可能的原因是：<strong>大的 network 比较容易 optimize</strong>。</p>
+<ul>
+<li>老师给出他之前上课录影的 YouTube 链接（<a href="https://www.youtube.com/watch?v=_VuWvVQUMoVk%EF%BC%89%EF%BC%8C%E8%A7%A3%E9%87%8A%E4%B8%BA%E4%BB%80%E4%B9%88%E5%A4%A7%E7%9A%84">https://www.youtube.com/watch?v=_VuWvVQUMoVk），解释为什么大的</a> network 可能比较容易 optimize。</li>
+<li>训练 network 时会有 <strong>local minima（局部最小值）</strong> 的问题，会有 <strong>saddle point（鞍点）</strong> 的问题；但<strong>如果 network 够大，这种问题就会比较不严重</strong>。</li>
+<li>现在已有越来越多文献甚至可以证明：<strong>只要 network 够大，就可以用 gradient descent 直接找到 global optimum（全局最优）</strong>。</li>
+<li>我们常常批评 deep learning 会卡在 local minima 或 saddle point、找不到 global minimum；但事实上已有不少 paper 证明，只要 network 够大，用 gradient descent 可以找到 global optimum 的 solution。</li>
+<li>这也许就是<strong>为什么小的 network 比较不好训练、大的 network 比较好训练</strong>：<strong>先训练一个好训练的大 network，再把它变小</strong>，也许是一个好的方式。</li>
+</ul>
+<h3 id="22-lottery-ticket-hypothesis大乐透假设">2.2 Lottery Ticket Hypothesis（大乐透假设）</h3>
+<p>当年的 ICLR 有一篇很有趣的 paper，提出了 <strong>Lottery Ticket Hypothesis</strong>（老师称为「<strong>大乐透假设</strong>」），试图解释<strong>为什么我们需要 pruning</strong>（<a href="https://arxiv.org/abs/1803.03635%EF%BC%89%E3%80%82">https://arxiv.org/abs/1803.03635）。</a></p>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/p2_01_why_pruning_large_easier.webp" alt="Why Pruning：小网络难训练、大网络更易优化，以及 Lottery Ticket Hypothesis" /></p>
+<p>作者观察到以下现象（PPT 图例：<strong>红色箭头 = Random init weights</strong>，<strong>紫色箭头 = Trained weight</strong>，<strong>绿色箭头 = Another random init weights</strong>）：</p>
+<ol>
+<li><strong>一般的 pruning 流程</strong>：先 <strong>random initialize</strong> 一个大 network 的参数，然后训练下去，训练完后<strong>剪掉一些不要的 weight</strong>。<ul>
+<li>红色参数代表 random initialize 大 network 时的参数；训练完后变成<strong>紫色</strong>的 weight；剪枝后得到一个<strong>小的 network</strong>。</li>
+</ul>
+</li>
+<li><strong>直接训练这个小 network</strong>：把剪枝后的小 network 架构拿出来，<strong>重新 random initialize</strong>。重新初始化的参数当然不会和紫色或红色的一样，是另一组<strong>绿色</strong>的 weight。训练下去，<strong>发现训练不起来</strong>——这符合多数人的常识：<strong>小的 network 不好训练</strong>。</li>
+<li><strong>惊人的发现</strong>：如果同样拿一组 random 的 initialized weight，但这组 random initialized weight <strong>「不是真正的 random」</strong>（老师：「这听起来很奇怪，什么叫做不是真正的 random？」）：<ul>
+<li>用<strong>大 network 最初 random initialize 的那组红色 weight</strong> 来初始化这个比较小的 network；</li>
+<li>也就是说，原来大 network 中某个 weight 是多少，就直接 <strong>copy</strong> 过来；</li>
+<li>因为小 network 是剪枝后的结果，它是<strong>原来大 network 的一个 subnetwork（子网络）</strong>；大 network 初始化时给这个子网络的值是什么，现在就给它<strong>一样的值</strong>；</li>
+<li>把红色的 weight 直接 copy 过来再训练，发现——<strong>训练得起来了！</strong></li>
+</ul>
+</li>
+</ol>
+<p><strong>Lottery Ticket Hypothesis 的解释</strong>：</p>
+<ul>
+<li><strong>训练 network 就像买乐透一样</strong>：买的彩票越多，中奖的几率就越高。</li>
+<li>不同的 random initialized weight，<strong>有时候训练得起来，有时候训练不起来</strong>。</li>
+<li>一个巨大的 network 可以想象成<strong>由很多小的 network 组成</strong>；network 越巨大，里面的小 network 就越多。<strong>每一个小 network 就是一种可能的 initialization 参数</strong>，这些小 network 有的训练得起来，有的训练不起来。</li>
+<li>所以大 network 比较容易训练起来，是因为<strong>只要其中某一个小 network 训练起来，整个大 network 就训练起来了</strong>。</li>
+<li>再对大 network 做 pruning，就是把那个<strong>训练得起来的小 network 取出来</strong>。这个小 network 训练得起来，代表当初 random initialize 它的参数是<strong>好的 initialization</strong>。用这种好的 initialization 去训练，就训练得起来了。</li>
+</ul>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/p2_02_lottery_ticket_hypothesis.webp" alt="Lottery Ticket Hypothesis：大网络随机初始化（红）→训练（紫）→剪枝；小网络重新随机初始化（绿）训练失败；用原始随机初始化训练成功" /></p>
+<h3 id="23-课堂问答训练大网络与小网络时-shuffle-次序要一样吗">2.3 课堂问答：训练大网络与小网络时 shuffle 次序要一样吗？</h3>
+<ul>
+<li><strong>学生提问</strong>（大意）：训练这个大 network 时和训练这个小 network 时，<strong>需不需要用同样的 training data shuffle 次序</strong>？</li>
+<li><strong>老师回答</strong>：<ul>
+<li>这个问题问得很好。老师<strong>没有真的做过这个实验</strong>，所以没办法回答，建议仔细看看 paper 是不是这样。</li>
+<li>就老师的印象，<strong>作者可能没有要求 shuffle 的次序必须一样</strong>；但这也许是一个好的 research problem。</li>
+<li>这篇 paper 其实很长，<strong>有三十几页在讲调参数</strong>，参数不好调。作者想告诉大家，这<strong>不是特别挑了某一个结果</strong>，他认为这个现象是很 <strong>general（普遍）</strong> 的现象。可以自己再仔细 check 一下 paper。</li>
+</ul>
+</li>
+</ul>
+<h3 id="24-反例rethinking-the-value-of-network-pruning">2.4 反例：Rethinking the Value of Network Pruning</h3>
+<ul>
+<li>讲到这里，大家可能会觉得「人生是很美好的」，我们知道了为什么要 pruning。Lottery Ticket Hypothesis 是 <strong>ICLR 2019</strong> 的 paper。</li>
+<li>但是在 <strong>ICLR 2019</strong> 还有<strong>另外一篇 paper</strong>，叫做 <strong>Rethinking the Value of Network Pruning</strong>（<a href="https://arxiv.org/abs/1810.05270%EF%BC%89%EF%BC%8C%E5%AE%83%E6%83%B3%E8%AE%B2%E7%9A%84%E6%98%AF%EF%BC%9A**%E5%85%B6%E5%AE%9E%E5%B0%8F%E7%9A%84">https://arxiv.org/abs/1810.05270），它想讲的是：**其实小的</a> network 就是训练得起来**。</li>
+<li>作者在不同 data set 上，用不同的大 model，把它们剪小一点，比较：<ul>
+<li><strong>Fine-tuned</strong>：剪枝后 fine-tune 得到的结果；</li>
+<li><strong>Scratch-E / Scratch-B（train from scratch）</strong>：<strong>直接 random initialize 开始训练</strong>。</li>
+</ul>
+</li>
+<li>结论：<strong>from scratch 其实比 fine-tune 还要好</strong>。</li>
+<li>注意：这里 scratch 的 random initialize 是<strong>真正的 random initialize</strong>，<strong>不是</strong>像 Lottery Ticket Hypothesis 那样把之前的 random initialize copy 过来。</li>
+<li><strong>Scratch-E 与 Scratch-B 的差别</strong>：只是 <strong>Scratch-B 训练比较多的 epoch</strong> 而已。</li>
+<li>于是又回到原点：这篇 paper 告诉我们，<strong>不需要什么大乐透假设，小网络直接训练其实就训练得起来</strong>。</li>
+</ul>
+<p><strong>PPT 表格数据</strong>（准确率 %）：</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Dataset</th>
+<th>Model</th>
+<th>Unpruned</th>
+<th>Pruned Model</th>
+<th>Fine-tuned</th>
+<th>Scratch-E</th>
+<th>Scratch-B</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>CIFAR-10</td>
+<td>VGG-16</td>
+<td>93.63 (±0.16)</td>
+<td>VGG-16-A</td>
+<td>93.41 (±0.12)</td>
+<td>93.62 (±0.11)</td>
+<td><strong>93.78</strong> (±0.15)</td>
+</tr>
+<tr>
+<td>CIFAR-10</td>
+<td>ResNet-56</td>
+<td>93.14 (±0.12)</td>
+<td>ResNet-56-A</td>
+<td>92.97 (±0.17)</td>
+<td>92.96 (±0.26)</td>
+<td><strong>93.09</strong> (±0.14)</td>
+</tr>
+<tr>
+<td>CIFAR-10</td>
+<td>ResNet-56</td>
+<td>93.14 (±0.12)</td>
+<td>ResNet-56-B</td>
+<td>92.67 (±0.14)</td>
+<td>92.54 (±0.19)</td>
+<td><strong>93.05</strong> (±0.18)</td>
+</tr>
+<tr>
+<td>CIFAR-10</td>
+<td>ResNet-110</td>
+<td>93.14 (±0.24)</td>
+<td>ResNet-110-A</td>
+<td>93.14 (±0.16)</td>
+<td><strong>93.25</strong> (±0.29)</td>
+<td>93.22 (±0.22)</td>
+</tr>
+<tr>
+<td>CIFAR-10</td>
+<td>ResNet-110</td>
+<td>93.14 (±0.24)</td>
+<td>ResNet-110-B</td>
+<td>92.69 (±0.09)</td>
+<td>92.89 (±0.43)</td>
+<td><strong>93.60</strong> (±0.25)</td>
+</tr>
+<tr>
+<td>ImageNet</td>
+<td>ResNet-34</td>
+<td>73.31</td>
+<td>ResNet-34-A</td>
+<td>72.56</td>
+<td>72.77</td>
+<td><strong>73.03</strong></td>
+</tr>
+<tr>
+<td>ImageNet</td>
+<td>ResNet-34</td>
+<td>73.31</td>
+<td>ResNet-34-B</td>
+<td>72.29</td>
+<td>72.55</td>
+<td><strong>72.91</strong></td>
+</tr>
+</tbody></table>
+</div><p>PPT 下方的两点结论：</p>
+<ul>
+<li><strong>Real random initialization, not original random initialization in "Lottery Ticket Hypothesis"</strong>（这里用的是真正的随机初始化，而不是大乐透假设中的原始随机初始化）；</li>
+<li><strong>Pruning algorithms could be seen as performing network architecture search</strong>（剪枝算法可以被看作是在做网络架构搜索）。</li>
+</ul>
+<p><strong>两篇 paper 矛盾吗？</strong></p>
+<ul>
+<li>你可能会说：这篇 paper 的结论不就跟前面那篇矛盾了吗？老师回答：<strong>对，就是矛盾的</strong>。</li>
+<li>ICLR 的 paper 是 <strong>open review</strong> 的，review 意见和作者的回复都可以在网络上公开找到。</li>
+<li>在这两篇 paper 的 review comment 里，都有 reviewer 提到：<strong>你和另外一篇 paper 得到的结论是矛盾的，要不要解释一下？</strong> 两篇 paper 的作者都做了一些回复，可以自己去看看。</li>
+</ul>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/p2_03_rethinking_value_of_pruning.webp" alt="Rethinking the Value of Network Pruning：Fine-tuned 与 Scratch-E、Scratch-B 的准确率对比" /></p>
+<h3 id="25-实作问题weight-pruning-让网络结构变得不规则">2.5 实作问题：Weight Pruning 让网络结构变得不规则</h3>
+<p>Network pruning 有一些<strong>实作上需要注意的问题</strong>。前面说过，可以衡量 weight 的重要性来剪 weight，也可以衡量 neuron 的重要性来剪 neuron。那么 <strong>prune weight 和 prune neuron 哪一个比较好？</strong></p>
+<p><strong>Weight pruning 的问题</strong>：</p>
+<ul>
+<li>剪枝前的 network 是规则的；剪掉一些 weight 之后，network 会变得<strong>不规则（irregular）</strong>。</li>
+<li>不规则的意思是：在同一层里，<strong>有些 neuron 接收 2 个 input，有些接收 3 个、4 个 input</strong>。</li>
+<li>这样在实作上就有问题。更具体地说：这样的 network <strong>你能用程序 implement 出来吗？</strong> 不知道怎么 implement，实作上有点难。</li>
+<li>即使想办法 implement 出来了，<strong>GPU 也不好加速</strong>：GPU 能加速是因为它做的是<strong>矩阵运算</strong>；如果是这种不规则的形状，不能当作矩阵运算，就不好用 GPU 加速。</li>
+</ul>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/p2_04_weight_pruning_irregular.webp" alt="Weight pruning 后网络结构变得不规则：难以实作、难以加速" /></p>
+<p><strong>常见的「假剪枝」做法</strong>：</p>
+<ul>
+<li>如果要写 paper、做 weight pruning，比较常见的实作方法是：<strong>其实并没有把这些 weight 剪掉，只是把要剪的 weight 的值设成 0</strong>。</li>
+<li>这样 network 的架构<strong>仍然是规则的</strong>，实作时比较方便，<strong>仍然可以用 GPU 加速</strong>。</li>
+<li>问题是：你可以在脑中想象「设成 0 的那些 weight 已经从 network 中剪掉了、不存在了」，也可以得到数据；但<strong>实际上你并没有把那些 weight 移除</strong>。</li>
+<li><strong>作业相关的具体例子</strong>：作业怎么评估 network 的大小？是<strong>直接算你训练出来的 network 那个 file（模型文件）的大小</strong>。如果只是补零、并不是真的移除，那<strong>只是在自嗨而已</strong>，算出来的 network 大小<strong>仍然一样</strong>。</li>
+<li>所以在实作上，<strong>weight pruning 比较麻烦</strong>。</li>
+</ul>
+<h3 id="26-文献结果weight-pruning-的稀疏度与实际加速">2.6 文献结果：Weight Pruning 的稀疏度与实际加速</h3>
+<p>文献上真正的结果（<a href="https://arxiv.org/pdf/1608.03665.pdf%EF%BC%89%EF%BC%9A%E6%9C%89%E4%BA%BA%E8%AF%95%E4%BA%86">https://arxiv.org/pdf/1608.03665.pdf）：有人试了</a> weight pruning 会遇到什么问题。</p>
+<ul>
+<li>图中<strong>紫色曲线</strong>是剪掉的量（右轴 <strong>Sparsity</strong>），横轴是 AlexNet 的 <strong>conv1–conv5</strong> 各层。</li>
+<li>剪掉的比例很大，大约到 <strong>95%</strong> 左右，<strong>多数的 weight 都被丢掉了</strong>；但 performance <strong>没有掉很多</strong>。</li>
+<li>所以 <strong>weight pruning 这招很强</strong>：可以把 network 剪到<strong>只剩原来的十分之一</strong>，accuracy 往往只差<strong>一两个百分点</strong>。</li>
+<li>老师说如果没记错，这个实验应该是 AlexNet <strong>剪掉 95% 的参数以后，accuracy 只掉 2% 左右</strong>。</li>
+<li>但他发现：实际上用<strong>各种不同的 GPU</strong>（图中 <strong>Quadro K600、Tesla K40c、GTX Titan</strong>）做加速时，<strong>并没有真的加速太多</strong>；在很多 case 里，<strong>speedup（加速比）居然小于 1</strong>——加速小于 1 就是<strong>变得更慢</strong>。</li>
+<li>原因：剪枝后的 network <strong>不再是 regular（规则）的</strong>，实作上不好做，GPU 加速没有效率。结果以为剪了 weight 会比较快，<strong>结果没有比较快，反而是更慢</strong>。</li>
+</ul>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/p2_05_weight_pruning_speedup.webp" alt="Weight pruning 的稀疏度与三种 GPU 上各卷积层的实际加速比" /></p>
+<h3 id="27-neuron-pruning结构保持规则">2.7 Neuron Pruning：结构保持规则</h3>
+<ul>
+<li>所以 <strong>neuron pruning 也许是比较好的方法</strong>。</li>
+<li>例如知道某个 neuron 不重要、想把它剪掉，就把这个 neuron <strong>前面连接的 weight 和后面连接的 weight 整个拿掉</strong>。</li>
+<li>于是原本 hidden layer 有 <strong>4 个 neuron</strong>，变成 <strong>3 个 neuron</strong>。</li>
+<li>这样网络结构<strong>仍然是规则的（The network architecture is regular）</strong>，<strong>比较容易实作，也比较容易加速</strong>（<strong>Easy to implement, easy to speedup</strong>）。</li>
+</ul>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/p2_06_neuron_pruning_regular.webp" alt="Neuron pruning：整颗神经元及其前后连接一起移除，结构保持规则" /></p>
+<hr />
+<h2 id="part-36knowledge-distillation知识蒸馏">Part 3/6：Knowledge Distillation（知识蒸馏）</h2>
+<blockquote>
+<p>对应视频：第 54 集 <a href="https://www.youtube.com/watch?v=mzZzn8fBvEs">Network Compression (3/6)</a>（08:33）</p>
+</blockquote>
+<h3 id="31-knowledge-distillation-是什么">3.1 Knowledge Distillation 是什么？</h3>
+<p>下一个技术叫做 <strong>Knowledge Distillation（知识蒸馏）</strong>。意思是：<strong>先训练一个大的 network，再训练一个小的 network 去学习大的 network 的行为</strong>。</p>
+<p>流程：</p>
+<ol>
+<li>先训练一个很大的 network（<strong>Teacher Net (Large)</strong>），把训练资料都丢进大 network，得到一些输出。</li>
+<li>大 network 的输出<strong>不会完全正确</strong>。例如给它一张手写数字「1」的图片，它可能认为：<ul>
+<li>有 <strong>0.7</strong> 的信心分数是 <strong>1</strong>；</li>
+<li>有 <strong>0.2</strong> 的信心分数是 <strong>7</strong>；</li>
+<li>有 <strong>0.1</strong> 的信心分数是 <strong>9</strong>。</li>
+<li>它不会认为完全是 1，因为 1、7、9 长得有点像，所以它觉得很像 1，但也有一点点可能是 7 和 9。</li>
+</ul>
+</li>
+<li>接下来用一个 <strong>Student Net</strong>（比较小的 network）去<strong>模仿大 network 的 output</strong>。<ul>
+<li>Student 不是跟正确的 data（label）学习；<strong>不是直接教 student「这个是 1」</strong>；</li>
+<li>而是告诉它：<strong>去看大 network 的 output 是什么，你输出跟它一模一样的东西</strong>。</li>
+<li>即 student 看到同一张图片，要输出它有 <strong>70%</strong> 的 confidence 是 1、<strong>20%</strong> 的 confidence 是 7、<strong>10%</strong> 的 confidence 是 9。</li>
+</ul>
+</li>
+<li>训练时通过 <strong>cross-entropy minimization（交叉熵最小化）</strong>，让 student 的输出分布逼近 teacher 的输出分布（learning target：1: 0.7, 7: 0.2, 9: 0.1）。</li>
+</ol>
+<p><strong>过去的看法</strong>：过去人们相信，或在文献上看到很多例子，<strong>小的 network 直接训练训练不起来，要跟着大的 network 训练才训练得起来</strong>。当然前面（Part 2）也看到很多反例，这<strong>目前仍然是尚待研究的问题</strong>。相关论文：</p>
+<ul>
+<li>Knowledge Distillation：<a href="https://arxiv.org/pdf/1503.02531.pdf">https://arxiv.org/pdf/1503.02531.pdf</a></li>
+<li>Do Deep Nets Really Need to be Deep?：<a href="https://arxiv.org/pdf/1312.6184.pdf">https://arxiv.org/pdf/1312.6184.pdf</a></li>
+</ul>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/p3_01_kd_teacher_student.webp" alt="Knowledge Distillation：Teacher Net 输出软目标，Student Net 通过交叉熵最小化模仿" /></p>
+<h3 id="32-课堂问答为什么用交叉熵能不能用均方误差">3.2 课堂问答：为什么用交叉熵，能不能用均方误差？</h3>
+<ul>
+<li><strong>学生提问</strong>（大意）：这里的损失是怎么算的？是不是在算交叉熵？</li>
+<li><strong>老师回答</strong>：<ul>
+<li>计算交叉熵时，是计算<strong>两个分布之间</strong>的交叉熵。如果是 one-hot 的情况，那只是一个 <strong>special case（特例）</strong>。</li>
+<li>在这个 case 中，<strong>当然也可以用 mean square error（均方误差）</strong>；但在这里用交叉熵<strong>完全没有问题</strong>，因为这里的 output 也是一个 <strong>distribution（分布）</strong>，我们希望 student network 输出的分布与 teacher 输出的分布<strong>越接近越好</strong>。</li>
+<li>老师认为这里<strong>用 cross-entropy 还是会比较好</strong>；用 mean square error 在 <strong>output 经过 sigmoid 或 softmax</strong> 的时候<strong>会有问题</strong>。</li>
+</ul>
+</li>
+</ul>
+<h3 id="33-为什么跟-teacher-学可能更好软标签提供更丰富的信息">3.3 为什么跟 Teacher 学可能更好：软标签提供更丰富的信息</h3>
+<p>直观解释为什么 student 跟着 teacher 学可能会有比较好的结果：<strong>teacher 提供了比 labeled data 更丰富的资料</strong>。</p>
+<ul>
+<li>如果 student 直接跟 labeled data 学，它<strong>只会知道这张图片是 1</strong>。</li>
+<li>但老师在教 student 时，<strong>不只告诉它这张图片是 1，还顺便告诉它：1 跟 7 长得很像，1 跟 9 长得很像</strong>（PPT 红字：<em>Providing the information that "1" is similar to "7"</em>）。</li>
+<li>所以 student 跟老师学时，<strong>学到的东西更多</strong>。</li>
+</ul>
+<p><strong>神奇的例子</strong>：看 knowledge distillation 那篇 paper，甚至可以做到——训练时<strong>把某些数字直接 remove 掉</strong>。例如<strong>从来没有给 student 看过数字 7</strong>，但 student 仍然<strong>可能正确辨识 7</strong>：</p>
+<ul>
+<li>因为它跟老师学时，学过 <strong>7 长得跟 1 很像</strong>，也学过 <strong>7 长得跟 9 很像</strong>；</li>
+<li>所以即使训练时从来没看过 7，测试时有 7 进来，它<strong>也可能得到正确的辨识结果</strong>。</li>
+</ul>
+<h3 id="34-妙用把-ensemble-压缩成一个-model">3.4 妙用：把 Ensemble 压缩成一个 Model</h3>
+<ul>
+<li>做 machine learning 时往往会做 <strong>ensemble</strong>。打 Kaggle 比赛时，最终的大绝招就是<strong>疯狂地 ensemble</strong>，最后比的就是<strong>谁 ensemble 比较多 model</strong> 就赢了：别人用 8 个你用 16 个就赢了，别人用 16 个你用 32 个就赢了。</li>
+<li>但这种 ensemble 虽然能在 Kaggle 上进步一些，<strong>在实用上没有效率</strong>：训练了 1000 个 model 进步了 1%，那又怎样？<strong>真的能在设备上放 1000 个 model、跑 1000 个 model 吗？</strong></li>
+<li>Knowledge distillation 有用的地方：<strong>可以把 ensemble 的 model 全部并起来，变成一个 model</strong>。<ul>
+<li>做 ensemble 时有一大堆 network，把这些 network 的输出<strong>做平均</strong>得到答案（<strong>Average of a set of models</strong>，N Networks）；</li>
+<li>接下来让 student 去学这个 <strong>ensemble network 的 output</strong>，希望 student network 的 output 与 ensemble 的结果一样；</li>
+<li>这样就可以把 ensemble 学进 student，之后<strong>只需要一个 model</strong>，就能达到<strong>类似 ensemble 的效果与 performance</strong>。</li>
+</ul>
+</li>
+</ul>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/p3_02_kd_ensemble.webp" alt="Knowledge Distillation 用于 Ensemble：Student 学习多个网络输出的平均" /></p>
+<h3 id="35-temperature-softmax让-teacher-的分布更平滑">3.5 Temperature Softmax：让 Teacher 的分布更平滑</h3>
+<p>实作 knowledge distillation 时有一个常用的 trick。一般做 classification 时，最后会有一个 <strong>softmax layer</strong>。假设 network 最后一层输出的值叫做 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mord mathnormal">x</span></span></span></span>，softmax 会把 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mord mathnormal">x</span></span></span></span> 取 exponential 再做 normalize，得到最终输出 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.625em;vertical-align:-0.1944em;"></span><span class="mord mathnormal" style="margin-right:0.0359em;">y</span></span></span></span>：</p>
+<span class="katex-display"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.625em;vertical-align:-0.1944em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0359em;">y</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3117em;"><span style="top:-2.55em;margin-left:-0.0359em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">i</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:2.5488em;vertical-align:-1.1218em;"></span><span class="mord"><span class="mopen nulldelimiter"></span><span class="mfrac"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.427em;"><span style="top:-2.314em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mop"><span class="mop op-symbol small-op" style="position:relative;top:0em;">∑</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.162em;"><span style="top:-2.4003em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight" style="margin-right:0.0572em;">j</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.4358em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mop">exp</span><span class="mopen">(</span><span class="mord"><span class="mord mathnormal">x</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3117em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight" style="margin-right:0.0572em;">j</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.2861em;"><span></span></span></span></span></span></span><span class="mclose">)</span></span></span><span style="top:-3.23em;"><span class="pstrut" style="height:3em;"></span><span class="frac-line" style="border-bottom-width:0.04em;"></span></span><span style="top:-3.677em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mop">exp</span><span class="mopen">(</span><span class="mord"><span class="mord mathnormal">x</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3117em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">i</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mclose">)</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:1.1218em;"><span></span></span></span></span></span><span class="mclose nulldelimiter"></span></span></span></span></span></span>
+<p>做 distillation 时，在取 exponential <strong>之前</strong>，可以把这些值都<strong>除以一个 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.1389em;">T</span></span></span></span></strong>，<span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.1389em;">T</span></span></span></span> 叫做 <strong>temperature（温度）</strong>，<strong>通常是一个大于 1 的值</strong>：</p>
+<span class="katex-display"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.625em;vertical-align:-0.1944em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0359em;">y</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3117em;"><span style="top:-2.55em;margin-left:-0.0359em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">i</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:2.5488em;vertical-align:-1.1218em;"></span><span class="mord"><span class="mopen nulldelimiter"></span><span class="mfrac"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.427em;"><span style="top:-2.314em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mop"><span class="mop op-symbol small-op" style="position:relative;top:0em;">∑</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.162em;"><span style="top:-2.4003em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight" style="margin-right:0.0572em;">j</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.4358em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mop">exp</span><span class="mopen">(</span><span class="mord"><span class="mord mathnormal">x</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3117em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight" style="margin-right:0.0572em;">j</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.2861em;"><span></span></span></span></span></span></span><span class="mord">/</span><span class="mord mathnormal" style="margin-right:0.1389em;">T</span><span class="mclose">)</span></span></span><span style="top:-3.23em;"><span class="pstrut" style="height:3em;"></span><span class="frac-line" style="border-bottom-width:0.04em;"></span></span><span style="top:-3.677em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mop">exp</span><span class="mopen">(</span><span class="mord"><span class="mord mathnormal">x</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3117em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">i</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mord">/</span><span class="mord mathnormal" style="margin-right:0.1389em;">T</span><span class="mclose">)</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:1.1218em;"><span></span></span></span></span></span><span class="mclose nulldelimiter"></span></span></span></span></span></span>
+<p><strong>例子</strong>（PPT 中 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.5806em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal">x</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">1</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">100</span></span></span></span>，语音中说成「1、10、1」，以 PPT 为准）：假设</p>
+<span class="katex-display"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.5806em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal">x</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">1</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.8389em;vertical-align:-0.1944em;"></span><span class="mord">100</span><span class="mpunct">,</span><span class="mspace" style="margin-right:1em;"></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord"><span class="mord mathnormal">x</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.8389em;vertical-align:-0.1944em;"></span><span class="mord">10</span><span class="mpunct">,</span><span class="mspace" style="margin-right:1em;"></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord"><span class="mord mathnormal">x</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">3</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">1</span></span></span></span></span>
+<p>做完 softmax 以后：</p>
+<span class="katex-display"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.625em;vertical-align:-0.1944em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0359em;">y</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:-0.0359em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">1</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.8389em;vertical-align:-0.1944em;"></span><span class="mord">1</span><span class="mpunct">,</span><span class="mspace" style="margin-right:1em;"></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0359em;">y</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:-0.0359em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">≈</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.8389em;vertical-align:-0.1944em;"></span><span class="mord">0</span><span class="mpunct">,</span><span class="mspace" style="margin-right:1em;"></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0359em;">y</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:-0.0359em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">3</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">≈</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">0</span></span></span></span></span>
+<p><strong>为什么需要 temperature？</strong></p>
+<ul>
+<li>Distillation 有用，是因为 teacher 告诉 student 更多讯息，例如「1 跟 7 很像」。</li>
+<li>但如果 teacher 的 output 跟 <strong>one-hot</strong> 一样、跟 labeled data 一样——teacher 只会输出某一个 label 是 1、其他都是 0——那其实<strong>就跟直接跟正确答案学一样</strong>。</li>
+<li>为了让 teacher 输出的分布<strong>更容易让 student 学到</strong>，要让<strong>不同 label 之间的分数拉近一点</strong>，方法就是<strong>除以 temperature</strong>。</li>
+</ul>
+<p>这里假设 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.1389em;">T</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">100</span></span></span></span>：</p>
+<span class="katex-display"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1.7936em;vertical-align:-0.686em;"></span><span class="mord"><span class="mopen nulldelimiter"></span><span class="mfrac"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.1076em;"><span style="top:-2.314em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.1389em;">T</span></span></span><span style="top:-3.23em;"><span class="pstrut" style="height:3em;"></span><span class="frac-line" style="border-bottom-width:0.04em;"></span></span><span style="top:-3.677em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord"><span class="mord mathnormal">x</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">1</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.686em;"><span></span></span></span></span></span><span class="mclose nulldelimiter"></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:1.7936em;vertical-align:-0.686em;"></span><span class="mord">1</span><span class="mpunct">,</span><span class="mspace" style="margin-right:1em;"></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord"><span class="mopen nulldelimiter"></span><span class="mfrac"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.1076em;"><span style="top:-2.314em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.1389em;">T</span></span></span><span style="top:-3.23em;"><span class="pstrut" style="height:3em;"></span><span class="frac-line" style="border-bottom-width:0.04em;"></span></span><span style="top:-3.677em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord"><span class="mord mathnormal">x</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.686em;"><span></span></span></span></span></span><span class="mclose nulldelimiter"></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:1.7936em;vertical-align:-0.686em;"></span><span class="mord">0.1</span><span class="mpunct">,</span><span class="mspace" style="margin-right:1em;"></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord"><span class="mopen nulldelimiter"></span><span class="mfrac"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.1076em;"><span style="top:-2.314em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.1389em;">T</span></span></span><span style="top:-3.23em;"><span class="pstrut" style="height:3em;"></span><span class="frac-line" style="border-bottom-width:0.04em;"></span></span><span style="top:-3.677em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord"><span class="mord mathnormal">x</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">3</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.686em;"><span></span></span></span></span></span><span class="mclose nulldelimiter"></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">0.01</span></span></span></span></span>
+<p>再经过 softmax，得到：</p>
+<span class="katex-display"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.625em;vertical-align:-0.1944em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0359em;">y</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:-0.0359em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">1</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.8389em;vertical-align:-0.1944em;"></span><span class="mord">0.56</span><span class="mpunct">,</span><span class="mspace" style="margin-right:1em;"></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0359em;">y</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:-0.0359em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.8389em;vertical-align:-0.1944em;"></span><span class="mord">0.23</span><span class="mpunct">,</span><span class="mspace" style="margin-right:1em;"></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0359em;">y</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:-0.0359em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">3</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">0.21</span></span></span></span></span>
+<ul>
+<li><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.625em;vertical-align:-0.1944em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0359em;">y</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:-0.0359em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">1</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span> <strong>仍然是最大的</strong>；</li>
+<li>这时 student 就会知道 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.625em;vertical-align:-0.1944em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0359em;">y</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:-0.0359em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span> 和 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.625em;vertical-align:-0.1944em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0359em;">y</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:-0.0359em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">3</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span> <strong>也有一些值</strong>，student 跟 teacher 学时，就和跟真正的 data 学<strong>不一样</strong>。</li>
+<li><strong><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.1389em;">T</span></span></span></span> 是一个需要调的超参数</strong>。</li>
+</ul>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/p3_03_temperature_softmax.webp" alt="Temperature Softmax：T = 100 时把接近 one-hot 的输出变为 0.56、0.23、0.21" /></p>
+<p><strong>作业经验</strong>：老师提到，在实作上以及作业上，<strong>助教自己实作的结果发现 knowledge distillation 没有特别有用</strong>。</p>
+<hr />
+<h2 id="part-46parameter-quantization参数量化weight-clustering-与-binary-weights">Part 4/6：Parameter Quantization（参数量化）、Weight Clustering 与 Binary Weights</h2>
+<blockquote>
+<p>对应视频：第 55 集 <a href="https://www.youtube.com/watch?v=fMsNf0ufYnY">Network Compression (4/6)</a>（06:37）</p>
+</blockquote>
+<h3 id="41-方法一用更少的-bit-表示一个数值">4.1 方法一：用更少的 bit 表示一个数值</h3>
+<ul>
+<li>例如本来都用 <strong>32 个 bit</strong> 来存一个参数，现在改成用 <strong>16 个 bit</strong> 来存一个参数，<strong>整个 network 的 size 就直接变成二分之一</strong>。</li>
+</ul>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/p4_01_less_bits_per_value.webp" alt="Parameter Quantization 的两个方向：用更少的 bit 表示数值、Weight clustering" /></p>
+<h3 id="42-方法二weight-clustering权重分群">4.2 方法二：Weight Clustering（权重分群）</h3>
+<ul>
+<li>假设 network 的 weight 是一个 4×4 的矩阵，共 <strong>16 个 weight</strong>：</li>
+</ul>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th></th>
+<th></th>
+<th></th>
+<th></th>
+</tr>
+</thead>
+<tbody><tr>
+<td>0.5</td>
+<td>1.3</td>
+<td>4.3</td>
+<td>-0.1</td>
+</tr>
+<tr>
+<td>0.1</td>
+<td>-0.2</td>
+<td>-1.2</td>
+<td>0.3</td>
+</tr>
+<tr>
+<td>1.0</td>
+<td>3.0</td>
+<td>-0.4</td>
+<td>0.1</td>
+</tr>
+<tr>
+<td>-0.5</td>
+<td>-0.1</td>
+<td>-3.4</td>
+<td>-5.0</td>
+</tr>
+</tbody></table>
+</div><ul>
+<li>把这些 weight <strong>进行分群</strong>，可以用任何喜欢的分群方法，例如 <strong>K-means</strong>。假设分成 <strong>4 群</strong>，每一群用不同颜色表示。</li>
+<li>之后储存这个 network 时，<strong>不需要存真正的数值，只要存 cluster ID（所属群的编号）</strong>。</li>
+<li>分成 4 群时，记录每个参数属于哪一群<strong>只需要 2 个 bit</strong>：2 个 bit 有 00、01、10、11 共四组可能，可以表示 4 个 cluster（PPT：<em>Only needs 2 bits</em>）。</li>
+<li>每一群用什么数值代表？另外存一个 <strong>table（对照表）</strong>：</li>
+</ul>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Cluster 颜色</th>
+<th>代表数值</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>黄色</td>
+<td>-0.4</td>
+</tr>
+<tr>
+<td>蓝色</td>
+<td>0.4</td>
+</tr>
+<tr>
+<td>绿色</td>
+<td>2.9</td>
+</tr>
+<tr>
+<td>橘色（红）</td>
+<td>-4.2</td>
+</tr>
+</tbody></table>
+</div><ul>
+<li>例如看到橘色这个 cluster，就当作它的数值是 <strong>-4.2</strong>。为什么是 -4.2？因为橘色这一群里面有 <strong>-3.4</strong> 和 <strong>-5.0</strong>，取它们的<strong>平均值 -4.2</strong> 来代表。</li>
+<li>这样做会有一些<strong>不精准</strong>的地方：把 -3.4 和 -5.0 都用 -4.2 取代，<strong>performance 可能会稍微掉一点</strong>；但这个方法可以让 network <strong>变得比原来小很多</strong>。</li>
+</ul>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/p4_02_weight_clustering.webp" alt="Weight clustering：16 个权重分成 4 群，每个权重只需 2 bit 的 cluster ID，加一张代表值对照表" /></p>
+<h3 id="43-进一步压缩huffman-coding">4.3 进一步压缩：Huffman Coding</h3>
+<ul>
+<li>如果对通讯的编码比较熟悉，可能学过 <strong>Huffman coding（霍夫曼编码）</strong>。</li>
+<li>Huffman coding 做的事情：<strong>比较常出现的 token 用比较少的 bit 表示，比较少出现的 token 用比较多的 bit 表示</strong>。</li>
+<li>所以可以把<strong>比较常出现的 cluster 用比较少的 bit 表示，比较少出现的 cluster 用比较长的 bit 表示</strong>（PPT：<em>Represent frequent clusters by less bits, represent rare clusters by more bits, e.g. Huffman encoding</em>），network 的大小又可以进一步压缩。</li>
+</ul>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/p4_03_cluster_table_huffman.webp" alt="Weight clustering 加上 Huffman encoding：常见 cluster 用较少 bit，罕见 cluster 用较多 bit" /></p>
+<h3 id="44-量化的极致binary-weights-与-binary-connect">4.4 量化的极致：Binary Weights 与 Binary Connect</h3>
+<ul>
+<li>这种 quantization 方法的<strong>极致</strong>是：<strong>能不能只用 +1 和 -1 来表示一个 weight</strong>（PPT：<em>Your weights are always +1 or -1</em>）。</li>
+<li>文献上有不少工作试图 develop 能<strong>直接训练 binary weight network</strong> 的方法，其中<strong>最早的一篇</strong>是 <strong>Binary Connect</strong>。</li>
+<li>相关文献（PPT 右上角）：<ul>
+<li>Binary Connect：<a href="https://arxiv.org/abs/1511.00363">https://arxiv.org/abs/1511.00363</a></li>
+<li>Binary Network：<a href="https://arxiv.org/abs/1602.02830">https://arxiv.org/abs/1602.02830</a></li>
+<li>XNOR-net：<a href="https://arxiv.org/abs/1603.05279">https://arxiv.org/abs/1603.05279</a></li>
+</ul>
+</li>
+</ul>
+<p><strong>Binary Connect 的做法</strong>：</p>
+<ul>
+<li>PPT 上的平面代表<strong>参数空间（parameter space）</strong>，平面上<strong>每一点代表某一组参数</strong>。</li>
+<li><strong>灰色的点</strong>代表这一组参数里的<strong>每一个数值都是二元化的</strong>，都是 <strong>+1 或 -1</strong>（<em>network with binary weights</em>）。</li>
+<li>Binary Connect 的精神：<strong>在寻找 binary 参数的同时，保留（keep）一组 real value 的参数</strong>。</li>
+<li>训练过程与一般 network 很像：<ol>
+<li>先 <strong>random initialize</strong> 一组参数，这组参数可以是 real value 的，没关系（蓝色点，<em>network with real value weights</em>）。</li>
+<li>一般训练时是根据这一组参数计算 gradient；但 Binary Connect <strong>不是</strong>拿这一组参数去计算 gradient，而是<strong>找与这组参数最接近的一个 binary weight network</strong>，<strong>根据这个 binary weight network 计算 gradient</strong>（红色箭头：<strong>Negative gradient, compute on binary weights</strong>）。</li>
+<li>然后<strong>用这个 gradient 去更新那组 real value 的参数</strong>（蓝色箭头：<strong>Update direction, compute on real weights</strong>）。</li>
+<li>参数移动到新位置后，再找最接近的 binary weight，根据 binary weight 算出的 gradient 去 update 蓝色的 real value 参数；再找最接近的、再计算 gradient、再 update……不断重复。</li>
+<li>想停下来时，看当前停的位置<strong>最接近的 binary weight 是哪一个</strong>，<strong>把这个 binary weight 拿出来作为最后使用的 network</strong>。</li>
+</ol>
+</li>
+</ul>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/p4_04_binary_connect_training.webp" alt="Binary Connect：在 binary 权重上计算梯度（红），沿该方向更新实数权重（蓝）" /></p>
+<h3 id="45-binary-connect-的实验结果">4.5 Binary Connect 的实验结果</h3>
+<p>根据文献上的结果，Binary Connect <strong>结果还不错</strong>。这是在 <strong>MNIST、CIFAR-10、SVHN</strong> 三个 corpus 上的结果（错误率）：</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Method</th>
+<th>MNIST</th>
+<th>CIFAR-10</th>
+<th>SVHN</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>No regularizer</td>
+<td>1.30 ± 0.04%</td>
+<td>10.64%</td>
+<td>2.44%</td>
+</tr>
+<tr>
+<td>BinaryConnect (det.)</td>
+<td>1.29 ± 0.08%</td>
+<td>9.90%</td>
+<td>2.30%</td>
+</tr>
+<tr>
+<td>BinaryConnect (stoch.)</td>
+<td><strong>1.18 ± 0.04%</strong></td>
+<td><strong>8.27%</strong></td>
+<td><strong>2.15%</strong></td>
+</tr>
+<tr>
+<td>50% Dropout</td>
+<td><strong>1.01 ± 0.04%</strong></td>
+<td>–</td>
+<td>–</td>
+</tr>
+</tbody></table>
+</div><ul>
+<li>正常的 network（No regularizer）在 MNIST 上的错误率是 <strong>1.30%</strong>；Binary Connect 的错误率是 <strong>1.29%</strong>（det.），<strong>居然比原来的 network 还要强</strong>，比正常 network 的 performance 还好一点。</li>
+<li>为什么？可以把 Binary Connect 想象成一种 <strong>regularization（正则化）</strong>：它给 network 一些限制，<strong>参数的值只能是 +1 和 -1</strong>。所以相较于完全没有做 regularization 的 network，把参数二元化以后结果居然还好一点。</li>
+<li>本来可能会期待把 weight 变成只有 +1 和 -1 会整个垮掉，结果<strong>居然还好一点点</strong>。</li>
+<li>不过它<strong>赢不过有 dropout 的结果</strong>，<strong>dropout 还是更好</strong>（50% Dropout 在 MNIST 上为 1.01%）。</li>
+</ul>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/p4_05_binary_connect_results.webp" alt="Binary Connect 在 MNIST、CIFAR-10、SVHN 上的错误率，以及学到的滤波器可视化" /></p>
+<hr />
+<h2 id="part-56architecture-design架构设计low-rank-approximation-与-depthwise-separable-convolution">Part 5/6：Architecture Design（架构设计）——Low Rank Approximation 与 Depthwise Separable Convolution</h2>
+<blockquote>
+<p>对应视频：第 56 集 <a href="https://www.youtube.com/watch?v=L0TOXlNpCJ8">Network Compression (5/6)</a>（11:52）</p>
+</blockquote>
+<h3 id="51-通过调整架构减少参数">5.1 通过调整架构减少参数</h3>
+<p>下一个方向是<strong>调整 network 的架构设计，让它只需要比较少的参数</strong>。老师说：<strong>这也许是今天在实作上最有效的做法</strong>。</p>
+<h3 id="52-全连接网络low-rank-approximation低秩近似">5.2 全连接网络：Low Rank Approximation（低秩近似）</h3>
+<p>先看 <strong>fully connected network</strong> 可以怎么做：</p>
+<ul>
+<li>前一层有 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.109em;">N</span></span></span></span> 个 neuron，下一层有 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.109em;">M</span></span></span></span> 个 neuron，中间的 weight matrix 为 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.1389em;">W</span></span></span></span>。</li>
+<li>在这两层之间<strong>再插入一个 hidden layer</strong>，这个 hidden layer 有 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.0715em;">K</span></span></span></span> 个 neuron。</li>
+<li>这个 hidden layer 的 neuron <strong>没有 activation function，是 linear（线性）的</strong>。</li>
+<li>于是原来只有一层 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.1389em;">W</span></span></span></span>，变成两层：前一层到中间层的 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.2222em;">V</span></span></span></span>，以及中间层到下一层的 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.109em;">U</span></span></span></span>。</li>
+</ul>
+<p><strong>多加一层，参数反而变少？</strong></p>
+<ul>
+<li><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.1389em;">W</span></span></span></span> 的参数量：前一层 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.109em;">N</span></span></span></span> 个、下一层 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.109em;">M</span></span></span></span> 个，所以是</li>
+</ul>
+<span class="katex-display"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord">∣</span><span class="mord mathnormal" style="margin-right:0.1389em;">W</span><span class="mord">∣</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.7667em;vertical-align:-0.0833em;"></span><span class="mord mathnormal" style="margin-right:0.109em;">M</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">×</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.109em;">N</span></span></span></span></span>
+<ul>
+<li><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.2222em;">V</span></span></span></span> 连接 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.109em;">N</span></span></span></span> 个输入与 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.0715em;">K</span></span></span></span> 个中间 neuron，参数量为 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.7667em;vertical-align:-0.0833em;"></span><span class="mord mathnormal" style="margin-right:0.0715em;">K</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">×</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.109em;">N</span></span></span></span>；<span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.109em;">U</span></span></span></span> 连接 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.0715em;">K</span></span></span></span> 个中间 neuron 与 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.109em;">M</span></span></span></span> 个输出，参数量为 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.7667em;vertical-align:-0.0833em;"></span><span class="mord mathnormal" style="margin-right:0.109em;">M</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">×</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.0715em;">K</span></span></span></span>。我们希望 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.109em;">U</span></span></span></span> 与 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.2222em;">V</span></span></span></span> 相乘能做到原来 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.1389em;">W</span></span></span></span> 能做的事：</li>
+</ul>
+<span class="katex-display"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.1389em;">W</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">≈</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.109em;">U</span><span class="mord mathnormal" style="margin-right:0.2222em;">V</span></span></span></span></span>
+<ul>
+<li>设计架构时，特别让 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.0715em;">K</span></span></span></span> <strong>不要太大</strong>。例如本来 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.109em;">N</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">1000</span></span></span></span>、<span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.109em;">M</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">2000</span></span></span></span>，<span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.0715em;">K</span></span></span></span> 可以给一个比较小的值，比如 <strong>100</strong>。</li>
+<li><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.109em;">U</span></span></span></span> 和 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.2222em;">V</span></span></span></span> 的参数总和为：</li>
+</ul>
+<span class="katex-display"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord">∣</span><span class="mord mathnormal" style="margin-right:0.109em;">U</span><span class="mord">∣</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord">∣</span><span class="mord mathnormal" style="margin-right:0.2222em;">V</span><span class="mord">∣</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.7667em;vertical-align:-0.0833em;"></span><span class="mord mathnormal" style="margin-right:0.109em;">M</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">×</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.7667em;vertical-align:-0.0833em;"></span><span class="mord mathnormal" style="margin-right:0.0715em;">K</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.7667em;vertical-align:-0.0833em;"></span><span class="mord mathnormal" style="margin-right:0.0715em;">K</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">×</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.109em;">N</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.0715em;">K</span><span class="mopen">(</span><span class="mord mathnormal" style="margin-right:0.109em;">M</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.109em;">N</span><span class="mclose">)</span></span></span></span></span>
+<ul>
+<li>如果 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.109em;">N</span></span></span></span> 和 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.109em;">M</span></span></span></span> 都很大，<span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.7667em;vertical-align:-0.0833em;"></span><span class="mord mathnormal" style="margin-right:0.109em;">M</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">×</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.109em;">N</span></span></span></span> 会非常大；只要 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.0715em;">K</span></span></span></span> 不大且满足 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.0715em;">K</span><span class="mopen">(</span><span class="mord mathnormal" style="margin-right:0.109em;">M</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.109em;">N</span><span class="mclose">)</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">&lt;</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.109em;">M</span><span class="mord mathnormal" style="margin-right:0.109em;">N</span></span></span></span>，即</li>
+</ul>
+<span class="katex-display"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.7224em;vertical-align:-0.0391em;"></span><span class="mord mathnormal" style="margin-right:0.0715em;">K</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">&lt;</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:2.1297em;vertical-align:-0.7693em;"></span><span class="mord"><span class="mopen nulldelimiter"></span><span class="mfrac"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.3603em;"><span style="top:-2.314em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.109em;">M</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mord mathnormal" style="margin-right:0.109em;">N</span></span></span><span style="top:-3.23em;"><span class="pstrut" style="height:3em;"></span><span class="frac-line" style="border-bottom-width:0.04em;"></span></span><span style="top:-3.677em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.109em;">M</span><span class="mord mathnormal" style="margin-right:0.109em;">N</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.7693em;"><span></span></span></span></span></span><span class="mclose nulldelimiter"></span></span></span></span></span></span>
+<p>就可以<strong>减少参数量</strong>（PPT 标注 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.7224em;vertical-align:-0.0391em;"></span><span class="mord mathnormal" style="margin-right:0.0715em;">K</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">&lt;</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.8778em;vertical-align:-0.1944em;"></span><span class="mord mathnormal" style="margin-right:0.109em;">M</span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord mathnormal" style="margin-right:0.109em;">N</span></span></span></span>，<strong>Less parameters</strong>）。</p>
+<p><strong>结论</strong>：如果一个 fully connected network 的 layer 非常大，一个可以减少参数量的 trick 就是<strong>插入一个 linear layer，并且这个 linear layer 的 neuron 不要太多</strong>，这样可以减少参数量，同时做到的事情<strong>可能仍然和原来非常类似</strong>。</p>
+<p><strong>代价：限制了模型容量</strong></p>
+<ul>
+<li>插入这样的 layer，会给 network 一个比较大的限制。原本的 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.1389em;">W</span></span></span></span> 可以做到 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.109em;">U</span></span></span></span>、<span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.2222em;">V</span></span></span></span> 相乘<strong>做不到</strong>的事情。</li>
+<li>由线性代数可知，<span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.109em;">U</span></span></span></span> 与 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.2222em;">V</span></span></span></span> 两个矩阵相乘，结果的 <strong>rank（秩）一定小于等于 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.0715em;">K</span></span></span></span></strong>：</li>
+</ul>
+<span class="katex-display"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mop"><span class="mord mathrm">rank</span></span><span class="mopen">(</span><span class="mord mathnormal" style="margin-right:0.109em;">U</span><span class="mord mathnormal" style="margin-right:0.2222em;">V</span><span class="mclose">)</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">≤</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.0715em;">K</span></span></span></span></span>
+<ul>
+<li>而 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.1389em;">W</span></span></span></span> <strong>没有任何限制</strong>。所以插入 linear layer 后，会<strong>限制 network 的 capacity</strong>，限制 network 能训练出来的参数，限制 network 原来可以做到的事情。</li>
+</ul>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/p5_01_low_rank_approximation.webp" alt="Low rank approximation：在两层之间插入 K 维 linear 层，用 U、V 代替 W，参数更少" /></p>
+<h3 id="53-复习标准卷积standard-cnn">5.3 复习：标准卷积（Standard CNN）</h3>
+<ul>
+<li>假设 input feature map 有 <strong>2 个 channel</strong>，每个 channel 是 <strong>6×6</strong> 的矩阵。</li>
+<li>input 有 2 个 channel 时，<strong>filter 就会变成立体的</strong>：input feature map 的「高度」（channel 数）是 2，filter 的高度也必须是 2。</li>
+<li>filter 的 size 可以自己定，这里定为 <strong>3×3</strong>；但因为 input 有 2 个 channel，filter 的 channel 也必须是 2。</li>
+<li>把这个 filter 与 feature map 做 convolution（之前的影片讲过，这里不细讲），得到一个 <strong>4×4</strong> 的矩阵。</li>
+<li>filter 通常不止一个，这个例子有 <strong>4 个 filter</strong>，得到 <strong>4 个 4×4 的矩阵</strong>，叠在一起就是新的 feature map，交给下一个 convolutional layer。</li>
+</ul>
+<p><strong>参数量</strong>：</p>
+<ul>
+<li>每个 filter 有 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.7278em;vertical-align:-0.0833em;"></span><span class="mord">3</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">×</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.7278em;vertical-align:-0.0833em;"></span><span class="mord">3</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">×</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">2</span></span></span></span> 个参数，共 4 个 filter，所以</li>
+</ul>
+<span class="katex-display"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.7278em;vertical-align:-0.0833em;"></span><span class="mord">3</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">×</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.7278em;vertical-align:-0.0833em;"></span><span class="mord">3</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">×</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.7278em;vertical-align:-0.0833em;"></span><span class="mord">2</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">×</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">4</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">72</span></span></span></span></span>
+<ul>
+<li>总共 <strong>72 个参数</strong>。要记住 72 这个值，因为等一下要把 convolutional layer 做简化，看看能从 72 减少到多少。</li>
+</ul>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/p5_02_standard_convolution_72.webp" alt="Review: Standard CNN：2 个 6×6 输入、4 个 3×3×2 滤波器，共 72 个参数" /></p>
+<h3 id="54-depthwise-separable-convolution拆成两个步骤">5.4 Depthwise Separable Convolution：拆成两个步骤</h3>
+<ul>
+<li>接下来介绍 <strong>Depthwise Separable Convolution（深度可分离卷积）</strong>，它把本来的 convolution <strong>拆成两个步骤</strong>。虽然拆成两步，但<strong>只需要比较少的参数</strong>，就能和原来的 convolution 做到<strong>差不多的效果</strong>。</li>
+<li>一般的 convolution：input feature map 有 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.109em;">N</span></span></span></span> 个 channel，filter 就是立体的，也应该有 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.109em;">N</span></span></span></span> 个 channel。</li>
+</ul>
+<p><strong>第一步：Depthwise Convolution（逐通道卷积）</strong></p>
+<ul>
+<li>这里的 filter <strong>不是立体的</strong>，仍然是一个<strong>矩阵，是 2D 的，不是 3D 的</strong>。</li>
+<li>限制：<strong>input 有几个 channel，就设几个 filter</strong>。例子中 input 是 2 个 channel，就设 2 个 filter。</li>
+<li><strong>每个 filter 只负责一个 channel</strong>：浅蓝色 filter 对付浅灰色 input，深蓝色 filter 对付深灰色 input。</li>
+<li>filter 的 kernel size 都是 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.7778em;vertical-align:-0.0833em;"></span><span class="mord mathnormal" style="margin-right:0.0315em;">k</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">×</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.6944em;"></span><span class="mord mathnormal" style="margin-right:0.0315em;">k</span></span></span></span>，但不是立体的。</li>
+<li>每个 filter 各自处理它负责的 channel：浅蓝色 filter 扫过浅灰色 input，得到右边一个 <strong>4×4</strong> 的 feature map；深蓝色 filter 同理。</li>
+<li>与一般 CNN 不同：一般 CNN <strong>一个 filter 要处理所有 channel</strong>，所以 filter 是立体的；在 depthwise convolution 中，<strong>每个 filter 只管一个 channel</strong>。</li>
+<li>第一步中，<strong>不同 channel 之间没有交集</strong>，各做各的，<strong>没有互相影响</strong>。</li>
+</ul>
+<p>PPT 要点：</p>
+<ul>
+<li>Filter number = Input channel number</li>
+<li>Each filter only considers one channel.</li>
+<li>The filters are <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.7778em;vertical-align:-0.0833em;"></span><span class="mord mathnormal" style="margin-right:0.0315em;">k</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">×</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.6944em;"></span><span class="mord mathnormal" style="margin-right:0.0315em;">k</span></span></span></span> matrices</li>
+<li>There is no interaction between channels.</li>
+</ul>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/p5_03_depthwise_convolution.webp" alt="Depthwise Convolution：filter 数量等于输入通道数，每个 filter 只处理一个通道，通道之间没有交互" /></p>
+<p><strong>第二步：Pointwise Convolution（逐点卷积）</strong></p>
+<ul>
+<li>因为第一步各做各的，第二步就要把<strong>channel 之间的关系</strong>考虑进来。</li>
+<li>Pointwise convolution 用 <strong>1×1 的 filter</strong> 来处理不同 channel 之间的关系。</li>
+<li>例如一个 1×1 的 filter，因为 input 现在有 2 个矩阵（2 个 channel），所以它有<strong>两个参数</strong>。</li>
+<li>第一步的 output：input 是几个 channel，output 也一定是几个 channel（例子中都是 2）。</li>
+<li>第二步其实<strong>和一般的 convolution 一样</strong>，不同之处只是：一般 convolution 的 filter 有大小，而这里 filter 的大小<strong>固定为 1×1</strong>。</li>
+<li>用 1×1 filter 扫过 input feature map，得到一个 <strong>4×4</strong> 矩阵；<strong>有几个 1×1 filter，就得到几个 4×4 矩阵</strong>。这里有 <strong>4 个 1×1 filter</strong>，得到 4 个 4×4 矩阵。</li>
+</ul>
+<p><strong>参数量对比</strong>：</p>
+<ul>
+<li>输入输出与前面标准卷积的例子一样：input 是 2 个 6×6，output 是 4 个 4×4。</li>
+<li>第一步：2 个 3×3 矩阵，</li>
+</ul>
+<span class="katex-display"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.7278em;vertical-align:-0.0833em;"></span><span class="mord">3</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">×</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.7278em;vertical-align:-0.0833em;"></span><span class="mord">3</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">×</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">2</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">18</span></span></span></span></span>
+<ul>
+<li>第二步：4 个 1×1 filter，每个有 2 个参数，</li>
+</ul>
+<span class="katex-display"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.7278em;vertical-align:-0.0833em;"></span><span class="mord">2</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">×</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">4</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">8</span></span></span></span></span>
+<ul>
+<li>总共</li>
+</ul>
+<span class="katex-display"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.7278em;vertical-align:-0.0833em;"></span><span class="mord">18</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">8</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">26</span></span></span></span></span>
+<ul>
+<li>原来需要 <strong>72 个参数</strong>，拆成两步后<strong>只用了 26 个参数</strong>。</li>
+</ul>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/p5_04_pointwise_convolution_26.webp" alt="Pointwise Convolution：4 个 1×1 滤波器混合通道信息，总参数 18 + 8 = 26" /></p>
+<hr />
+<h2 id="part-66深度可分离卷积的直觉与参数量推导dynamic-computation-与课程总结">Part 6/6：深度可分离卷积的直觉与参数量推导、Dynamic Computation 与课程总结</h2>
+<blockquote>
+<p>对应视频：第 57 集 <a href="https://www.youtube.com/watch?v=f0rOMyZSZi4">Network Compression (6/6)</a>（13:08）</p>
+</blockquote>
+<h3 id="61-标准卷积的视角一个-filter-吃-18-个输入">6.1 标准卷积的视角：一个 filter 吃 18 个输入</h3>
+<ul>
+<li>更直观地解释原来的 convolution 与 depthwise separable convolution 的关系。</li>
+<li>标准 convolution 中，输出<strong>左上角的值</strong>怎么算出来？有一个 <strong>3×3×2</strong> 的 filter，把它放在 input feature map 的左上角，与左上角的 <strong>3×3×2 个值</strong>做内积（点乘相加），就得到左上角这个值。</li>
+<li>所以可以想象：<strong>filter 吃 18 个输入，得到一个输出</strong>，放在左上角。</li>
+<li>同理，黄色矩阵<strong>左下角的值</strong>：把另外一个 filter 放在左下角，这个 filter 也是<strong>吃 18 个值作为 input，得到一个输出</strong>。</li>
+</ul>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/p6_01_standard_conv_18_inputs.webp" alt="标准卷积：一个 3×3×2 的立体 filter 读取 18 个输入，产生一个输出" /></p>
+<h3 id="62-深度可分离卷积在中间插入一个-feature-map">6.2 深度可分离卷积：在中间插入一个 feature map</h3>
+<ul>
+<li>Depthwise separable convolution 的输出左上角的值，来自一个<strong>中间产物</strong>。</li>
+<li>这个概念和最开始讲的 fully connected 很像：<strong>在中间插入一个 linear hidden layer 就能让参数量变少</strong>；这里也是<strong>在中间再插入一个 feature map</strong>。</li>
+<li>这个中间 feature map 的 <strong>channel 数与 input feature map 的 channel 数一样</strong>。</li>
+<li>输出左上角的值，是从<strong>中间产物的左上角</strong>、根据 <strong>1×1 的 filter</strong> 得到的。</li>
+<li>中间产物左上角的值，是根据前面讲的<strong>没有深度的 filter</strong> 得到的：<strong>每个 filter 只处理自己的 channel，完全不管其他 channel</strong>。</li>
+<li>所以可以想成：第一步 input 有 2 个 channel，就有 2 个 filter，<strong>这两个 filter 各自只处理 9 个 input</strong>；它们的 output 再由<strong>另外一个（红色的）neuron</strong> 吃进去，得到最终输出。</li>
+<li>在这种图像中，<strong>每一个 filter 其实可以看作拆成两层</strong>，中间还有一层：原来一个 filter 是 <strong>18 个 input 得到 1 个 output</strong>，现在把 18 个 input <strong>拆成 9 个 input 和 9 个 input</strong>，分别用<strong>两个 neuron</strong> 处理，最后把这两个 neuron 的输出丢给红色 neuron，得到最终输出。</li>
+</ul>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/p6_02_depthwise_separable_two_layers.webp" alt="深度可分离卷积拆成两层：两个各读 9 个输入的单元，再由一个单元合并输出" /></p>
+<h3 id="63-关键直觉不同-filter-之间共享第一层参数">6.3 关键直觉：不同 filter 之间共享第一层参数</h3>
+<ul>
+<li>黄色矩阵的<strong>左下角</strong>：来自<strong>中间产物的左下角</strong>，而中间产物的左下角来自<strong>原来 feature map 的左下角</strong>。</li>
+<li>处理这个 feature map 时，用的<strong>都是同样那两个蓝色的 neuron</strong>；同样这两个蓝色 neuron 对不同位置的 input 产生输出，再丢给<strong>黄色的 neuron</strong> 得到输出。</li>
+<li>所以在 depthwise separable convolution 中，<strong>不同的（输出）filter 之间，前面有部分参数是共用的</strong>：<ul>
+<li>把原来的 filter 拆解成两层；</li>
+<li><strong>第一层参数是共用的</strong>；</li>
+<li><strong>第二层采用不同的参数</strong>。</li>
+</ul>
+</li>
+<li>这就是为什么 depthwise convolution <strong>可以用比较少的参数做到类似的事情</strong>：<strong>不同 filter 之间共用同样的参数</strong>。</li>
+</ul>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/p6_03_shared_first_layer_params.webp" alt="不同输出 filter 共享第一层的两个蓝色单元，只在第二层使用不同参数" /></p>
+<h3 id="64-参数量的一般公式推导">6.4 参数量的一般公式推导</h3>
+<p>设：</p>
+<ul>
+<li><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.0785em;">I</span></span></span></span>：input channel 的数目（例子中 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.0785em;">I</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">2</span></span></span></span>）；</li>
+<li><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.0278em;">O</span></span></span></span>：output channel 的数目（例子中 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.0278em;">O</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">4</span></span></span></span>）；</li>
+<li><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.7778em;vertical-align:-0.0833em;"></span><span class="mord mathnormal" style="margin-right:0.0315em;">k</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">×</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.6944em;"></span><span class="mord mathnormal" style="margin-right:0.0315em;">k</span></span></span></span>：kernel size（例子中为 3×3）。</li>
+</ul>
+<p><strong>一般的 convolution</strong>：</p>
+<ul>
+<li>每个 filter 的参数量是 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.7778em;vertical-align:-0.0833em;"></span><span class="mord mathnormal" style="margin-right:0.0315em;">k</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">×</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.7778em;vertical-align:-0.0833em;"></span><span class="mord mathnormal" style="margin-right:0.0315em;">k</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">×</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.0785em;">I</span></span></span></span>，因为每个 filter 都是立体的，深度是 input channel 数 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.0785em;">I</span></span></span></span>；</li>
+<li>有几个 output channel，就有几个 filter，即 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.0278em;">O</span></span></span></span> 个 filter；</li>
+<li>所以参数量为：</li>
+</ul>
+<span class="katex-display"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.7778em;vertical-align:-0.0833em;"></span><span class="mord mathnormal" style="margin-right:0.0315em;">k</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">×</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.7778em;vertical-align:-0.0833em;"></span><span class="mord mathnormal" style="margin-right:0.0315em;">k</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">×</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.7667em;vertical-align:-0.0833em;"></span><span class="mord mathnormal" style="margin-right:0.0785em;">I</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">×</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.0278em;">O</span></span></span></span></span>
+<p><strong>Depthwise separable convolution</strong>：</p>
+<ul>
+<li>第一步：filter 没有深度，每个 filter 只管自己的事，参数量为 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.7778em;vertical-align:-0.0833em;"></span><span class="mord mathnormal" style="margin-right:0.0315em;">k</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">×</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.6944em;"></span><span class="mord mathnormal" style="margin-right:0.0315em;">k</span></span></span></span>；input 有 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.0785em;">I</span></span></span></span> 个 channel，就需要 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.0785em;">I</span></span></span></span> 个 filter，所以为</li>
+</ul>
+<span class="katex-display"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.7778em;vertical-align:-0.0833em;"></span><span class="mord mathnormal" style="margin-right:0.0315em;">k</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">×</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.7778em;vertical-align:-0.0833em;"></span><span class="mord mathnormal" style="margin-right:0.0315em;">k</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">×</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.0785em;">I</span></span></span></span></span>
+<ul>
+<li>第二步：用 1×1 的 filter；input channel 是 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.0785em;">I</span></span></span></span>，每个 1×1 filter 有 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.0785em;">I</span></span></span></span> 个参数；output channel 有多少，就需要多少个 1×1 filter，所以为</li>
+</ul>
+<span class="katex-display"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.7667em;vertical-align:-0.0833em;"></span><span class="mord mathnormal" style="margin-right:0.0785em;">I</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">×</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.0278em;">O</span></span></span></span></span>
+<ul>
+<li>总参数量：</li>
+</ul>
+<span class="katex-display"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.7778em;vertical-align:-0.0833em;"></span><span class="mord mathnormal" style="margin-right:0.0315em;">k</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">×</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.7778em;vertical-align:-0.0833em;"></span><span class="mord mathnormal" style="margin-right:0.0315em;">k</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">×</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.7667em;vertical-align:-0.0833em;"></span><span class="mord mathnormal" style="margin-right:0.0785em;">I</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.7667em;vertical-align:-0.0833em;"></span><span class="mord mathnormal" style="margin-right:0.0785em;">I</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">×</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.0278em;">O</span></span></span></span></span>
+<p><strong>两者相除</strong>：把 depthwise separable convolution 的参数放在分子，一般 convolution 的参数放在分母：</p>
+<span class="katex-display"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:2.1408em;vertical-align:-0.7693em;"></span><span class="mord"><span class="mopen nulldelimiter"></span><span class="mfrac"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.3714em;"><span style="top:-2.314em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0315em;">k</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">×</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mord mathnormal" style="margin-right:0.0315em;">k</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">×</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mord mathnormal" style="margin-right:0.0785em;">I</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">×</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mord mathnormal" style="margin-right:0.0278em;">O</span></span></span><span style="top:-3.23em;"><span class="pstrut" style="height:3em;"></span><span class="frac-line" style="border-bottom-width:0.04em;"></span></span><span style="top:-3.677em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0315em;">k</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">×</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mord mathnormal" style="margin-right:0.0315em;">k</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">×</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mord mathnormal" style="margin-right:0.0785em;">I</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mord mathnormal" style="margin-right:0.0785em;">I</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">×</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mord mathnormal" style="margin-right:0.0278em;">O</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.7693em;"><span></span></span></span></span></span><span class="mclose nulldelimiter"></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:2.0074em;vertical-align:-0.686em;"></span><span class="mord"><span class="mopen nulldelimiter"></span><span class="mfrac"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.3214em;"><span style="top:-2.314em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0278em;">O</span></span></span><span style="top:-3.23em;"><span class="pstrut" style="height:3em;"></span><span class="frac-line" style="border-bottom-width:0.04em;"></span></span><span style="top:-3.677em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord">1</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.686em;"><span></span></span></span></span></span><span class="mclose nulldelimiter"></span></span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:2.0908em;vertical-align:-0.7693em;"></span><span class="mord"><span class="mopen nulldelimiter"></span><span class="mfrac"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.3214em;"><span style="top:-2.314em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0315em;">k</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">×</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mord mathnormal" style="margin-right:0.0315em;">k</span></span></span><span style="top:-3.23em;"><span class="pstrut" style="height:3em;"></span><span class="frac-line" style="border-bottom-width:0.04em;"></span></span><span style="top:-3.677em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord">1</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.7693em;"><span></span></span></span></span></span><span class="mclose nulldelimiter"></span></span></span></span></span></span>
+<ul>
+<li>通常 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.0278em;">O</span></span></span></span> 很大（output channel 数目，例如 512、128），<span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord">1/</span><span class="mord mathnormal" style="margin-right:0.0278em;">O</span></span></span></span> 可以忽略，<strong>只考虑 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord">1/</span><span class="mopen">(</span><span class="mord mathnormal" style="margin-right:0.0315em;">k</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">×</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.0315em;">k</span><span class="mclose">)</span></span></span></span> 这一项</strong>。</li>
+<li><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6944em;"></span><span class="mord mathnormal" style="margin-right:0.0315em;">k</span></span></span></span> 通常设为 3，<strong>3×3 的 filter 很常见</strong>。若 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6944em;"></span><span class="mord mathnormal" style="margin-right:0.0315em;">k</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">3</span></span></span></span>，则</li>
+</ul>
+<span class="katex-display"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:2.0908em;vertical-align:-0.7693em;"></span><span class="mord"><span class="mopen nulldelimiter"></span><span class="mfrac"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.3214em;"><span style="top:-2.314em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0315em;">k</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">×</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mord mathnormal" style="margin-right:0.0315em;">k</span></span></span><span style="top:-3.23em;"><span class="pstrut" style="height:3em;"></span><span class="frac-line" style="border-bottom-width:0.04em;"></span></span><span style="top:-3.677em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord">1</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.7693em;"><span></span></span></span></span></span><span class="mclose nulldelimiter"></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:2.0074em;vertical-align:-0.686em;"></span><span class="mord"><span class="mopen nulldelimiter"></span><span class="mfrac"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.3214em;"><span style="top:-2.314em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord">9</span></span></span><span style="top:-3.23em;"><span class="pstrut" style="height:3em;"></span><span class="frac-line" style="border-bottom-width:0.04em;"></span></span><span style="top:-3.677em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord">1</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.686em;"><span></span></span></span></span></span><span class="mclose nulldelimiter"></span></span></span></span></span></span>
+<ul>
+<li>也就是说，<strong>network 的参数量大约变成原来的九分之一</strong>。</li>
+</ul>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/p6_04_parameter_count_ratio.webp" alt="参数量比较：一般卷积为 k×k×I×O，深度可分离卷积为 k×k×I + I×O，比值约为 1/(k×k)" /></p>
+<h3 id="65-延伸阅读squeezenetmobilenetshufflenetxception">6.5 延伸阅读：SqueezeNet、MobileNet、ShuffleNet、Xception</h3>
+<ul>
+<li>这样的设计被广泛用在各种号称比较小的 network 中，例如 <strong>SqueezeNet、MobileNet</strong>，还有 <strong>ShuffleNet、Xception</strong>。</li>
+<li>其中最知名的是 <strong>MobileNet</strong>：从名字就知道，它是<strong>为了把 network 放到手机上而设计的</strong>。</li>
+</ul>
+<p>To learn more（PPT 链接）：</p>
+<ul>
+<li>SqueezeNet：<a href="https://arxiv.org/abs/1602.07360">https://arxiv.org/abs/1602.07360</a></li>
+<li>MobileNet：<a href="https://arxiv.org/abs/1704.04861">https://arxiv.org/abs/1704.04861</a></li>
+<li>ShuffleNet：<a href="https://arxiv.org/abs/1707.01083">https://arxiv.org/abs/1707.01083</a></li>
+<li>Xception：<a href="https://arxiv.org/abs/1610.02357">https://arxiv.org/abs/1610.02357</a></li>
+</ul>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/p6_05_to_learn_more_mobilenet.webp" alt="To learn more：SqueezeNet、MobileNet、ShuffleNet、Xception" /></p>
+<h3 id="66-dynamic-computation动态计算">6.6 Dynamic Computation（动态计算）</h3>
+<p>最后一个主题非常简短，叫做 <strong>Dynamic Computation</strong>。</p>
+<ul>
+<li>问题：<strong>Can network adjust the computation power it need?</strong>（network 能不能调整它所需要的运算量？）</li>
+<li>例如手机<strong>电量很不够</strong>时，network 能不能<strong>自动知道要减少运算量</strong>，<strong>先求有再求好</strong>；但虽然先求有再求好，也希望在现有运算资源上<strong>尽量做到最好</strong>（PPT：减少运算量，先求有再求好，但也不要太差）。</li>
+<li>另一方面，如果<strong>运算资源很充足</strong>，network 就<strong>使尽全力</strong>，把力量发挥出来，做到最好。</li>
+</ul>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/p6_06_dynamic_computation_motivation.webp" alt="Dynamic Computation：资源充足时做到最好，资源不足时减少运算量但也不要太差" /></p>
+<p><strong>方案一：训练多个 classifier（Train multiple classifiers）</strong></p>
+<ul>
+<li>最 trivial、最简单的 solution：训练<strong>一大把 network</strong>，从<strong>最深到最浅</strong>、从<strong>参数最多到参数最少</strong>；</li>
+<li>再根据 device 当前的 computing power，<strong>选择一个适当的 network</strong>。</li>
+<li>坏处：<strong>需要存一大堆 network</strong>，非常占储存空间。尤其设备上储存空间不太够，可能没办法存一打 network 来根据不同状况选择。</li>
+</ul>
+<p><strong>方案二：在中间层接 classifier（Classifiers at the intermediate layer）</strong></p>
+<ul>
+<li>能不能<strong>只训练一个 network</strong>，但给它不同的限制时，它都能做不同的应对？</li>
+<li>例如在 network <strong>每一个中间 hidden layer 都拉出一个 classifier</strong> 做 classification。</li>
+<li>一般的 network 有很多层，<strong>一直要到最后一层才知道结果</strong>；现在训练一些 classifier，把中间层的输出拿出来，<strong>根据中间层就决定结果</strong>。</li>
+<li>使用时，可以根据运算资源调整：是<strong>跑完第一层就得到结果</strong>，还是<strong>跑完第一、二层才得到结果</strong>，从而<strong>自由调整 network 需要的运算量</strong>。</li>
+</ul>
+<p><strong>直接这样做的问题一：浅层 classifier 效果差</strong></p>
+<ul>
+<li>network 前面几层的 filter 抽取的只是<strong>很简单的 pattern</strong>，一直到<strong>后面的 layer</strong>，CNN 抽出来的才是比较有用的 feature。</li>
+<li>所以前面几层接出来的 classifier，performance <strong>可能不太好</strong>，实作上确实如此。</li>
+<li>左图「Relative accuracy of the intermediate classifier」：纵轴是相对正确率，横轴是中间 classifier 的位置（相对于完整深度），从最浅到最深。<strong>先忽略黑色的 MSDNet 曲线</strong>。红色 DenseNet 与蓝色 ResNet 加上中间 classifier 后，<strong>在很浅的地方拉出 classifier 时，结果都不太好</strong>，因为 CNN 在靠近 input 处抽出来的特征很简单。</li>
+</ul>
+<p><strong>直接这样做的问题二：中间 classifier 会伤害原来 network 的 performance</strong></p>
+<ul>
+<li>这些中间 classifier 是与 network <strong>jointly trained（联合训练）</strong> 的，它们会<strong>伤害原来 network 的 performance</strong>。</li>
+<li>原因：讲 CNN 时说过，比较底层的 filter 抽取<strong>简单的 pattern</strong>，简单 pattern 组合起来才能侦测<strong>复杂的 pattern</strong>。</li>
+<li>但如果在第一层就加了一个 classifier，这个 classifier 也想得到好的正确率，就会<strong>强迫前面的 filter 抽取一些能让它得到正确答案的（复杂）pattern</strong>，<strong>破坏原来 CNN 的布局</strong>：本来前面只需要抽简单的东西，再组成复杂的东西；现在被强迫抽复杂 pattern。</li>
+<li>右图「Relative accuracy of the final classifier」：蓝色线是 <strong>ResNet</strong> 的结果，纵轴是相对正确率，横轴是在不同 layer 加上 classifier 的位置。<strong>在很接近 input 的地方加 classifier，整个 performance 会暴跌</strong>；在<strong>比较接近 output</strong> 的地方加 classifier，影响比较小。</li>
+</ul>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/p6_07_possible_solutions_classifiers.webp" alt="Possible Solutions：训练多个分类器，或在中间层接分类器；中间分类器的相对准确率与对最终分类器的影响" /></p>
+<p><strong>解决方法：MSDNet</strong></p>
+<ul>
+<li>有没有方法解决这个问题？有。这些图都来自 <strong>MSDNet（Multi-Scale Dense Networks）</strong> 这篇 paper。</li>
+<li>如果想知道 dynamic computation 怎么做，<strong>MSDNet 是一个可以参考的方向</strong>。老师说时间有限，就讲到这里。</li>
+<li>MSDNet 的特点（图中）：多尺度特征（不同尺度的 feature map）、dense connectivity、在不同深度设置 classifier，并可根据运算预算提前输出（early exit）。</li>
+</ul>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/p6_08_msdnet_multi_scale_dense.webp" alt="Multi-Scale Dense Networks（MSDNet）的多尺度结构与中间分类器" /></p>
+<h3 id="67-concluding-remarks全课总结">6.7 Concluding Remarks（全课总结）</h3>
+<p>本课介绍了让 network 变小的五个方向：</p>
+<ol>
+<li>Network Pruning</li>
+<li>Knowledge Distillation</li>
+<li>Parameter Quantization</li>
+<li>Architecture Design</li>
+<li>Dynamic Computation</li>
+</ol>
+<p>之后由助教讲解作业。</p>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/p6_09_concluding_remarks.webp" alt="Concluding Remarks：五个网络压缩方向" /></p>
+<hr />
+<h2 id="核心直觉与工程经验">核心直觉与工程经验</h2>
+<h3 id="1-五大方向的核心直觉">1. 五大方向的核心直觉</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>方向</th>
+<th>核心直觉</th>
+<th>关键代价 / 风险</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>Network Pruning</strong></td>
+<td>网络是过度参数化的，移除不重要的 weight 或 neuron，再 fine-tune 恢复</td>
+<td>一次剪太多会无法恢复，需迭代剪枝；weight pruning 造成不规则结构</td>
+</tr>
+<tr>
+<td><strong>Knowledge Distillation</strong></td>
+<td>小网络模仿大网络（或 ensemble）的软输出，软标签包含类别相似性信息</td>
+<td>需要调 temperature；老师提到助教在作业上实作时效果并不特别明显</td>
+</tr>
+<tr>
+<td><strong>Parameter Quantization</strong></td>
+<td>用更少 bit 存参数：降位宽、分群共享代表值、Huffman 编码、二值化</td>
+<td>量化带来精度损失；Binary Connect 类似正则化，但仍不如 dropout</td>
+</tr>
+<tr>
+<td><strong>Architecture Design</strong></td>
+<td>用低秩分解或拆分卷积，在结构上减少参数</td>
+<td>低秩近似限制 rank，从而限制容量</td>
+</tr>
+<tr>
+<td><strong>Dynamic Computation</strong></td>
+<td>根据设备当前资源决定用多少运算量</td>
+<td>存多个模型占空间；中间 classifier 浅层效果差且可能伤害最终性能</td>
+</tr>
+</tbody></table>
+</div><h3 id="2-实战避坑与工程经验">2. 实战避坑与工程经验</h3>
+<ol>
+<li><strong>剪枝要小步迭代</strong>：剪一点 → fine-tune → 重新评估重要性 → 再剪。一次剪太多，损伤无法恢复。fine-tune 后参数变了，<strong>重要性必须重新计算</strong>。</li>
+<li><strong>评估模型大小要看真实文件大小</strong>：把 weight 设为 0 但保留稠密结构，只是「自嗨」，模型文件大小不变，GPU 也不会因此加速。若目标是部署，优先考虑能真正改变结构的 <strong>neuron / channel / filter 级别的结构化剪枝</strong>。</li>
+<li><strong>Weight pruning 的稀疏度不等于速度</strong>：文献中 AlexNet 剪掉约 95% 参数、accuracy 只掉约 2%，但在多种 GPU 上 speedup 常常小于 1。<strong>参数量、FLOPs 和实际延迟是三个不同指标</strong>，必须在目标硬件上实测。</li>
+<li><strong>「小网络能不能直接训练」没有定论</strong>：Lottery Ticket 认为好的初始化（中奖彩票）是关键；Rethinking 则表明用真正随机初始化、训练足够多 epoch，from scratch 也能追平甚至超过 fine-tune。工程上两者都值得尝试，并注意训练 epoch 数的公平性。</li>
+<li><strong>蒸馏的价值在软标签</strong>：temperature 让 teacher 输出不再接近 one-hot，student 才能学到类别之间的相似性。输出经过 softmax/sigmoid 时，老师建议优先用 cross-entropy 而不是 MSE。蒸馏还可以把 ensemble 压成单模型，适合部署。</li>
+<li><strong>量化压缩要算总账</strong>：weight clustering 除了每个权重的 cluster ID，还要存代表值对照表；Huffman 编码能进一步压缩，但需要额外的解码逻辑。</li>
+<li><strong>架构设计往往最有效</strong>：老师认为调整架构是实作上最有效的做法。全连接层插入窄的 linear 层相当于低秩分解；卷积层用 depthwise + pointwise 分解，参数量约为原来的 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord">1/</span><span class="mord mathnormal" style="margin-right:0.0278em;">O</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:1.0641em;vertical-align:-0.25em;"></span><span class="mord">1/</span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0315em;">k</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8141em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span></span></span></span></span></span></span></span>，3×3 卷积时约为原来的 1/9。</li>
+<li><strong>动态计算的难点在浅层</strong>：浅层特征简单，中间 classifier 准确率低；并且联合训练会迫使浅层学习复杂 pattern，破坏 CNN 的层次结构。需要参考 MSDNet 这类专门设计。</li>
+</ol>
+<hr />
+<h2 id="公式与数字核对--口播勘误">公式与数字核对 / 口播勘误</h2>
+<h3 id="1-关键公式与数字逐项核对">1. 关键公式与数字逐项核对</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>项目</th>
+<th>课程内容 / PPT 原始值</th>
+<th>核对状态</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>五大方向</td>
+<td>Network Pruning、Knowledge Distillation、Parameter Quantization、Architecture Design、Dynamic Computation</td>
+<td>已核对（Part 1 Outline、Part 6 Concluding Remarks）</td>
+</tr>
+<tr>
+<td>剪枝流程</td>
+<td>Pre-trained Network (large) → Evaluate the Importance → Remove → Fine-tune → Are you happy? → 否回到评估，是得到 Smaller Network</td>
+<td>已核对（Part 1 PPT）</td>
+</tr>
+<tr>
+<td>Lottery Ticket</td>
+<td>ICLR 2019，<a href="https://arxiv.org/abs/1803.03635">https://arxiv.org/abs/1803.03635</a></td>
+<td>已核对（Part 2 PPT）</td>
+</tr>
+<tr>
+<td>Rethinking 表格</td>
+<td>见 2.4 节表格，Scratch-B 多数情况下最高</td>
+<td>已核对（Part 2 PPT）</td>
+</tr>
+<tr>
+<td>Weight pruning 加速图</td>
+<td>AlexNet conv1–conv5；GPU：Quadro K600、Tesla K40c、GTX Titan；<a href="https://arxiv.org/pdf/1608.03665.pdf">https://arxiv.org/pdf/1608.03665.pdf</a></td>
+<td>已核对（Part 2 PPT）</td>
+</tr>
+<tr>
+<td>KD 软目标</td>
+<td>1: 0.7，7: 0.2，9: 0.1</td>
+<td>已核对（Part 3 PPT）</td>
+</tr>
+<tr>
+<td>Temperature softmax</td>
+<td><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.625em;vertical-align:-0.1944em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0359em;">y</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3117em;"><span style="top:-2.55em;margin-left:-0.0359em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">i</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:2.5488em;vertical-align:-1.1218em;"></span><span class="mord"><span class="mopen nulldelimiter"></span><span class="mfrac"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.427em;"><span style="top:-2.314em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mop"><span class="mop op-symbol small-op" style="position:relative;top:0em;">∑</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.162em;"><span style="top:-2.4003em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight" style="margin-right:0.0572em;">j</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.4358em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mop">exp</span><span class="mopen">(</span><span class="mord"><span class="mord mathnormal">x</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3117em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight" style="margin-right:0.0572em;">j</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.2861em;"><span></span></span></span></span></span></span><span class="mclose">)</span></span></span><span style="top:-3.23em;"><span class="pstrut" style="height:3em;"></span><span class="frac-line" style="border-bottom-width:0.04em;"></span></span><span style="top:-3.677em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mop">exp</span><span class="mopen">(</span><span class="mord"><span class="mord mathnormal">x</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3117em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">i</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mclose">)</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:1.1218em;"><span></span></span></span></span></span><span class="mclose nulldelimiter"></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">→</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.625em;vertical-align:-0.1944em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0359em;">y</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3117em;"><span style="top:-2.55em;margin-left:-0.0359em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">i</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:2.5488em;vertical-align:-1.1218em;"></span><span class="mord"><span class="mopen nulldelimiter"></span><span class="mfrac"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.427em;"><span style="top:-2.314em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mop"><span class="mop op-symbol small-op" style="position:relative;top:0em;">∑</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.162em;"><span style="top:-2.4003em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight" style="margin-right:0.0572em;">j</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.4358em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mop">exp</span><span class="mopen">(</span><span class="mord"><span class="mord mathnormal">x</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3117em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight" style="margin-right:0.0572em;">j</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.2861em;"><span></span></span></span></span></span></span><span class="mord">/</span><span class="mord mathnormal" style="margin-right:0.1389em;">T</span><span class="mclose">)</span></span></span><span style="top:-3.23em;"><span class="pstrut" style="height:3em;"></span><span class="frac-line" style="border-bottom-width:0.04em;"></span></span><span style="top:-3.677em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mop">exp</span><span class="mopen">(</span><span class="mord"><span class="mord mathnormal">x</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3117em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">i</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mord">/</span><span class="mord mathnormal" style="margin-right:0.1389em;">T</span><span class="mclose">)</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:1.1218em;"><span></span></span></span></span></span><span class="mclose nulldelimiter"></span></span></span></span></span>，<span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.1389em;">T</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">100</span></span></span></span>；<span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mord mathnormal">x</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mopen">(</span><span class="mord">100</span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord">10</span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord">1</span><span class="mclose">)</span></span></span></span>，<span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6776em;vertical-align:-0.1944em;"></span><span class="mord mathnormal" style="margin-right:0.0359em;">y</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">≈</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mopen">(</span><span class="mord">1</span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord">0</span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord">0</span><span class="mclose">)</span></span></span></span>；<span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal">x</span><span class="mord">/</span><span class="mord mathnormal" style="margin-right:0.1389em;">T</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mopen">(</span><span class="mord">1</span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord">0.1</span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord">0.01</span><span class="mclose">)</span></span></span></span>，<span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.625em;vertical-align:-0.1944em;"></span><span class="mord mathnormal" style="margin-right:0.0359em;">y</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mopen">(</span><span class="mord">0.56</span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord">0.23</span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord">0.21</span><span class="mclose">)</span></span></span></span></td>
+<td>已核对（Part 3 PPT）</td>
+</tr>
+<tr>
+<td>降位宽</td>
+<td>32 bit → 16 bit，模型大小变为 1/2</td>
+<td>已核对（Part 4 口播）</td>
+</tr>
+<tr>
+<td>Weight clustering</td>
+<td>16 个 weight 分 4 群，每个 2 bit；对照表 -0.4、0.4、2.9、-4.2；(-3.4 + -5.0)/2 = -4.2</td>
+<td>已核对（Part 4 PPT）</td>
+</tr>
+<tr>
+<td>Binary Connect 结果</td>
+<td>见 4.5 节表格</td>
+<td>已核对（Part 4 PPT）</td>
+</tr>
+<tr>
+<td>低秩近似参数量</td>
+<td><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.1389em;">W</span></span></span></span>：<span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.7667em;vertical-align:-0.0833em;"></span><span class="mord mathnormal" style="margin-right:0.109em;">M</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">×</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.109em;">N</span></span></span></span>；<span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.109em;">U</span></span></span></span>、<span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.2222em;">V</span></span></span></span>：<span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.0715em;">K</span><span class="mopen">(</span><span class="mord mathnormal" style="margin-right:0.109em;">M</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.109em;">N</span><span class="mclose">)</span></span></span></span>；<span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mop"><span class="mord mathrm">rank</span></span><span class="mopen">(</span><span class="mord mathnormal" style="margin-right:0.109em;">U</span><span class="mord mathnormal" style="margin-right:0.2222em;">V</span><span class="mclose">)</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">≤</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.0715em;">K</span></span></span></span></td>
+<td>已核对（Part 5 PPT 与口播）</td>
+</tr>
+<tr>
+<td>标准卷积参数量</td>
+<td><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.7278em;vertical-align:-0.0833em;"></span><span class="mord">3</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">×</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.7278em;vertical-align:-0.0833em;"></span><span class="mord">3</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">×</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.7278em;vertical-align:-0.0833em;"></span><span class="mord">2</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">×</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">4</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">72</span></span></span></span></td>
+<td>已核对（Part 5 PPT）</td>
+</tr>
+<tr>
+<td>深度可分离卷积参数量</td>
+<td><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.7278em;vertical-align:-0.0833em;"></span><span class="mord">3</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">×</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.7278em;vertical-align:-0.0833em;"></span><span class="mord">3</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">×</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">2</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">18</span></span></span></span>，<span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.7278em;vertical-align:-0.0833em;"></span><span class="mord">2</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">×</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">4</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">8</span></span></span></span>，共 26</td>
+<td>已核对（Part 5 PPT）</td>
+</tr>
+<tr>
+<td>一般参数量比值</td>
+<td><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:2.1408em;vertical-align:-0.7693em;"></span><span class="mord"><span class="mopen nulldelimiter"></span><span class="mfrac"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.3714em;"><span style="top:-2.314em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0315em;">k</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">×</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mord mathnormal" style="margin-right:0.0315em;">k</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">×</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mord mathnormal" style="margin-right:0.0785em;">I</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">×</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mord mathnormal" style="margin-right:0.0278em;">O</span></span></span><span style="top:-3.23em;"><span class="pstrut" style="height:3em;"></span><span class="frac-line" style="border-bottom-width:0.04em;"></span></span><span style="top:-3.677em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0315em;">k</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">×</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mord mathnormal" style="margin-right:0.0315em;">k</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">×</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mord mathnormal" style="margin-right:0.0785em;">I</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mord mathnormal" style="margin-right:0.0785em;">I</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">×</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mord mathnormal" style="margin-right:0.0278em;">O</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.7693em;"><span></span></span></span></span></span><span class="mclose nulldelimiter"></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:2.0074em;vertical-align:-0.686em;"></span><span class="mord"><span class="mopen nulldelimiter"></span><span class="mfrac"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.3214em;"><span style="top:-2.314em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0278em;">O</span></span></span><span style="top:-3.23em;"><span class="pstrut" style="height:3em;"></span><span class="frac-line" style="border-bottom-width:0.04em;"></span></span><span style="top:-3.677em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord">1</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.686em;"><span></span></span></span></span></span><span class="mclose nulldelimiter"></span></span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:2.0908em;vertical-align:-0.7693em;"></span><span class="mord"><span class="mopen nulldelimiter"></span><span class="mfrac"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.3214em;"><span style="top:-2.314em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0315em;">k</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">×</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mord mathnormal" style="margin-right:0.0315em;">k</span></span></span><span style="top:-3.23em;"><span class="pstrut" style="height:3em;"></span><span class="frac-line" style="border-bottom-width:0.04em;"></span></span><span style="top:-3.677em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord">1</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.7693em;"><span></span></span></span></span></span><span class="mclose nulldelimiter"></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">≈</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:2.0074em;vertical-align:-0.686em;"></span><span class="mord"><span class="mopen nulldelimiter"></span><span class="mfrac"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.3214em;"><span style="top:-2.314em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord"><span class="mord mathnormal" style="margin-right:0.0315em;">k</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.7401em;"><span style="top:-2.989em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span></span></span></span></span></span></span><span style="top:-3.23em;"><span class="pstrut" style="height:3em;"></span><span class="frac-line" style="border-bottom-width:0.04em;"></span></span><span style="top:-3.677em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord">1</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.686em;"><span></span></span></span></span></span><span class="mclose nulldelimiter"></span></span></span></span></span>，<span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6944em;"></span><span class="mord mathnormal" style="margin-right:0.0315em;">k</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">3</span></span></span></span> 时约 1/9</td>
+<td>已核对（Part 6 PPT）</td>
+</tr>
+</tbody></table>
+</div><h3 id="2-口播术语与内容勘误表">2. 口播术语与内容勘误表</h3>
+<ul>
+<li><strong>Part 1 人名</strong>：语音转写为「央马克」，按 PPT 应为 <strong>Yann Le Cun（Yann LeCun）</strong>，论文标题 <em>Optimal Brain Damage</em>（AT&amp;T Bell Laboratories）。</li>
+<li><strong>Part 1 口播</strong>：「第五概念技术」应为「<strong>深度学习技术</strong>」；「重金设计硬体」应为「<strong>重新设计硬件</strong>」。</li>
+<li><strong>Part 2 Lottery Ticket 链接</strong>：PPT 链接 <a href="https://arxiv.org/abs/1803.03635%EF%BC%9B%E8%80%81%E5%B8%88%E5%8F%A3%E6%92%AD%E7%A7%B0%E5%85%B6%E4%B8%BA">https://arxiv.org/abs/1803.03635；老师口播称其为</a> ICLR 2019 的 paper。</li>
+<li><strong>Part 3 Temperature 例子</strong>：语音转写为「X 有三个分别是 1、10、1」，但 <strong>PPT 明确写 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.5806em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal">x</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">1</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.8389em;vertical-align:-0.1944em;"></span><span class="mord">100</span><span class="mpunct">,</span><span class="mspace"> </span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord"><span class="mord mathnormal">x</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.8389em;vertical-align:-0.1944em;"></span><span class="mord">10</span><span class="mpunct">,</span><span class="mspace"> </span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord"><span class="mord mathnormal">x</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">3</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">1</span></span></span></span></strong>，且 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.1389em;">T</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">100</span></span></span></span> 时 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord"><span class="mord mathnormal">x</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">1</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mord">/</span><span class="mord mathnormal" style="margin-right:0.1389em;">T</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">1</span></span></span></span>，正文以 PPT 为准。</li>
+<li><strong>Part 3 术语</strong>：语音中的「knowledge destination / installation」均为 <strong>Knowledge Distillation</strong>；「asseemble / uns sampleble」均为 <strong>ensemble</strong>。</li>
+<li><strong>Part 3 输出概率</strong>：口播中「10 percent confidence 是 9」对应 PPT 的 0.1。</li>
+<li><strong>Part 4 位宽</strong>：语音转写「30 个 bit」应为 <strong>32 个 bit</strong>。</li>
+<li><strong>Part 4 dropout</strong>：语音「抓爆」为 <strong>dropout</strong>。</li>
+<li><strong>Part 4 XNOR-Net</strong>：任务列出的 XNOR-Net 在本课 6 集口播中<strong>没有展开讲解</strong>，只在 Binary Weights 页右上角的参考文献中列出（<a href="https://arxiv.org/abs/1603.05279%EF%BC%89%EF%BC%8C%E4%B8%8E">https://arxiv.org/abs/1603.05279），与</a> Binary Connect、Binary Network 并列；笔记仅如实记录该参考文献。</li>
+<li><strong>Part 5 标题</strong>：语音中的「face wise / dewise / thats why separ」均为 <strong>depthwise separable convolution</strong>。</li>
+<li><strong>Part 5 变量</strong>：「前一层有 N 个、下一层有 and 个」对应 PPT 中的 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.109em;">N</span></span></span></span> 与 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.109em;">M</span></span></span></span>。</li>
+<li><strong>Part 6 MSDNet</strong>：语音「MSSE 内 / NSD 内」均为 <strong>MSDNet（Multi-Scale Dense Networks）</strong>。</li>
+<li><strong>Part 6 结尾</strong>：课程结束后由助教讲解作业，作业讲解部分不在本集内容中。</li>
+</ul>
+</article>
+ <div class="adjacent"><a href="../08-autoencoder/">上一节 <strong>自编码器</strong></a><a href="../10-gan/">下一节 <strong>生成对抗网络 GAN →</strong></a></div>
+ </div><aside class="rail"><div><h3><svg aria-hidden="true" class="lucide lucide-list" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M3 5h.01" /> <path d="M3 12h.01" /> <path d="M3 19h.01" /> <path d="M8 5h13" /> <path d="M8 12h13" /> <path d="M8 19h13" /> </svg>本节目录</h3><nav class="toc" aria-label="本节目录"><a href="#课程总览与分集导航">课程总览与分集导航</a><a href="#part-16为什么需要网络压缩五大方向与-network-pruning-流程">Part 1/6：为什么需要网络压缩、五大方向与 Network Pruning 流程</a><a href="#part-26为什么要剪枝lottery-ticket-hypothesis-与剪枝的实作问题">Part 2/6：为什么要剪枝、Lottery Ticket Hypothesis 与剪枝的实作问题</a><a href="#part-36knowledge-distillation知识蒸馏">Part 3/6：Knowledge Distillation（知识蒸馏）</a><a href="#part-46parameter-quantization参数量化weight-clustering-与-binary-weights">Part 4/6：Parameter Quantization（参数量化）、Weight Clustering 与 Binary Weights</a><a href="#part-56architecture-design架构设计low-rank-approximation-与-depthwise-separable-convolution">Part 5/6：Architecture Design（架构设计）——Low Rank Approximation 与 Depthwise Separable Convolution</a><a href="#part-66深度可分离卷积的直觉与参数量推导dynamic-computation-与课程总结">Part 6/6：深度可分离卷积的直觉与参数量推导、Dynamic Computation 与课程总结</a><a href="#核心直觉与工程经验">核心直觉与工程经验</a><a href="#公式与数字核对--口播勘误">公式与数字核对 / 口播勘误</a></nav>
+ <a class="more" href="../"><svg aria-hidden="true" class="lucide lucide-library" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="m16 6 4 14" /> <path d="M12 6v14" /> <path d="M8 8v12" /> <path d="M4 4v16" /> </svg>系列全部课时</a></div></aside></div>
+ <button id="top" aria-label="返回页首" hidden><svg aria-hidden="true" class="lucide lucide-arrow-up" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="m5 12 7-7 7 7" /> <path d="M12 19V5" /> </svg></button>
+ <dialog id="zoom" aria-label="查看大图"><button aria-label="关闭大图"><svg aria-hidden="true" class="lucide lucide-x" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M18 6 6 18" /> <path d="m6 6 12 12" /> </svg></button><img alt=""></dialog></main>
+<footer class="wrap"><div><b>ML Notes</b> · 李宏毅课程学习笔记</div><div><a class="" href="https://speech.ee.ntu.edu.tw/~hylee/" target="_blank" rel="noopener noreferrer">李宏毅主页</a> <a class="" href="https://vangong1999.github.io/ai-inference/" target="_blank" rel="noopener noreferrer">AI Inference</a> <a class="" href="https://github.com/VanGong1999/hung-yi-lee-learning-notes" target="_blank" rel="noopener noreferrer">GitHub <svg aria-hidden="true" class="lucide lucide-arrow-up-right" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M7 7h10v10" /> <path d="M7 17 17 7" /> </svg></a></div></footer>
+<dialog id="searchBox" aria-label="搜索课程"><div class="search-box"><svg aria-hidden="true" class="lucide lucide-search" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="m21 21-4.34-4.34" /> <circle cx="11" cy="11" r="8" /> </svg><input type="search" autocomplete="off" placeholder="搜课程、概念或关键词" aria-label="搜索关键词" autofocus><button aria-label="关闭搜索"><svg aria-hidden="true" class="lucide lucide-x" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M18 6 6 18" /> <path d="m6 6 12 12" /> </svg></button></div><div class="results"></div></dialog>
+</body></html>

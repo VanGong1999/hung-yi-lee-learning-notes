@@ -1,0 +1,325 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>影像与声音的生成策略 · 李宏毅机器学习笔记</title><meta name="description" content="把连续信号切成离散符号之后会发生什么？对照自回归、扩散和流匹配，追踪生成顺序、表示形式与预测目标的联系。">
+<link rel="canonical" href="https://vangong1999.github.io/hung-yi-lee-learning-notes/courses/generative-ai-ml-2025/GenAI-ML-2025-Lecture-09-Diffusion-and-Autoregressive-notes/"><link rel="icon" href="../../../assets/book.svg">
+<script>try{if(localStorage.getItem("lee:theme")==="dark")document.documentElement.dataset.theme="dark"}catch{}</script>
+<link rel="stylesheet" href="../../../assets/katex.css">
+<link rel="stylesheet" href="../../../assets/site.css">
+<script defer src="../../../assets/index.js"></script><script defer src="../../../assets/app.js"></script>
+</head>
+<body data-base="../../../" data-path="courses/generative-ai-ml-2025/GenAI-ML-2025-Lecture-09-Diffusion-and-Autoregressive-notes/">
+<a class="skip" href="#main">跳至正文</a>
+<header class="top"><div class="wrap bar">
+<a href="../../../" class="brand"><img src="../../../assets/book.svg" width="36" height="36" alt="">ML Notes</a>
+<nav><a href="../../../" >课程总览</a><a href="../../../lessons/" aria-current="page">课时索引</a><a href="../../../history/" >学习记录</a><a href="../../../about/" >关于</a></nav>
+<div class="actions"><button type="button" data-search aria-label="搜索课时"><svg aria-hidden="true" class="lucide lucide-search" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="m21 21-4.34-4.34" /> <circle cx="11" cy="11" r="8" /> </svg></button><button id="theme" aria-label="切换深浅模式"><svg aria-hidden="true" class="lucide lucide-moon" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401" /> </svg><svg aria-hidden="true" class="lucide lucide-sun" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <circle cx="12" cy="12" r="4" /> <path d="M12 2v2" /> <path d="M12 20v2" /> <path d="m4.93 4.93 1.41 1.41" /> <path d="m17.66 17.66 1.41 1.41" /> <path d="M2 12h2" /> <path d="M20 12h2" /> <path d="m6.34 17.66-1.41 1.41" /> <path d="m19.07 4.93-1.41 1.41" /> </svg></button><a class="github" href="https://github.com/VanGong1999/hung-yi-lee-learning-notes" target="_blank" rel="noopener noreferrer"><svg aria-hidden="true" class="lucide lucide-github" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M15 22v-4a4.8 4.8 0 0 0-1-3.5c3 0 6-2 6-5.5.08-1.25-.27-2.48-1-3.5.28-1.15.28-2.35 0-3.5 0 0-1 0-3 1.5-2.64-.5-5.36-.5-8 0C6 2 5 2 5 2c-.3 1.15-.3 2.35 0 3.5A5.403 5.403 0 0 0 4 9c0 3.5 3 5.5 6 5.5-.39.49-.68 1.05-.85 1.65-.17.6-.22 1.23-.15 1.85v4" /> <path d="M9 18c-4.51 2-5-2-7-2" /> </svg><span>GitHub</span></a></div>
+</div></header>
+<main id="main" class="wrap"><div class="progress"></div><div class="crumb"><a href="../../../">课程总览</a><svg aria-hidden="true" class="lucide lucide-chevron-right" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="m9 18 6-6-6-6" /> </svg><a href="../">生成式 AI 与机器学习导论</a></div>
+ <div class="reading"><div class="column">
+ <section class="lesson-head"><small class="eyebrow">第 09 讲 <i></i> 34 张配图</small><h1>影像与声音的生成策略</h1><p>把连续信号切成离散符号之后会发生什么？对照自回归、扩散和流匹配，追踪生成顺序、表示形式与预测目标的联系。</p>
+ <div class="buttons"><a href="#notes" class="btn primary"><svg aria-hidden="true" class="lucide lucide-book-open" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M12 7v14" /> <path d="M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z" /> </svg>阅读笔记</a>
+ <a class="btn" href="https://www.youtube.com/watch?v=ccqCDD9LqCA" target="_blank" rel="noopener noreferrer"><svg aria-hidden="true" class="lucide lucide-youtube" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M2.5 17a24.12 24.12 0 0 1 0-10 2 2 0 0 1 1.4-1.4 49.56 49.56 0 0 1 16.2 0A2 2 0 0 1 21.5 7a24.12 24.12 0 0 1 0 10 2 2 0 0 1-1.4 1.4 49.55 49.55 0 0 1-16.2 0A2 2 0 0 1 2.5 17" /> <path d="m10 15 5-3-5-3z" /> </svg>YouTube 原课<svg aria-hidden="true" class="lucide lucide-arrow-up-right" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M7 7h10v10" /> <path d="M7 17 17 7" /> </svg></a>
+ <a class="btn" href="https://speech.ee.ntu.edu.tw/~hylee/GenAI-ML/2025-fall-course-data/Generation.pdf" target="_blank" rel="noopener noreferrer"><svg aria-hidden="true" class="lucide lucide-file-text" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z" /> <path d="M14 2v5a1 1 0 0 0 1 1h5" /> <path d="M10 9H8" /> <path d="M16 13H8" /> <path d="M16 17H8" /> </svg>讲义 PDF<svg aria-hidden="true" class="lucide lucide-arrow-up-right" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M7 7h10v10" /> <path d="M7 17 17 7" /> </svg></a></div>
+ 
+ </section>
+ <details class="mobile-toc"><summary>本节目录</summary><nav class="toc" aria-label="本节目录"><a href="#目录">目录</a><a href="#1-开场演示与本讲定位">1. 开场演示与本讲定位</a><a href="#2-两条世界线diffusionflow-vs-autoregressive">2. 两条世界线：Diffusion／Flow vs Autoregressive</a><a href="#3-像素取样点接龙及其效率问题">3. 像素／取样点接龙及其效率问题</a><a href="#4-离散-tokentokenizerdetokenizer-与-vq-vaervq">4. 离散 Token：Tokenizer／Detokenizer 与 VQ-VAE／RVQ</a><a href="#5-像的三种定义与-gan-式对抗">5. 「像」的三种定义与 GAN 式对抗</a><a href="#6-接龙顺序rastermaskgitnext-scalevar">6. 接龙顺序：Raster、MaskGIT、Next-Scale、VAR</a><a href="#7-离散-token-的天花板与-continuous-token">7. 离散 Token 的天花板与 Continuous Token</a><a href="#8-连续目标为何难接龙mse-对不上分布">8. 连续目标为何难接龙：MSE 对不上分布</a><a href="#9-生成模型家族与-flow-matching-运作">9. 生成模型家族与 Flow Matching 运作</a><a href="#10-两条世界线交会generation-head">10. 两条世界线交会：Generation Head</a><a href="#11-工程经验">11. 工程经验</a><a href="#12-数字核对与口播勘误">12. 数字核对与口播勘误</a><a href="#附录flow-matching-四步符号小结">附录：Flow Matching 四步符号小结</a><a href="#附一句话">附：一句话</a></nav></details>
+ <div id="notes" class="tools"><b>课堂笔记</b><button id="mark" aria-pressed="false"><svg aria-hidden="true" class="lucide lucide-circle-check" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <circle cx="12" cy="12" r="10" /> <path d="m9 12 2 2 4-4" /> </svg><span>标为已读</span></button><button data-font="-1" aria-label="缩小字号">A−</button><button data-font="1" aria-label="放大字号">A+</button><button id="print" aria-label="打印或另存为 PDF" title="打印或另存为 PDF"><svg aria-hidden="true" class="lucide lucide-printer" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2" /> <path d="M6 9V3a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v6" /> <rect x="6" y="14" width="12" height="8" rx="1" /> </svg></button></div>
+ <article><blockquote>
+<p><strong>讲者</strong>：Hung-yi Lee（李宏毅）<br /><strong>影片</strong>：<a href="https://www.youtube.com/watch?v=ccqCDD9LqCA">YouTube <code>ccqCDD9LqCA</code></a><br /><strong>官方标题</strong>：【生成式人工智慧與機器學習導論2025】第 9 講：影像和聲音上的生成策略 — Diffusion/Flow-matching 系列和接龍 (Autoregressive) 這兩條世界線的交會<br /><strong>时长</strong>：约 2:03:16（媒体 ≈7395.44 s）<br /><strong>课程页</strong>：<a href="https://speech.ee.ntu.edu.tw/~hylee/GenAI-ML/2025-fall.php">GenAI-ML 2025 Fall</a>（12/12：影像生成策略）<br /><strong>官方投影片</strong>：<a href="https://speech.ee.ntu.edu.tw/~hylee/GenAI-ML/2025-fall-course-data/Generation.pdf">Generation.pdf</a>／Generation.pptx<br /><strong>前序</strong>：此前主轴是文字接龙；<strong>本讲讲图像／视频／语音如何生成</strong>，并以 <strong>Autoregressive（接龙）</strong> 为主轴，说明其如何与 <strong>Diffusion／Flow Matching</strong> 另一条线在 2025 交会。Diffusion 细节多指向 2024 导论／往年 ML 录影。</p>
+</blockquote>
+<p><strong>字幕说明</strong>：YouTube <strong><code>zh-TW</code></strong>（<code>raw/lecture.zh-TW.srt</code>）。公式与专名以课堂画面／Generation.pdf 为准；冲突标「以屏幕为准」。</p>
+<p><strong>语言</strong>：全文 <strong>简体中文</strong>；屏幕繁体／英文可保留引号。术语、公式、URL、论文名保留原文。</p>
+<p><strong>分册</strong>：若需要拆分阅读，见同目录 <code>notes_parts/part1_intro_tokens.md</code>、<code>part2_order_continuous.md</code>、<code>part3_flow_head.md</code>（分册中的图片路径为 <code>../slides/</code>，请与 <code>notes.md</code>、<code>slides/</code> 放在同一套目录结构下打开）。</p>
+<hr />
+<h2 id="目录">目录</h2>
+<ol>
+<li><a href="#1-%E5%BC%80%E5%9C%BA%E6%BC%94%E7%A4%BA%E4%B8%8E%E6%9C%AC%E8%AE%B2%E5%AE%9A%E4%BD%8D">开场演示与本讲定位</a></li>
+<li><a href="#2-%E4%B8%A4%E6%9D%A1%E4%B8%96%E7%95%8C%E7%BA%BFdiffusionflow-vs-autoregressive">两条世界线：Diffusion／Flow vs Autoregressive</a></li>
+<li><a href="#3-%E5%83%8F%E7%B4%A0%E5%8F%96%E6%A0%B7%E7%82%B9%E6%8E%A5%E9%BE%99%E5%8F%8A%E5%85%B6%E6%95%88%E7%8E%87%E9%97%AE%E9%A2%98">像素／取样点接龙及其效率问题</a></li>
+<li><a href="#4-%E7%A6%BB%E6%95%A3-tokentokenizerdetokenizer-%E4%B8%8E-vq-vaervq">离散 Token：Tokenizer／Detokenizer 与 VQ-VAE／RVQ</a></li>
+<li><a href="#5-%E5%83%8F%E7%9A%84%E4%B8%89%E7%A7%8D%E5%AE%9A%E4%B9%89%E4%B8%8E-gan-%E5%BC%8F%E5%AF%B9%E6%8A%97">「像」的三种定义与 GAN 式对抗</a></li>
+<li><a href="#6-%E6%8E%A5%E9%BE%99%E9%A1%BA%E5%BA%8Frastermaskgitnext-scalevar">接龙顺序：Raster、MaskGIT、Next-Scale、VAR</a></li>
+<li><a href="#7-%E7%A6%BB%E6%95%A3-token-%E7%9A%84%E5%A4%A9%E8%8A%B1%E6%9D%BF%E4%B8%8E-continuous-token">离散 Token 的天花板与 Continuous Token</a></li>
+<li><a href="#8-%E8%BF%9E%E7%BB%AD%E7%9B%AE%E6%A0%87%E4%B8%BA%E4%BD%95%E9%9A%BE%E6%8E%A5%E9%BE%99mse-%E5%AF%B9%E4%B8%8D%E4%B8%8A%E5%88%86%E5%B8%83">连续目标为何难接龙：MSE 对不上分布</a></li>
+<li><a href="#9-%E7%94%9F%E6%88%90%E6%A8%A1%E5%9E%8B%E5%AE%B6%E6%97%8F%E4%B8%8E-flow-matching-%E8%BF%90%E4%BD%9C">生成模型家族与 Flow Matching 运作</a></li>
+<li><a href="#10-%E4%B8%A4%E6%9D%A1%E4%B8%96%E7%95%8C%E7%BA%BF%E4%BA%A4%E4%BC%9Ageneration-head">两条世界线交会：Generation Head</a></li>
+<li><a href="#11-%E5%B7%A5%E7%A8%8B%E7%BB%8F%E9%AA%8C">工程经验</a></li>
+<li><a href="#12-%E6%95%B0%E5%AD%97%E6%A0%B8%E5%AF%B9%E4%B8%8E%E5%8F%A3%E6%92%AD%E5%8B%98%E8%AF%AF">数字核对与口播勘误</a></li>
+</ol>
+<hr />
+<h2 id="1-开场演示与本讲定位">1. 开场演示与本讲定位</h2>
+<p><img loading="lazy" decoding="async" width="1280" height="720" src="slides/01_title_two_worldlines.webp" alt="标题：影像与声音上的生成策略" /></p>
+<p><img loading="lazy" decoding="async" width="1280" height="720" src="slides/02_demos_image_audio.webp" alt="文生图／语音／配音演示" /></p>
+<p>此前几乎都在谈 <strong>语言模型＝文字接龙</strong>。本讲问：<strong>图像、视频、语音（甚至唱歌）怎么生成</strong>，技术上与文字有何不同。</p>
+<p>课堂演示（平台会变，重点是能力边界）：</p>
+<ul>
+<li><strong>文生图</strong>（Gemini 上的 Nano Banana 等）：「PTT 八卦版截图」——看板名、鲁蛇昵称、涨价文与推文 ID 都像真的；放大可见生成痕迹（模糊、<code>0</code> 斜线不一致），较像直接渲图像而非贴字。是否「世界模型」存疑：讲者惊讶模型知道「李宏毅是台大电机系教授」——若背后有文字模型做 <strong>RAG／Memory</strong> 再交给图像模型，则没那么神。线性代数考卷「填完」同理：演算看起来对，字迹歪斜像生成；QR Code 扫了什么都没有。  </li>
+<li><strong>语音</strong>：不止 Google 小姐式 TTS；常再输入参考语音做 <strong>音色／风格控制</strong>（女声英文 Goodbye → 用该音色说中文「你好」）→ AI 配音。<strong>IndexTTS2</strong> 等可用原片音色念另一语言台词（「臣妾做不到」／MyGO 名场面等）。  </li>
+<li><strong>音乐</strong>：<strong>Suno</strong> 作曲唱词；可用 Gemini 写「没算力训练模型的痛苦」歌词再丢给 Suno。  </li>
+<li><strong>视频</strong>：文／图条件短片（屏幕另有演示）。</li>
+</ul>
+<p>技术课重点不是玩产品，而是 <strong>生成策略</strong>。</p>
+<h2 id="2-两条世界线diffusionflow-vs-autoregressive">2. 两条世界线：Diffusion／Flow vs Autoregressive</h2>
+<p><img loading="lazy" decoding="async" width="1280" height="720" src="slides/03_not_only_diffusion.webp" alt="本讲不是 Diffusion 精讲" /></p>
+<p><img loading="lazy" decoding="async" width="1280" height="720" src="slides/04_ar_meets_flow.webp" alt="AR 主轴如何与 Flow／Diffusion 汇合" /></p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>世界线</th>
+<th>代表</th>
+<th>本讲态度</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>Diffusion／Flow Matching</strong></td>
+<td>Stable Diffusion、Flux（F≈Flow）、Movie Gen 等</td>
+<td>Diffusion 细节见 <strong>2024 导论</strong>；本讲略讲 <strong>Flow Matching</strong>（有取代／并行 Diffusion 之势）</td>
+</tr>
+<tr>
+<td><strong>Autoregressive（接龙）</strong></td>
+<td>PixelRNN、WaveNet、离散 Token AR、LlamaGen、VAR…</td>
+<td><strong>本讲主轴</strong></td>
+</tr>
+</tbody></table>
+</div><p>2025 前沿之一：两条线 <strong>交会</strong>——接龙输出 <strong>continuous token</strong> 时，用 Diffusion／Flow Matching 的 <strong>Generation Head</strong> 建模分布。</p>
+<p>第一堂课精神：生成＝选定 <strong>基本单位（Token）</strong> → <strong>一个一个接出来</strong>。声音／影像的基本单位是什么？</p>
+<h2 id="3-像素取样点接龙及其效率问题">3. 像素／取样点接龙及其效率问题</h2>
+<p><img loading="lazy" decoding="async" width="1280" height="720" src="slides/05_pixels_samples_units.webp" alt="像素与取样点" /></p>
+<p><img loading="lazy" decoding="async" width="1280" height="720" src="slides/06_pixel_rnn_wavenet.webp" alt="PixelRNN／WaveNet：最细单位接龙" /></p>
+<ul>
+<li><strong>图像</strong>：像素；彩色常 RGB 三通道，每通道约 0–255（256 种）。  </li>
+<li><strong>声音</strong>：取样点；一秒点数＝<strong>sampling rate</strong>（如 16 kHz → 16000 点／秒）。影片≈一串帧；帧内仍是像素。</li>
+</ul>
+<p>理论上可 <strong>像素／取样点接龙</strong>（条件＝文字）：</p>
+<ul>
+<li><strong>PixelRNN</strong>（约 2016，「寒武纪」）：像素级 AR。  </li>
+<li><strong>WaveNet</strong>：取样点级 AR；当年相对拼接式合成听感跃升，甚至能「弹钢琴」；但推文抱怨：<strong>生成 1 秒音频要约 90 分钟</strong>——单位太细。</li>
+</ul>
+<p><img loading="lazy" decoding="async" width="1280" height="720" src="slides/07_too_fine_need_tokens.webp" alt="单位太细 → 需要更大的 Token" /></p>
+<p>类比：万物底层是原子，谈人体却用 <strong>细胞</strong>。声音里类似的 <code>/b/</code> 波形、影像里类似的「猫眼」区块，可用 <strong>同一离散 Token ID</strong> 概括（有损）。于是：<strong>适合生成的 Token 是什么？如何自动找出来？</strong></p>
+<h2 id="4-离散-tokentokenizerdetokenizer-与-vq-vaervq">4. 离散 Token：Tokenizer／Detokenizer 与 VQ-VAE／RVQ</h2>
+<p><img loading="lazy" decoding="async" width="1280" height="720" src="slides/08_vqvae_tokenizer.webp" alt="VQ-VAE 等量化编码" /></p>
+<p><img loading="lazy" decoding="async" width="1280" height="720" src="slides/09_discrete_token_ar.webp" alt="离散 Token 上的接龙＝类语言模型" /></p>
+<p>标准流程：</p>
+<ol>
+<li><strong>Tokenizer</strong>：波形／图像 → Token 序列（或 2D token 网格）。语音 tokenization <strong>远难于</strong>文字切词，通常是可训练模型。  </li>
+<li><strong>Detokenizer</strong>：Token → 波形／图像。因量化丢信息，<strong>往返必有失真</strong>；文字可无损，音视频不行。  </li>
+<li>有离散 Token 后：<strong>语音／图像生成 ≈ Token 接龙</strong>（条件＝文字等），再 detokenize。</li>
+</ol>
+<p>经典找码本思路含 <strong>VQ-VAE</strong>（向量量化 VAE；课堂声明「示意为上课简化，真作法见论文」）。</p>
+<h3 id="语音常用residual-vector-quantizationrvq">语音常用：Residual Vector Quantization（RVQ）</h3>
+<p>只用一组码本常撑不住复杂语音。<strong>RVQ</strong> 用多组 Tokenizer：</p>
+<ol>
+<li>第一组先表示；残差再交给第二组……可训 8 组、32 组等。  </li>
+<li>各组 Token <strong>一起</strong>进 Detokenizer；Tokenizer／Detokenizer <strong>联合训练</strong>。  </li>
+<li>代表：<strong>SoundStream、EnCodec、Mimi</strong> 等。作业十会玩 <strong>Mimi</strong>，感受每组 Token 学到什么。</li>
+</ol>
+<p><strong>进位类比</strong>：两组各 200 种可能，合起来不是 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.7278em;vertical-align:-0.0833em;"></span><span class="mord">200</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">200</span></span></span></span>，而是 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8141em;"></span><span class="mord">20</span><span class="mord"><span class="mord">0</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8141em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span></span></span></span></span></span></span></span>——像个位／十位扩展表示空间。声音 Token 变形极多，课堂指向讲者参与的 <strong>audio token overview paper</strong>。</p>
+<p><img loading="lazy" decoding="async" width="1280" height="720" src="slides/10_ar_beats_diffusion_papers.webp" alt="「AR 打赢 Diffusion」「Tokenizer is Key」等论文" /></p>
+<p>离散 Token AR 很强势：<em>Autoregressive Model Beats Diffusion: Llama for Scalable Image Generation</em>、<em>Language Model Beats Diffusion — Tokenizer is Key…</em>、Video GPT／Open-Sora 相关等——精神是 <strong>接龙＋好 tokenizer 也能做大规模图像／视频</strong>。</p>
+<p><img loading="lazy" decoding="async" width="1280" height="720" src="slides/11_image_worth_32_tokens.webp" alt="一图 32 Token：非固定空间网格" /></p>
+<p>Token <strong>不必</strong>固定 2D 网格：Transformer tokenizer 可读整图，输出固定长度（如 <strong>32</strong>）一维语义级 token，再 Transformer detokenize（<em>An Image is Worth 32 Tokens…</em>）。相对 16×16＝256 的 2D token：32 token 有时更「清晰」但更易改构图（水花消失、熊脸角度变）——token 在描述「有什么」而非精确像素布局。</p>
+<h2 id="5-像的三种定义与-gan-式对抗">5. 「像」的三种定义与 GAN 式对抗</h2>
+<p><img loading="lazy" decoding="async" width="1280" height="720" src="slides/12_three_kinds_of_alike.webp" alt="表面上的像／感知上的像／模型难分辨的像" /></p>
+<p><img loading="lazy" decoding="async" width="1280" height="720" src="slides/13_gan_adversarial.webp" alt="Discriminator 与 Adversarial Loss" /></p>
+<p>训练 tokenizer／detokenizer 的核心是：<strong>还原前后有多「像」</strong>。三种方向（语音例，图像套路相同）：</p>
+<ol>
+<li><strong>表面上的像（Regression）</strong>：取样点／像素上算差距（MSE 等）。问题：整段波形平移 1 个取样点，人耳几乎无感，Regression Loss 却可以炸裂。  </li>
+<li><strong>感知上的像（Perceptual）</strong>：用「已对齐人类」的模型（语者／情绪识别等）的 hidden representation 比距离 → <strong>Perceptual Loss</strong>。  </li>
+<li><strong>模型难以分辨的像（Adversarial）</strong>：训 <strong>Discriminator</strong> 分辨真信号 vs 还原信号；分不出＝还原好。编解码可把 <strong>Adversarial Loss</strong> 当目标，与判别器对抗升级——即 <strong>GAN</strong> 精神嵌在训练里。</li>
+</ol>
+<p>三者常组合使用。</p>
+<hr />
+<h2 id="6-接龙顺序rastermaskgitnext-scalevar">6. 接龙顺序：Raster、MaskGIT、Next-Scale、VAR</h2>
+<p><img loading="lazy" decoding="async" width="1280" height="720" src="slides/14_raster_order_limit.webp" alt="人画画不是严格左到右上到下" /></p>
+<p>文字／经典图像 AR 常 <strong>Raster order</strong>（左→右、上→下）。人画画不是这样；图像可换生成顺序，甚至让机器自己决定顺序。</p>
+<h3 id="maskgitmasked-generative-image-transformer">MaskGIT（Masked Generative Image Transformer）</h3>
+<p><img loading="lazy" decoding="async" width="1280" height="720" src="slides/15_maskgit_train.webp" alt="MaskGIT 训练：随机遮罩再还原" /></p>
+<p><img loading="lazy" decoding="async" width="1280" height="720" src="slides/16_maskgit_inference.webp" alt="推理：全 mask → 保留高置信少数 → 迭代" /></p>
+<p><strong>训练</strong>：</p>
+<ul>
+<li>文字＋图像；图像描述成一串 Token（2D 可拉直）。  </li>
+<li><strong>随机 mask</strong> 掉部分位置（mask 数量也随机）。  </li>
+<li>Transformer（常 full attention）根据可见 token＋条件还原被遮位置——像 BERT，但是生成向。</li>
+</ul>
+<p><strong>推理</strong>：</p>
+<ol>
+<li>已知目标分辨率 → 先放满 mask。  </li>
+<li>一次预测所有位置往往很糟（人人都想画火烈鸟的头 → 多头怪）。  </li>
+<li>多数预测 <strong>盖回去</strong>，只留 <strong>K 个</strong>（常取各位置「第一名」分数最高的前 K；实验室经验：<strong>随机留 K 个</strong>有时也差不多）。  </li>
+<li>迭代：已有少数 token 约束下补全其余。</li>
+</ol>
+<p>精神：一步仍 AR，但 <strong>每步生成 K 个 token</strong>（并行更多）。较适合 <strong>长度／分辨率已知</strong> 的图像；语音长度不定需额外处理。</p>
+<h3 id="next-scalemusevar">Next-Scale／MUSE／VAR</h3>
+<p><img loading="lazy" decoding="async" width="1280" height="720" src="slides/17_next_scale_muse.webp" alt="先小图再放大：另一层 AR" /></p>
+<p><img loading="lazy" decoding="async" width="1280" height="720" src="slides/18_var_visual_ar.webp" alt="VAR：同一模型跨尺度接龙" /></p>
+<ul>
+<li><strong>Next-scale prediction</strong>：先低分辨率 token 图，再据此生成更高清——「草图→细节」（猫下围棋／西洋棋逐步变清）。<strong>MUSE</strong> 等可在 256 再用 MaskGIT 扩到 512。  </li>
+<li><strong>VAR（Visual Autoregressive Modeling）</strong>：跨尺度也用 <strong>同一组参数</strong> end-to-end——尺度间 AR × 尺度内 AR。  </li>
+<li>视频类似：先少帧／模糊，再变清晰（课堂提 Nano Banana Video 等）。</li>
+</ul>
+<h2 id="7-离散-token-的天花板与-continuous-token">7. 离散 Token 的天花板与 Continuous Token</h2>
+<p><img loading="lazy" decoding="async" width="1280" height="720" src="slides/19_discrete_token_ceiling.webp" alt="离散量化限制画质上限" /></p>
+<p><img loading="lazy" decoding="async" width="1280" height="720" src="slides/20_continuous_tokens.webp" alt="Continuous Token：向量值 Token" /></p>
+<p>画质要求升高后，离散码本成瓶颈：失真来自 <strong>Token 表示力</strong>，不是接龙模型不够大。蒙娜丽莎经某 16×16、8192 码本 tokenizer 还原：脸歪、皱纹怪——「一两年前可接受，今天不行」。</p>
+<p><strong>Continuous Token</strong>：每个 token 是 <strong>实数向量</strong>（如 16 维），不再是整数 ID。表示力大增，往返可近乎保真。近期文献说「Token」时，<strong>常已默认 continuous</strong>。</p>
+<p><strong>FID</strong> 曲线（越小越好，一种 perceptual 指标）：离散线随模型变大易饱和；连续线（红／黄）可继续降。同文常显示 <strong>Random／MaskGIT 顺序优于纯 Raster</strong>。</p>
+<h2 id="8-连续目标为何难接龙mse-对不上分布">8. 连续目标为何难接龙：MSE 对不上分布</h2>
+<p><img loading="lazy" decoding="async" width="1280" height="720" src="slides/21_mse_fails_for_distribution.webp" alt="MSE 把分布压成单点均值" /></p>
+<p>离散时：输出词表分布，与 one-hot 真值算 <strong>Cross-Entropy</strong>——天然对齐 <strong>分布</strong>。</p>
+<p>连续时：若只用 <strong>MSE</strong> 贴近「某一个」连续 token 真值——假设答案唯一。真实世界同一文字条件对应 <strong>整团可能向量（分布）</strong>。</p>
+<p><strong>双头狗直觉</strong>：有时真值是「绿向量狗」、有时是「红向量狗」。MSE 最优常是绿红 <strong>均值</strong>——画出双头怪；绿对、红对，混合却错。</p>
+<p><strong>为何文字模型没事？</strong> 「李宏毅是」后面有时教「演」、有时教「教」。CE 最优是两者各约 0.5 的 <strong>混合分布</strong>；推理时 <strong>按分布取样</strong>，仍得到合法离散 Token，不会吐出一个「演＋教的中间字」。连续空间的「中间」却常是非法／糊图。</p>
+<p>因此需要：<strong>让接龙每一步也能输出／对齐一个分布</strong>——这正是 VAE／GAN／Diffusion／Flow 等 <strong>生成模型</strong> 擅长的事。</p>
+<hr />
+<h2 id="9-生成模型家族与-flow-matching-运作">9. 生成模型家族与 Flow Matching 运作</h2>
+<p><img loading="lazy" decoding="async" width="1280" height="720" src="slides/22_generative_model_family.webp" alt="VAE／GAN／Diffusion／Flow：同一类问题" /></p>
+<p><img loading="lazy" decoding="async" width="1280" height="720" src="slides/23_flow_matching_intro.webp" alt="Flow Matching 被 SD3／Flux／Movie Gen 采用" /></p>
+<p>把「正确答案」看成 <strong>Target distribution</strong>，易采样噪声（常高斯）看成 <strong>Source distribution</strong>。VAE、GAN、Diffusion、Flow 等外表不同，<strong>问题同类</strong>：学会把 source 样本变成 target 样本。红极一时节点见往年 ML 课（2016 VAE、2018 GAN、2019 Flow、2023 Diffusion 等）。</p>
+<p><strong>Flow Matching</strong>：现常用；<strong>Stable Diffusion 3</strong> 名含 Diffusion 却是 Flow Matching；<strong>Flux</strong> 的 F、<strong>Movie Gen</strong> 等亦然。与 Diffusion <strong>一体两面</strong>（深挖见 NTU 学期课／<a href="https://diffusion.csail.mit.edu/2025/index.html">MIT Diffusion/Flow 课</a>）。</p>
+<p><img loading="lazy" decoding="async" width="1280" height="720" src="slides/24_flow_matching_steps.webp" alt="指定步数，每步网络输出速度向量" /></p>
+<p><img loading="lazy" decoding="async" width="1280" height="720" src="slides/25_vector_field_training.webp" alt="网络定义随时间变化的向量场" /></p>
+<h3 id="推理直觉课堂四步例">推理直觉（课堂四步例）</h3>
+<ol>
+<li>自定步数 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.109em;">N</span></span></span></span>（超参）。  </li>
+<li>从 source sample <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.5944em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathbf">x</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">0</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span>；网络吃 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mopen">(</span><span class="mord"><span class="mord mathbf">x</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.2806em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">t</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord mathnormal">t</span><span class="mclose">)</span></span></span></span>，输出速度 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.5944em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathbf" style="margin-right:0.016em;">v</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.2806em;"><span style="top:-2.55em;margin-left:-0.016em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">t</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span>。  </li>
+<li><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6528em;vertical-align:-0.2083em;"></span><span class="mord"><span class="mord mathbf">x</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3283em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mathnormal mtight">t</span><span class="mbin mtight">+</span><span class="mord mtight">Δ</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.2083em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">←</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.7333em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathbf">x</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.2806em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">t</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord">Δ</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">⋅</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.5944em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathbf" style="margin-right:0.016em;">v</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.2806em;"><span style="top:-2.55em;margin-left:-0.016em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">t</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span>（四步则 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord">Δ</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">0.25</span></span></span></span>）。  </li>
+<li>重复到 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6151em;"></span><span class="mord mathnormal">t</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">1</span></span></span></span>：点云从「圆团高斯」变成「变形虫」目标形状。</li>
+</ol>
+<p>网络＝<strong>vector field</strong>（位置×时间 → 下一步往哪）。<strong>难在训练这个场</strong>。</p>
+<h3 id="训练直觉课堂简化版">训练直觉（课堂简化版）</h3>
+<p>对每一对 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mopen">(</span><span class="mord"><span class="mord mathbf">x</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">0</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord"><span class="mord mathbf">x</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">1</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mclose">)</span></span></span></span>（source 点与 target 点）：</p>
+<ol>
+<li>采样时间 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6151em;"></span><span class="mord mathnormal">t</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">∼</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.109em;">U</span><span class="mopen">[</span><span class="mord">0</span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord">1</span><span class="mclose">]</span></span></span></span>。  </li>
+<li>在 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.5944em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathbf">x</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">0</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span>–<span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.5944em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathbf">x</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">1</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span> 连线上取插值点 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.5944em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathbf">x</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.2806em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">t</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span>（<span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6151em;"></span><span class="mord mathnormal">t</span></span></span></span> 近 1 靠 target，近 0 靠 source）。  </li>
+<li>目标速度 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6887em;"></span><span class="mord"><span class="mord mathbf" style="margin-right:0.016em;">v</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.6887em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mbin mtight">⋆</span></span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.7333em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathbf">x</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">1</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">−</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.5944em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathbf">x</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">0</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span>。  </li>
+<li>教网络：在 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mopen">(</span><span class="mord"><span class="mord mathbf">x</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.2806em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">t</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord mathnormal">t</span><span class="mclose">)</span></span></span></span> 处输出接近 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6887em;"></span><span class="mord"><span class="mord mathbf" style="margin-right:0.016em;">v</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.6887em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mbin mtight">⋆</span></span></span></span></span></span></span></span></span></span></span> 的方向。  </li>
+<li>多样本、多连线重复 → 学出整场「向导」。</li>
+</ol>
+<p>Colab：<a href="https://colab.research.google.com/drive/162Z6c_3d3GCRBeRwCjS7N_mrIonccEgz?usp=sharing">https://colab.research.google.com/drive/162Z6c_3d3GCRBeRwCjS7N_mrIonccEgz?usp=sharing</a>  </p>
+<p><img loading="lazy" decoding="async" width="1280" height="720" src="slides/26_flow_matching_colab.webp" alt="Colab：螺旋目标分布" /></p>
+<p><img loading="lazy" decoding="async" width="1280" height="720" src="slides/27_spiral_demo_result.webp" alt="50 步后蓝点→黄点贴合螺线；场随时间变" /></p>
+<p>课堂演示：先定义 source＝原点附近高斯；target＝两高斯混合或螺旋。Loss 降到约 <strong>2.x～3</strong> 量级通常可用；设 <strong>50 步</strong> 生成，蓝点变成贴合螺线的黄点；动画显示场先「往内吸」再往外旋开——<strong>vector field 随时间变</strong>。</p>
+<p><img loading="lazy" decoding="async" width="1280" height="720" src="slides/28_latent_diffusion_standalone.webp" alt="也可单独用生成模型整图／整组 continuous token" /></p>
+<p>生成模型 <strong>可单独</strong> 用：整图当超高维向量一次生成（2022 前主流）；或先压成一包 continuous token 再 Diffusion／Flow（<strong>Latent Diffusion</strong>＝Stable Diffusion 核心；细节见 2023 ML 录影）。经 Detokenizer 亦可出图——不一定非要 AR。</p>
+<h2 id="10-两条世界线交会generation-head">10. 两条世界线交会：Generation Head</h2>
+<p><img loading="lazy" decoding="async" width="1280" height="720" src="slides/29_two_lines_converge.webp" alt="AR × Generative Model" /></p>
+<p><img loading="lazy" decoding="async" width="1280" height="720" src="slides/30_ar_plus_gen_model.webp" alt="每步从噪声采样再经生成式损失对齐分布" /></p>
+<p>接龙要输出 continuous token 时：每步可从 Normal <strong>sample</strong>，再经模型变成「控制目标分布」的量，用 <strong>Diffusion／Flow-matching loss</strong> 让输出分布靠近数据——<strong>AR 骨架＋生成模型损失</strong>。</p>
+<p><img loading="lazy" decoding="async" width="1280" height="720" src="slides/31_inference_many_iters.webp" alt="大 Transformer 逐步积分太贵" /></p>
+<p><img loading="lazy" decoding="async" width="1280" height="720" src="slides/32_generation_head.webp" alt="Generation Head：小网络多步，大模型少调用" /></p>
+<p><strong>推理痛点</strong>：Flow／Diffusion 要多 iteration。若把庞大 Transformer 本身当 Flow 网络，每出一个 continuous token 就要跑 Transformer <strong>数十～上百次</strong>——不可接受。</p>
+<p><strong>Generation Head</strong>：把「接龙」与「生成式多步积分」拆开——</p>
+<ol>
+<li>大 AR 根据已生成结果＋条件输出一个 <strong>条件向量</strong>（不是直接当速度场）。  </li>
+<li>从 Normal sample；<strong>小型 head</strong>（几层）在该条件下做 Diffusion／Flow 多步，吐出一个 continuous token。  </li>
+<li>该 token 作为下一步 AR 输入；再 sample、再跑 head……</li>
+</ol>
+<p>例：<em>Autoregressive Image Generation Without Vector Quantization</em>（标题强调：<strong>不再需要 VQ</strong>）用 <strong>Diffusion Head</strong>。到去年年中，「怎么 continuous 接龙」仍是开放问题。</p>
+<p><strong>仍贵</strong>：每个 continuous token 要跑 head <strong>多轮</strong>；整图＝许多 continuous token × 每 token 多 iteration。下一阶段课题：减少 head iteration——关键词 <strong>Rectified Flow、Energy Model</strong> 等，目标甚至 <strong>一步生成</strong>。</p>
+<p><img loading="lazy" decoding="async" width="1280" height="720" src="slides/33_flow_matching_head_maskgit.webp" alt="Head 可搭配 MaskGIT 等 AR 技巧" /></p>
+<p><strong>Flow Matching Head</strong>：如年中 <strong>NextStep-1（Next Step One）</strong>——图与文字接龙骨架与课堂观念一致，head 换成 Flow Matching。</p>
+<p>Head 可与 <strong>MaskGIT</strong> 等并行／掩码技巧组合。更多应用（屏幕）：</p>
+<ul>
+<li>Generative Audio Language Modeling with Continuous-valued Tokens…  </li>
+<li>Efficient Speech Language Modeling via Energy Distance in Continuous…  </li>
+<li><strong>VideoMAR</strong>：Autoregressive Video Generation with Continuous Tokens</li>
+</ul>
+<p><img loading="lazy" decoding="async" width="1280" height="720" src="slides/34_concluding_remarks.webp" alt="结语：两条线交会" /></p>
+<p><strong>结语</strong>：影像声音生成＝选单位（像素→离散 token→连续 token）＋选策略（纯 AR／纯 Diffusion-Flow／<strong>二者交会的 Generation Head</strong>）。2025 的交会点，是在保持接龙规划能力的同时，用生成模型正确处理 <strong>连续分布</strong>。</p>
+<h2 id="11-工程经验">11. 工程经验</h2>
+<ol>
+<li><strong>先定 Token 粒度</strong>：像素／取样点理论通、工程慢；离散 token 快但有画质天花板；continuous token 更保真但训练要用分布损失。  </li>
+<li><strong>Tokenizer 质量常常比「把 AR 做大」更致命</strong>——离散路线论文标题不骗人；语音考虑 <strong>RVQ／多码本（进位式容量）</strong>。  </li>
+<li><strong>「像」不要只靠 MSE</strong>：平移敏感；加上 perceptual／adversarial。  </li>
+<li><strong>生成顺序是设计自由度</strong>：Raster 简单；MaskGIT／随机保留 K；多尺度／VAR 像「先构图再细化」。  </li>
+<li><strong>连续 AR 不要天真 MSE</strong>：会对均值糊图／双头怪；上 Diffusion／Flow loss 或生成头。  </li>
+<li><strong>Flow Matching 步数是超参</strong>：步太少糊／偏，太多贵；课堂螺旋例约 50 步好看。训练可用「连线插值＋教 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.7333em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathbf">x</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">1</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">−</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.5944em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathbf">x</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">0</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span>」的简化目标起步。  </li>
+<li><strong>Inference 成本</strong>：别让大 Transformer 当每步 ODE 求解器——用 <strong>Generation Head</strong> 把多步关在小网里；再研究少 iteration／一步法。  </li>
+<li><strong>条件生成</strong>（文字／参考音色）是额外条件输入；课堂 Flow 动画可先忽略条件。  </li>
+<li><strong>玩到的产品能力≠单一模型</strong>：Gemini＋图像模型可能有隐藏规划／RAG。  </li>
+<li><strong>两条世界线都要懂一点</strong>：纯 Latent Diffusion 仍强；纯离散 AR 仍强；交会路线是连续 token 时代的务实答案。  </li>
+<li><strong>作业提示</strong>：第十作业会碰 <strong>Mimi</strong> 语音 Token——趁机看各组 RVQ 学到什么。</li>
+</ol>
+<h2 id="12-数字核对与口播勘误">12. 数字核对与口播勘误</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>项目</th>
+<th>记录</th>
+<th>说明</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>官方标题</td>
+<td>见文首（含 Diffusion/Flow-matching 与 Autoregressive 交会）</td>
+<td>yt-dlp</td>
+</tr>
+<tr>
+<td>时长</td>
+<td>≈7395.44 s（约 2:03:16）</td>
+<td>ffprobe</td>
+</tr>
+<tr>
+<td>字幕</td>
+<td>YouTube <code>zh-TW</code></td>
+<td>「NanoBanana」等产品名以屏幕／口播为准</td>
+</tr>
+<tr>
+<td>WaveNet 1s≈90 min</td>
+<td>口播推文抱怨</td>
+<td>历史数量级</td>
+</tr>
+<tr>
+<td>32 tokens／16×16＝256／8192 码本</td>
+<td>论文／屏幕示例</td>
+<td>以屏幕为准</td>
+</tr>
+<tr>
+<td>FID 曲线饱和</td>
+<td>屏幕红黄＝continuous</td>
+<td>指标细节略讲</td>
+</tr>
+<tr>
+<td>Flow 演示 Loss≈2.x–3、50 步</td>
+<td>Colab 课堂跑法</td>
+<td>种子／超参会变</td>
+</tr>
+<tr>
+<td>训练目标 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.4444em;"></span><span class="mord mathbf" style="margin-right:0.016em;">v</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.7333em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathbf">x</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">1</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">−</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.5944em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathbf">x</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">0</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span></td>
+<td>课堂简化</td>
+<td>完整条件流／论文目标见 Colab 与专题课</td>
+</tr>
+<tr>
+<td>SD3／Flux＝Flow Matching</td>
+<td>口播</td>
+<td>实现细节以各模型报告为准</td>
+</tr>
+<tr>
+<td>Diffusion Head／NextStep-1</td>
+<td>屏幕论文名</td>
+<td>以屏幕为准</td>
+</tr>
+<tr>
+<td>Diffusion 精讲</td>
+<td>指向 2024 导论／2023 ML／MIT 课</td>
+<td>本讲不重复长推导</td>
+</tr>
+</tbody></table>
+</div><p><strong>未清晰处</strong>：部分论文对比曲线、正式 Flow Matching 条件速度场公式在 720p／口播中从简；完整训练目标见 Colab 与 Flow Matching 专题课。MaskGIT「随机留 K」为实验室经验补充，以屏幕「关键是只留一小部分」为主。Generation Head 内部网络层数／具体采样日程以各论文为准。</p>
+<h2 id="附录flow-matching-四步符号小结">附录：Flow Matching 四步符号小结</h2>
+<p>Source <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.5944em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathbf">x</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">0</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">∼</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.625em;vertical-align:-0.1944em;"></span><span class="mord"><span class="mord mathnormal">p</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.1514em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight"><span class="mord mathrm mtight">src</span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span>（常为正态）。网络 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.1076em;">f</span><span class="mopen">(</span><span class="mord mathbf">x</span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord mathnormal">t</span><span class="mclose">)</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">↦</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.4444em;"></span><span class="mord mathbf" style="margin-right:0.016em;">v</span></span></span></span>。若 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.109em;">N</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">4</span></span></span></span>，<span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord">Δ</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord">1/4</span></span></span></span>：</p>
+<span class="katex-display"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.7996em;vertical-align:-0.3552em;"></span><span class="mord"><span class="mord mathbf">x</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3448em;"><span style="top:-2.5198em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mopen mtight">(</span><span class="mord mathnormal mtight" style="margin-right:0.0315em;">k</span><span class="mbin mtight">+</span><span class="mord mtight">1</span><span class="mclose mtight">)</span><span class="mord mtight">Δ</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.3552em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.7333em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathbf">x</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3361em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mathnormal mtight" style="margin-right:0.0315em;">k</span><span class="mord mtight">Δ</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord">Δ</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord mathnormal" style="margin-right:0.1076em;">f</span><span class="mopen">(</span><span class="mord"><span class="mord mathbf">x</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3361em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mathnormal mtight" style="margin-right:0.0315em;">k</span><span class="mord mtight">Δ</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord mathnormal" style="margin-right:0.0315em;">k</span><span class="mord">Δ</span><span class="mclose">)</span><span class="mpunct">,</span><span class="mspace" style="margin-right:1em;"></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord mathnormal" style="margin-right:0.0315em;">k</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.8389em;vertical-align:-0.1944em;"></span><span class="mord">0</span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord">1</span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord">2</span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord">3</span></span></span></span></span>
+<p>得到 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.5944em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathbf">x</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">1</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span> 近似 Target。训练使 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8889em;vertical-align:-0.1944em;"></span><span class="mord mathnormal" style="margin-right:0.1076em;">f</span></span></span></span> 学到合适的向量场（具体损失以 Colab／论文为准）。</p>
+<h2 id="附一句话">附：一句话</h2>
+<p><strong>音视频生成先选「多粗的 Token」，再在接龙与 Diffusion／Flow 两条世界线里选路——2025 的交会点是：大模型负责接龙规划，生成式 Head 负责把每一步连续 token 的分布做对。</strong></p>
+</article>
+ <div class="adjacent"><a href="../GenAI-ML-2025-Lecture-08-Lifelong-Learning-notes/">上一节 <strong>通用模型的终身学习</strong></a><a href="../GenAI-ML-2025-Lecture-10-Speech-LM-History-notes/">下一节 <strong>语音语言模型发展史 →</strong></a></div>
+ </div><aside class="rail"><div><h3><svg aria-hidden="true" class="lucide lucide-list" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M3 5h.01" /> <path d="M3 12h.01" /> <path d="M3 19h.01" /> <path d="M8 5h13" /> <path d="M8 12h13" /> <path d="M8 19h13" /> </svg>本节目录</h3><nav class="toc" aria-label="本节目录"><a href="#目录">目录</a><a href="#1-开场演示与本讲定位">1. 开场演示与本讲定位</a><a href="#2-两条世界线diffusionflow-vs-autoregressive">2. 两条世界线：Diffusion／Flow vs Autoregressive</a><a href="#3-像素取样点接龙及其效率问题">3. 像素／取样点接龙及其效率问题</a><a href="#4-离散-tokentokenizerdetokenizer-与-vq-vaervq">4. 离散 Token：Tokenizer／Detokenizer 与 VQ-VAE／RVQ</a><a href="#5-像的三种定义与-gan-式对抗">5. 「像」的三种定义与 GAN 式对抗</a><a href="#6-接龙顺序rastermaskgitnext-scalevar">6. 接龙顺序：Raster、MaskGIT、Next-Scale、VAR</a><a href="#7-离散-token-的天花板与-continuous-token">7. 离散 Token 的天花板与 Continuous Token</a><a href="#8-连续目标为何难接龙mse-对不上分布">8. 连续目标为何难接龙：MSE 对不上分布</a><a href="#9-生成模型家族与-flow-matching-运作">9. 生成模型家族与 Flow Matching 运作</a><a href="#10-两条世界线交会generation-head">10. 两条世界线交会：Generation Head</a><a href="#11-工程经验">11. 工程经验</a><a href="#12-数字核对与口播勘误">12. 数字核对与口播勘误</a><a href="#附录flow-matching-四步符号小结">附录：Flow Matching 四步符号小结</a><a href="#附一句话">附：一句话</a></nav>
+ <a class="more" href="../"><svg aria-hidden="true" class="lucide lucide-library" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="m16 6 4 14" /> <path d="M12 6v14" /> <path d="M8 8v12" /> <path d="M4 4v16" /> </svg>系列全部课时</a></div></aside></div>
+ <button id="top" aria-label="返回页首" hidden><svg aria-hidden="true" class="lucide lucide-arrow-up" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="m5 12 7-7 7 7" /> <path d="M12 19V5" /> </svg></button>
+ <dialog id="zoom" aria-label="查看大图"><button aria-label="关闭大图"><svg aria-hidden="true" class="lucide lucide-x" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M18 6 6 18" /> <path d="m6 6 12 12" /> </svg></button><img alt=""></dialog></main>
+<footer class="wrap"><div><b>ML Notes</b> · 李宏毅课程学习笔记</div><div><a class="" href="https://speech.ee.ntu.edu.tw/~hylee/" target="_blank" rel="noopener noreferrer">李宏毅主页</a> <a class="" href="https://vangong1999.github.io/ai-inference/" target="_blank" rel="noopener noreferrer">AI Inference</a> <a class="" href="https://github.com/VanGong1999/hung-yi-lee-learning-notes" target="_blank" rel="noopener noreferrer">GitHub <svg aria-hidden="true" class="lucide lucide-arrow-up-right" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M7 7h10v10" /> <path d="M7 17 17 7" /> </svg></a></div></footer>
+<dialog id="searchBox" aria-label="搜索课程"><div class="search-box"><svg aria-hidden="true" class="lucide lucide-search" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="m21 21-4.34-4.34" /> <circle cx="11" cy="11" r="8" /> </svg><input type="search" autocomplete="off" placeholder="搜课程、概念或关键词" aria-label="搜索关键词" autofocus><button aria-label="关闭搜索"><svg aria-hidden="true" class="lucide lucide-x" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M18 6 6 18" /> <path d="m6 6 12 12" /> </svg></button></div><div class="results"></div></dialog>
+</body></html>

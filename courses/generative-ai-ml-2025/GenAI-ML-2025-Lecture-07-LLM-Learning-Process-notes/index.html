@@ -1,0 +1,484 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>大型语言模型的学习历程 · 李宏毅机器学习笔记</title><meta name="description" content="沿着预训练、指令微调和偏好学习的顺序，比较每一阶段使用的数据与反馈，解释模型如何学会遵循指令。">
+<link rel="canonical" href="https://vangong1999.github.io/hung-yi-lee-learning-notes/courses/generative-ai-ml-2025/GenAI-ML-2025-Lecture-07-LLM-Learning-Process-notes/"><link rel="icon" href="../../../assets/book.svg">
+<script>try{if(localStorage.getItem("lee:theme")==="dark")document.documentElement.dataset.theme="dark"}catch{}</script>
+<link rel="stylesheet" href="../../../assets/katex.css">
+<link rel="stylesheet" href="../../../assets/site.css">
+<script defer src="../../../assets/index.js"></script><script defer src="../../../assets/app.js"></script>
+</head>
+<body data-base="../../../" data-path="courses/generative-ai-ml-2025/GenAI-ML-2025-Lecture-07-LLM-Learning-Process-notes/">
+<a class="skip" href="#main">跳至正文</a>
+<header class="top"><div class="wrap bar">
+<a href="../../../" class="brand"><img src="../../../assets/book.svg" width="36" height="36" alt="">ML Notes</a>
+<nav><a href="../../../" >课程总览</a><a href="../../../lessons/" aria-current="page">课时索引</a><a href="../../../history/" >学习记录</a><a href="../../../about/" >关于</a></nav>
+<div class="actions"><button type="button" data-search aria-label="搜索课时"><svg aria-hidden="true" class="lucide lucide-search" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="m21 21-4.34-4.34" /> <circle cx="11" cy="11" r="8" /> </svg></button><button id="theme" aria-label="切换深浅模式"><svg aria-hidden="true" class="lucide lucide-moon" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401" /> </svg><svg aria-hidden="true" class="lucide lucide-sun" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <circle cx="12" cy="12" r="4" /> <path d="M12 2v2" /> <path d="M12 20v2" /> <path d="m4.93 4.93 1.41 1.41" /> <path d="m17.66 17.66 1.41 1.41" /> <path d="M2 12h2" /> <path d="M20 12h2" /> <path d="m6.34 17.66-1.41 1.41" /> <path d="m19.07 4.93-1.41 1.41" /> </svg></button><a class="github" href="https://github.com/VanGong1999/hung-yi-lee-learning-notes" target="_blank" rel="noopener noreferrer"><svg aria-hidden="true" class="lucide lucide-github" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M15 22v-4a4.8 4.8 0 0 0-1-3.5c3 0 6-2 6-5.5.08-1.25-.27-2.48-1-3.5.28-1.15.28-2.35 0-3.5 0 0-1 0-3 1.5-2.64-.5-5.36-.5-8 0C6 2 5 2 5 2c-.3 1.15-.3 2.35 0 3.5A5.403 5.403 0 0 0 4 9c0 3.5 3 5.5 6 5.5-.39.49-.68 1.05-.85 1.65-.17.6-.22 1.23-.15 1.85v4" /> <path d="M9 18c-4.51 2-5-2-7-2" /> </svg><span>GitHub</span></a></div>
+</div></header>
+<main id="main" class="wrap"><div class="progress"></div><div class="crumb"><a href="../../../">课程总览</a><svg aria-hidden="true" class="lucide lucide-chevron-right" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="m9 18 6-6-6-6" /> </svg><a href="../">生成式 AI 与机器学习导论</a></div>
+ <div class="reading"><div class="column">
+ <section class="lesson-head"><small class="eyebrow">第 07 讲 <i></i> 40 张配图</small><h1>大型语言模型的学习历程</h1><p>沿着预训练、指令微调和偏好学习的顺序，比较每一阶段使用的数据与反馈，解释模型如何学会遵循指令。</p>
+ <div class="buttons"><a href="#notes" class="btn primary"><svg aria-hidden="true" class="lucide lucide-book-open" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M12 7v14" /> <path d="M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z" /> </svg>阅读笔记</a>
+ <a class="btn" href="https://www.youtube.com/watch?v=YJoegm7kiUM" target="_blank" rel="noopener noreferrer"><svg aria-hidden="true" class="lucide lucide-youtube" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M2.5 17a24.12 24.12 0 0 1 0-10 2 2 0 0 1 1.4-1.4 49.56 49.56 0 0 1 16.2 0A2 2 0 0 1 21.5 7a24.12 24.12 0 0 1 0 10 2 2 0 0 1-1.4 1.4 49.55 49.55 0 0 1-16.2 0A2 2 0 0 1 2.5 17" /> <path d="m10 15 5-3-5-3z" /> </svg>YouTube 原课<svg aria-hidden="true" class="lucide lucide-arrow-up-right" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M7 7h10v10" /> <path d="M7 17 17 7" /> </svg></a>
+ <a class="btn" href="https://speech.ee.ntu.edu.tw/~hylee/GenAI-ML/2025-fall-course-data/LLMtraining.pdf" target="_blank" rel="noopener noreferrer"><svg aria-hidden="true" class="lucide lucide-file-text" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z" /> <path d="M14 2v5a1 1 0 0 0 1 1h5" /> <path d="M10 9H8" /> <path d="M16 13H8" /> <path d="M16 17H8" /> </svg>讲义 PDF<svg aria-hidden="true" class="lucide lucide-arrow-up-right" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M7 7h10v10" /> <path d="M7 17 17 7" /> </svg></a></div>
+ 
+ </section>
+ <details class="mobile-toc"><summary>本节目录</summary><nav class="toc" aria-label="本节目录"><a href="#目录">目录</a><a href="#1-开场三阶段与-alignment">1. 开场：三阶段与 Alignment</a><a href="#2-文字接龙仍是分类阶段之间是-initialization">2. 文字接龙仍是分类；阶段之间是 Initialization</a><a href="#3-从机器学习三步骤看主要改的是资料loss">3. 从机器学习三步骤看：主要改的是「资料／Loss」</a><a href="#4-pre-training语言知识世界知识与海量语料">4. Pre-training：语言知识、世界知识与海量语料</a><a href="#5-算力权衡与-chinchilla-scaling-law">5. 算力权衡与 Chinchilla Scaling Law</a><a href="#6-资料品质过滤与有损压缩视角">6. 资料品质、过滤与「有损压缩」视角</a><a href="#7-sft让模型开始回答问题">7. SFT：让模型开始「回答问题」</a><a href="#8-sft-激发能力而非灌入新知识physics-of-lm">8. SFT 激发能力而非灌入新知识（Physics of LM）</a><a href="#9-专才-vs-通才instructgptlimaquality-is-all-you-need">9. 专才 vs 通才；InstructGPT／LIMA：Quality is all you need</a><a href="#10-合成资料response-tuning-与不训练小技巧">10. 合成资料、Response Tuning 与「不训练」小技巧</a><a href="#11-rlhf从标准答案到人类回馈reward">11. RLHF：从标准答案到人类回馈（Reward）</a><a href="#12-为何-rl-难优化又为何仍要做">12. 为何 RL 难优化，又为何仍要做</a><a href="#13-围棋类比policy-gradient-精神reward-modelrlaif">13. 围棋类比、Policy Gradient 精神、Reward Model／RLAIF</a><a href="#14-三阶段总收束">14. 三阶段总收束</a><a href="#附录-a一二阶段-loss-vs-三阶段-reward对照板书">附录 A：一二阶段 Loss vs 三阶段 Reward（对照板书）</a><a href="#附录-b人类参与模式对照">附录 B：人类参与模式对照</a><a href="#附录-c本讲提到的延伸阅读屏幕留链以投影片为准">附录 C：本讲提到的延伸阅读（屏幕留链，以投影片为准）</a><a href="#15-工程经验">15. 工程经验</a><a href="#16-数字核对与口播勘误">16. 数字核对与口播勘误</a><a href="#附一张表带走">附：一张表带走</a></nav></details>
+ <div id="notes" class="tools"><b>课堂笔记</b><button id="mark" aria-pressed="false"><svg aria-hidden="true" class="lucide lucide-circle-check" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <circle cx="12" cy="12" r="10" /> <path d="m9 12 2 2 4-4" /> </svg><span>标为已读</span></button><button data-font="-1" aria-label="缩小字号">A−</button><button data-font="1" aria-label="放大字号">A+</button><button id="print" aria-label="打印或另存为 PDF" title="打印或另存为 PDF"><svg aria-hidden="true" class="lucide lucide-printer" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2" /> <path d="M6 9V3a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v6" /> <rect x="6" y="14" width="12" height="8" rx="1" /> </svg></button></div>
+ <article><blockquote>
+<p><strong>讲者</strong>：Hung-yi Lee（李宏毅）<br /><strong>影片</strong>：<a href="https://www.youtube.com/watch?v=YJoegm7kiUM">YouTube <code>YJoegm7kiUM</code></a><br /><strong>官方完整标题</strong>：【生成式人工智慧與機器學習導論2025】第 7 講：大型語言模型的學習歷程<br /><strong>时长</strong>：约 1:58:35（媒体 ≈7114.60 s）<br /><strong>课程页</strong>：<a href="https://speech.ee.ntu.edu.tw/~hylee/GenAI-ML/2025-fall.php">GenAI-ML 2025 Fall</a>（11/14：生成式人工智能是怎么被训练出来的）<br /><strong>官方投影片</strong>：<a href="https://speech.ee.ntu.edu.tw/~hylee/GenAI-ML/2025-fall-course-data/LLMtraining.pdf">LLMtraining.pdf</a>（本讲课堂动画与公式细节可对照视频截图）
+<strong>前序</strong>：第 5–6 讲已建立「文字接龙＝分类＋Cross-Entropy」「Initialization／Pre-train」；<strong>本讲只整理 LLM 标准三阶段：Pre-training → SFT → RLHF</strong>。</p>
+</blockquote>
+<p><strong>字幕说明</strong>：YouTube <strong><code>zh-TW</code></strong>（<code>raw/lecture.zh-TW.srt</code>）。专有名词、数字、图表以<strong>课堂画面</strong>为准；与课程页 PDF 冲突时标「以屏幕为准」。</p>
+<p><strong>语言</strong>：全文 <strong>简体中文</strong>；屏幕繁体／英文可保留引号。术语、公式、URL、论文名保留原文。</p>
+<hr />
+<h2 id="目录">目录</h2>
+<ol>
+<li><a href="#1-%E5%BC%80%E5%9C%BA%E4%B8%89%E9%98%B6%E6%AE%B5%E4%B8%8E-alignment">开场：三阶段与 Alignment</a></li>
+<li><a href="#2-%E6%96%87%E5%AD%97%E6%8E%A5%E9%BE%99%E4%BB%8D%E6%98%AF%E5%88%86%E7%B1%BB%E9%98%B6%E6%AE%B5%E4%B9%8B%E9%97%B4%E6%98%AF-initialization">文字接龙仍是分类；阶段之间是 Initialization</a></li>
+<li><a href="#3-%E4%BB%8E%E6%9C%BA%E5%99%A8%E5%AD%A6%E4%B9%A0%E4%B8%89%E6%AD%A5%E9%AA%A4%E7%9C%8B%E4%B8%BB%E8%A6%81%E6%94%B9%E7%9A%84%E6%98%AF%E8%B5%84%E6%96%99loss">从机器学习三步骤看：主要改的是「资料／Loss」</a></li>
+<li><a href="#4-pre-training%E8%AF%AD%E8%A8%80%E7%9F%A5%E8%AF%86%E4%B8%96%E7%95%8C%E7%9F%A5%E8%AF%86%E4%B8%8E%E6%B5%B7%E9%87%8F%E8%AF%AD%E6%96%99">Pre-training：语言知识、世界知识与海量语料</a></li>
+<li><a href="#5-%E7%AE%97%E5%8A%9B%E6%9D%83%E8%A1%A1%E4%B8%8E-chinchilla-scaling-law">算力权衡与 Chinchilla Scaling Law</a></li>
+<li><a href="#6-%E8%B5%84%E6%96%99%E5%93%81%E8%B4%A8%E8%BF%87%E6%BB%A4%E4%B8%8E%E6%9C%89%E6%8D%9F%E5%8E%8B%E7%BC%A9%E8%A7%86%E8%A7%92">资料品质、过滤与「有损压缩」视角</a></li>
+<li><a href="#7-sft%E8%AE%A9%E6%A8%A1%E5%9E%8B%E5%BC%80%E5%A7%8B%E5%9B%9E%E7%AD%94%E9%97%AE%E9%A2%98">SFT：让模型开始「回答问题」</a></li>
+<li><a href="#8-sft-%E6%BF%80%E5%8F%91%E8%83%BD%E5%8A%9B%E8%80%8C%E9%9D%9E%E7%81%8C%E5%85%A5%E6%96%B0%E7%9F%A5%E8%AF%86physics-of-lm">SFT 激发能力而非灌入新知识（Physics of LM）</a></li>
+<li><a href="#9-%E4%B8%93%E6%89%8D-vs-%E9%80%9A%E6%89%8Dinstructgptlimaquality-is-all-you-need">专才 vs 通才；InstructGPT／LIMA：Quality is all you need</a></li>
+<li><a href="#10-%E5%90%88%E6%88%90%E8%B5%84%E6%96%99response-tuning-%E4%B8%8E%E4%B8%8D%E8%AE%AD%E7%BB%83%E5%B0%8F%E6%8A%80%E5%B7%A7">合成资料、Response Tuning 与「不训练」小技巧</a></li>
+<li><a href="#11-rlhf%E4%BB%8E%E6%A0%87%E5%87%86%E7%AD%94%E6%A1%88%E5%88%B0%E4%BA%BA%E7%B1%BB%E5%9B%9E%E9%A6%88reward">RLHF：从标准答案到人类回馈（Reward）</a></li>
+<li><a href="#12-%E4%B8%BA%E4%BD%95-rl-%E9%9A%BE%E4%BC%98%E5%8C%96%E5%8F%88%E4%B8%BA%E4%BD%95%E4%BB%8D%E8%A6%81%E5%81%9A">为何 RL 难优化，又为何仍要做</a></li>
+<li><a href="#13-%E5%9B%B4%E6%A3%8B%E7%B1%BB%E6%AF%94policy-gradient-%E7%B2%BE%E7%A5%9Ereward-modelrlaif">围棋类比、Policy Gradient 精神、Reward Model／RLAIF</a></li>
+<li><a href="#14-%E4%B8%89%E9%98%B6%E6%AE%B5%E6%80%BB%E6%94%B6%E6%9D%9F">三阶段总收束</a></li>
+<li><a href="#15-%E5%B7%A5%E7%A8%8B%E7%BB%8F%E9%AA%8C">工程经验</a></li>
+<li><a href="#16-%E6%95%B0%E5%AD%97%E6%A0%B8%E5%AF%B9%E4%B8%8E%E5%8F%A3%E6%92%AD%E5%8B%98%E8%AF%AF">数字核对与口播勘误</a></li>
+</ol>
+<hr />
+<h2 id="1-开场三阶段与-alignment">1. 开场：三阶段与 Alignment</h2>
+<p><img loading="lazy" decoding="async" width="1280" height="720" src="slides/01_title_three_stages.webp" alt="标题：大型语言模型的学习历程／三阶段" /></p>
+<p><img loading="lazy" decoding="async" width="1280" height="720" src="slides/02_pretrain_sft_rlhf_overview.webp" alt="Pre-training、SFT、RLHF 总览" /></p>
+<p>本讲回答：ChatGPT、Gemini 等日常 AI <strong>大致用什么流程打造</strong>。标准说法是 <strong>三阶段学习</strong>：</p>
+<ol>
+<li><strong>Pre-training（预训练）</strong>  </li>
+<li><strong>SFT = Supervised Fine-Tuning（监督微调）</strong>  </li>
+<li><strong>RLHF = Reinforcement Learning with Human Feedback（人类回馈强化学习）</strong></li>
+</ol>
+<p>作业会让同学在小规模资料上实作 <strong>SFT 与 RLHF</strong>，体验「自己捏一个小 LLM」长什么样；Pre-training 因资料／算力规模通常不在作业里从头做。</p>
+<p><img loading="lazy" decoding="async" width="1280" height="720" src="slides/03_alignment_definition.webp" alt="Alignment：对齐人类需求" /></p>
+<ul>
+<li>Pre-training：让模型 <strong>熟悉人类语言长什么样</strong>。  </li>
+<li>SFT＋RLHF：让模型成为 <strong>有用的 AI</strong>——学会符合人类价值的应对进退。这叫 <strong>Alignment（对齐）</strong>。</li>
+</ul>
+<p>文献里很多人说 Alignment 专指 RLHF；本课按字面把 <strong>SFT 与 RLHF 都算 Alignment</strong>：都在对齐人类需求。差别是——</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th></th>
+<th>SFT</th>
+<th>RLHF</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>人类给什么</td>
+<td><strong>标准答案</strong></td>
+<td><strong>回馈</strong>（好／不好），无标准答案文本</td>
+</tr>
+<tr>
+<td>学习方式</td>
+<td>对照答案学接龙</td>
+<td>根据回馈学</td>
+</tr>
+</tbody></table>
+</div><p><img loading="lazy" decoding="async" width="1280" height="720" src="slides/04_preschool_school_society.webp" alt="学龄前／上学／出社会比喻" /></p>
+<p>比喻：</p>
+<ul>
+<li><strong>Pre-training</strong>＝学龄前：看到什么学什么，快乐玩耍，不知有没有用。  </li>
+<li><strong>SFT</strong>＝上学：老师给教材与标准答案。  </li>
+<li><strong>RLHF</strong>＝出社会：没人逐句教，只会被「社会毒打」——有人说你错了，却不一定说错在哪，得自己摸索。</li>
+</ul>
+<p><strong>三阶段本质相同：都在学文字接龙</strong>；变的是教材（资料）与 Loss 的定义方式。</p>
+<hr />
+<h2 id="2-文字接龙仍是分类阶段之间是-initialization">2. 文字接龙仍是分类；阶段之间是 Initialization</h2>
+<p><img loading="lazy" decoding="async" width="1280" height="720" src="slides/05_next_token_as_classification.webp" alt="Next-token 预测＝多类分类" /></p>
+<p>上节：分类＝模型输出各类概率，与 one-hot 真值算 <strong>Cross-Entropy</strong>，再 GD 最小化。文字接龙同理：</p>
+<ul>
+<li>「类别」＝词表里每个 <strong>token</strong>；  </li>
+<li>类数＝<strong>vocabulary size</strong>（现代 LLM 常达 <strong>数十万</strong> 量级）；  </li>
+<li>未完成句 → 下一 token 的分布；真值是某一个 token 概率为 1。</li>
+</ul>
+<p>与影像 1000 类分类 <strong>核心相同，只是类特别多</strong>。</p>
+<p><img loading="lazy" decoding="async" width="1280" height="720" src="slides/06_stages_as_initialization.webp" alt="每阶段以前一阶段参数为初始化" /></p>
+<p>上节讲过：好的 <strong>initialization</strong> 可来自相关的 <strong>pretext → downstream</strong>。三阶段正是串联：</p>
+<ul>
+<li>Pre-training 参数 → <strong>SFT 的初始化</strong>  </li>
+<li>SFT 参数 → <strong>RLHF 的初始化</strong></li>
+</ul>
+<p>因此第一阶段才叫 Pre-training：它是后续任务的预训练起点。</p>
+<hr />
+<h2 id="3-从机器学习三步骤看主要改的是资料loss">3. 从机器学习三步骤看：主要改的是「资料／Loss」</h2>
+<p><img loading="lazy" decoding="async" width="1280" height="720" src="slides/07_change_step1_data.webp" alt="三阶段主要改步骤一：资料与目标" /></p>
+<p>套用第 5–6 讲的「3 步骤」框架：</p>
+<ul>
+<li><strong>步骤二（架构）</strong>：各阶段通常共用同一套 <strong>Transformer</strong>，否则参数无法继承。  </li>
+<li><strong>步骤三（优化算法）</strong>：一二阶段都是 CE＋GD／Adam 一类；三阶段用 RL／Policy Gradient 家族，但课堂强调精神上仍是「对好答案拉近、对坏答案拉远」。  </li>
+<li><strong>真正大变的是步骤一</strong>：换教材、换 Loss 定义。</li>
+</ul>
+<hr />
+<h2 id="4-pre-training语言知识世界知识与海量语料">4. Pre-training：语言知识、世界知识与海量语料</h2>
+<p><img loading="lazy" decoding="async" width="1280" height="720" src="slides/08_language_vs_world_knowledge.webp" alt="语言知识相对易学；世界知识难穷尽" /></p>
+<p>正确接龙需要：</p>
+<ul>
+<li><strong>语言知识</strong>（语法等）：相对易学。古早实验量级：约 <strong>1e8～1e9 words</strong> 后语法错误就很少再降。  </li>
+<li><strong>世界知识</strong>（「水的沸点是摄氏___」→ 100；若加「低压下」则未必 100）：难、且近乎无穷。2020 左右即便 <strong>~30B tokens</strong> 仍学不完世界知识。</li>
+</ul>
+<p><img loading="lazy" decoding="async" width="1280" height="720" src="slides/09_self_supervised_crawl.webp" alt="网上爬文做 Self-Supervised Learning" /></p>
+<p>Pre-training：<strong>几乎任何文本</strong>都可当接龙教材——爬虫抓网文，「人工智能真神奇」→「人→工→智→…」逐步当下一个 token 的监督信号。人工介入相对后两阶段少，故又称 <strong>Self-Supervised Learning（自监督学习）</strong>：机器「自己督导自己」。</p>
+<p><img loading="lazy" decoding="async" width="1280" height="720" src="slides/10_15T_tokens_everest.webp" alt="15T tokens ≈ 圣母峰纸堆比喻" /></p>
+<p><img loading="lazy" decoding="async" width="1280" height="720" src="slides/11_fineweb_dataset.webp" alt="FineWeb 等公开语料" /></p>
+<p>规模感（口播／屏幕数字）：</p>
+<ul>
+<li><strong>Llama 3、DeepSeek-V3</strong> 等约用 <strong>15T（trillion）tokens</strong> 预训练。  </li>
+<li>一页 A4 ≈ <strong>1000 tokens</strong>；15T 印成纸叠约 <strong>1500 公里</strong>厚——圣母峰约 9 km，台湾南北竖起约 350–400 km，低轨卫星高度落在纸堆「半山腰」，顶端进外太空量级。  </li>
+<li>假设每 10 秒读一页、不眠不休：约 <strong>4756 年</strong>——从殷商读到 2025 都读不完。  </li>
+<li>Hugging Face <strong>FineWeb</strong> 量级约 15T，可下载体验「这种规模的语料长什么样」。</li>
+</ul>
+<hr />
+<h2 id="5-算力权衡与-chinchilla-scaling-law">5. 算力权衡与 Chinchilla Scaling Law</h2>
+<p><img loading="lazy" decoding="async" width="1280" height="720" src="slides/13_chinchilla_scaling.webp" alt="资料并非越多越好：算力约束" /></p>
+<p>「资料越多越好」在 <strong>算力无限</strong> 时近似成立；算力有限时：</p>
+<ul>
+<li>资料多 → 可能训不了太大模型；  </li>
+<li>模型大 → 可能只能看较少资料。</li>
+</ul>
+<p><strong>大资料</strong>≈认真读书、减轻过拟合；<strong>大模型</strong>≈天资高、函数集合更大。鱼与熊掌不可兼得时，DeepMind <strong>Chinchilla Scaling Law</strong>（名字来自模型叫 Chinchilla／龙猫，与内容无关）给出经验：固定算力下，<strong>模型大小与资料量有最佳比例</strong>——太大「思而不学则殆」，太小「学而不思则罔」。各算力下最佳点近似共线，可外推配方；<strong>Llama 等系列常按此调模型与 token 配比</strong>。</p>
+<hr />
+<h2 id="6-资料品质过滤与有损压缩视角">6. 资料品质、过滤与「有损压缩」视角</h2>
+<p><img loading="lazy" decoding="async" width="1280" height="720" src="slides/14_data_quality_microwave.webp" alt="低质资料可毁掉训练：Microwave GAN 例" /></p>
+<p><img loading="lazy" decoding="async" width="1280" height="720" src="slides/15_datacomp_filtering.webp" alt="DataComp 式多层过滤" /></p>
+<p>Allen AI <strong>OLMo</strong>（过程也开源）故事：某些网页一进训练 Loss 就暴涨。追到 Reddit <strong>Microwave GAN</strong>——大量无意义的大小写「M」串（像在模拟微波炉声）。<strong>品质差的资料会破坏能力</strong>。</p>
+<p>实务：爬来的原文会经繁琐过滤（课堂引 <strong>DataComp</strong> 流程图，不要求背每步）：</p>
+<ol>
+<li><strong>Heuristic rules</strong> → 约只留 ~20%  </li>
+<li><strong>Deduplication</strong>（去重广告克隆等）→ ~13%  </li>
+<li><strong>Model-based filtering</strong> 等 → 最终用于训练的更少</li>
+</ol>
+<p>多数网文在清洗中被丢掉。</p>
+<p><img loading="lazy" decoding="async" width="1280" height="720" src="slides/12_lossy_compression_story.webp" alt="预训练像有损压缩：能复述剧情未必能背原文" /></p>
+<p>另一视角：把预训练看成把互联网 <strong>压缩进参数</strong>。解压（生成）会有失真：叫模型写《射雕》原文，标题「风雪惊变」对，剧情像读后摘要（华山论剑、东邪西毒……）但 <strong>不是原文逐字</strong>——对「只学接龙统计」的机器而言合理。</p>
+<hr />
+<h2 id="7-sft让模型开始回答问题">7. SFT：让模型开始「回答问题」</h2>
+<p><img loading="lazy" decoding="async" width="1280" height="720" src="slides/16_sft_starts_answer_questions.webp" alt="SFT 后开始像助手一样作答" /></p>
+<p><img loading="lazy" decoding="async" width="1280" height="720" src="slides/17_chat_template.webp" alt="Chat Template：模型真正看到的格式" /></p>
+<p>只做完 Pre-training 的 <strong>Base Model</strong>：你问问题，它常继续「写网页／写小说」，不进入助手模式。<strong>SFT</strong> 用人类整理的「问题→理想回答」对，继续做 next-token CE，把行为调成 <strong>Instruction Following</strong>。</p>
+<p>模型实际吃的不是裸问题，而是带 <strong>Chat Template</strong> 的串（「使用者问：… AI答：…」；<strong>每个模型模板不同</strong>）。多轮＝把历史问答拼进上下文再接龙（遗忘／跨对话记忆等属产品与 context 设计，第 2 讲相关）。</p>
+<p><img loading="lazy" decoding="async" width="1280" height="720" src="slides/18_sft_few_data.webp" alt="SFT 资料量通常远小于预训练" /></p>
+<p>SFT 资料贵、量少，但是 <strong>画龙点睛</strong>：龙身（知识）多半已在预训练画好，SFT 点睛让它「会飞」（会按人类期望的格式回答）。</p>
+<hr />
+<h2 id="8-sft-激发能力而非灌入新知识physics-of-lm">8. SFT 激发能力而非灌入新知识（Physics of LM）</h2>
+<p><img loading="lazy" decoding="async" width="1280" height="720" src="slides/19_physics_of_lm_mygo.webp" alt="人造人物简介：单次出现无法举一反三" /></p>
+<p><img loading="lazy" decoding="async" width="1280" height="720" src="slides/20_multi_view_knowledge.webp" alt="同一知识多视角复述后，SFT 才能迁移" /></p>
+<p><img loading="lazy" decoding="async" width="1280" height="720" src="slides/21_sft_elicits_not_teaches.webp" alt="SFT 激发预训练已有关联，而非新教「玉山」" /></p>
+<p><strong>Physics of Language Models</strong> 一类可控实验（课堂举 MyGo／千早爱音／高松灯等虚构人物）：</p>
+<ul>
+<li>Pre-train：每人简介 <strong>只出现一次</strong>；SFT 只教 <strong>一半人物</strong> 的问答。  </li>
+<li>结果：另一半人物相关问题 <strong>准确率 ≈ 0</strong>——模型不会真正「理解实体」，只学会 token 串接龙；SFT 学到的规则可能是「问谁是 X → 看 X 前面常接什么」，于是问「谁是主唱」可能答成「天文部社员」之类预训练邻接词。  </li>
+<li>若每人有 <strong>多个版本</strong> 简介再 Pre-train，再对一半人 SFT：问未直接教过的「谁是主唱」可达约 <strong>96%</strong>——多视角复述帮助把实体与属性连起来。</li>
+</ul>
+<p>结论：</p>
+<ul>
+<li><strong>同样知识要用不同说法反复出现</strong>，预训练才撑得起后续举一反三——这是 Pre-training 必须超大规模的原因之一。  </li>
+<li><strong>SFT 通常不灌新世界知识</strong>，而是改变输出风格／激发已有关联：问「台湾最高的山」能答「玉山」，是因为预训练里两者已高频共现，SFT 只教会「被提问时要把玉山说出来」。</li>
+</ul>
+<p><img loading="lazy" decoding="async" width="1280" height="720" src="slides/22_rot13_capability.webp" alt="能力边界与预训练曝光相关（如 ROT13）" /></p>
+<p>课堂另提：模型会不会某种密码变换（如 <strong>ROT13</strong>）与语料里该任务出现频率相关——GPT-3.5／4 对不同 ROT 的能力差异，可用语料计数部分解释（细节以屏幕论文图为准）。</p>
+<hr />
+<h2 id="9-专才-vs-通才instructgptlimaquality-is-all-you-need">9. 专才 vs 通才；InstructGPT／LIMA：Quality is all you need</h2>
+<p><img loading="lazy" decoding="async" width="1280" height="720" src="slides/23_specialist_vs_generalist.webp" alt="路线一专才微调 vs 路线二通才指令微调" /></p>
+<p>SFT 两条路：</p>
+<ol>
+<li><strong>专才</strong>：不同资料把 base 调成翻译／摘要／校对专家。经典：<strong>BERT</strong> 系——不能开箱即用，要按任务再微调（详见 ML2021）。  </li>
+<li><strong>通才</strong>：混杂多任务指令资料，期望测时遇到没见过的任务也能跟。ChatGPT／Gemini 走这条。</li>
+</ol>
+<p>并非「Google＝专才、OpenAI＝通才」这么简单：Google 很早就有 <strong>FLAN</strong>（约 2021）及扩到 <strong>1800</strong> 任务的指令微调；OpenAI 强在产品先上线占声量。</p>
+<p><img loading="lazy" decoding="async" width="1280" height="720" src="slides/24_instructgpt_sft_matters.webp" alt="InstructGPT：少量 SFT 即可大幅抬能力" /></p>
+<p><img loading="lazy" decoding="async" width="1280" height="720" src="slides/25_lima_quality.webp" alt="LIMA：Less is more for alignment" /></p>
+<ul>
+<li><strong>InstructGPT</strong>（约 2022 年初，三阶段讲得清楚的上古论文；GPT-4 后细节变少）：SFT 约 <strong>一万多笔</strong> 仍极有效——最小 SFT 模型可与最大未 SFT（仅好 Prompt／ICL）模型打平量级。  </li>
+<li><strong>Llama 2</strong>：SFT 约 <strong>27,540</strong> 笔；厂商代采上百万笔也未必更好 → <strong>宁要数万高质，不要百万低质</strong>。章节精神：<strong>Quality is all you need</strong>。  </li>
+<li><strong>LIMA</strong>（Less Is More for Alignment）：约 <strong>1000</strong> 笔精选（论坛精选＋手写）指令对，挑战「对齐必须海量标注」。</li>
+</ul>
+<hr />
+<h2 id="10-合成资料response-tuning-与不训练小技巧">10. 合成资料、Response Tuning 与「不训练」小技巧</h2>
+<p><img loading="lazy" decoding="async" width="1280" height="720" src="slides/26_synthetic_data_distill.webp" alt="用更强模型合成回答做蒸馏式 SFT" /></p>
+<p>网上爬「问题＋ChatGPT 答」再拿去 SFT／蒸馏，常能显著抬分（课堂举在某 base 上从低分拉到 7–8、在 Llama 3 系列上接近甚至超过官方 instruction 模型等数字——<strong>以屏幕实验图为准</strong>）。「怪资料」有时也能激发指令跟随。</p>
+<p><img loading="lazy" decoding="async" width="1280" height="720" src="slides/27_response_tuning.webp" alt="Response Tuning：可以没有问题只有回答" /></p>
+<p><strong>Response Tuning</strong>：输入几乎只有「Assistant:」之类模板，直接学生成「好回答」，不给问题。在 Llama 3 8B／Gemma 2 9B 等 base 上，与完整 Instruction Tuning（Alpaca／Dolly／LIMA 等语料）比，<strong>可接受率差距不如直觉中大</strong>。</p>
+<p><img loading="lazy" decoding="async" width="1280" height="720" src="slides/28_no_train_hacks.webp" alt="不训练：调高 EOS、改 token 偏好、降重复" /></p>
+<p>更极端论文：<strong>Instruction Following without Instruction Tuning</strong>——几乎不训，只改解码：</p>
+<ol>
+<li>提高 <strong>结束符（EOS）</strong> 概率（对齐模型常更会「说完」）；  </li>
+<li>手动压低／抬高某些标点或风格 token；  </li>
+<li>对已出现过的 token 加 <strong>重复惩罚</strong>。</li>
+</ol>
+<p>三招齐下，base 对上正常 instruction 模型的胜率可从约 <strong>2.4% → 24%</strong> 量级（屏幕数字）。说明：<strong>SFT 很神奇，激发能力的方法很多，不一定要海量标注。</strong></p>
+<hr />
+<h2 id="11-rlhf从标准答案到人类回馈reward">11. RLHF：从标准答案到人类回馈（Reward）</h2>
+<p><img loading="lazy" decoding="async" width="1280" height="720" src="slides/29_rlhf_thumbs.webp" alt="界面上的赞／倒赞" /></p>
+<p><img loading="lazy" decoding="async" width="1280" height="720" src="slides/30_human_teacher_vs_judge.webp" alt="人从老师变为裁判" /></p>
+<p>产品里常见赞／倒赞；Claude 的 system prompt 甚至引导用户点倒赞以收集回馈（第 2 讲提过）。RLHF 研究：<strong>这些回馈如何训练 LM</strong>。</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th></th>
+<th>SFT</th>
+<th>RLHF</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>人的角色</td>
+<td><strong>老师</strong>（写出标准答）</td>
+<td><strong>裁判</strong>（模型先答，人说好不好）</td>
+</tr>
+<tr>
+<td>答案来源</td>
+<td>人写</td>
+<td><strong>模型自己生成</strong></td>
+</tr>
+<tr>
+<td>Loss</td>
+<td>与标准答的 CE 之和</td>
+<td>人类分数／<strong>reward</strong> 的聚合（习惯上分数越高越好，作 Loss 时常取负）</td>
+</tr>
+</tbody></table>
+</div><p><img loading="lazy" decoding="async" width="1280" height="720" src="slides/31_reward_model.webp" alt="一二阶段逐步 token CE；三阶段整段评价" /></p>
+<p>一二阶段：对每个训练 token 算 CE（<span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8333em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal">L</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">1</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.8333em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal">L</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.313em;"></span><span class="minner">⋯</span></span></span></span>）再求和 —— <strong>Supervised</strong>；预训练因标签几乎「免费」而得名 Self-Supervised。</p>
+<p>三阶段：模型接到 EOS，人给整段一个分数（二元赞踩最常见；0–5 也可但更累）。<strong>这就是 Reinforcement Learning 语境下的 reward。</strong></p>
+<hr />
+<h2 id="12-为何-rl-难优化又为何仍要做">12. 为何 RL 难优化，又为何仍要做</h2>
+<p><img loading="lazy" decoding="async" width="1280" height="720" src="slides/32_whole_sequence_loss.webp" alt="有标准答才好算梯度；纯 reward 难估 ∂R/∂θ" /></p>
+<p><img loading="lazy" decoding="async" width="1280" height="720" src="slides/33_process_vs_outcome.webp" alt="只问过程 vs 只问结果" /></p>
+<p><strong>难点</strong>：GD 需要梯度。CE 对参数可微；人对整段给的 reward，人走了你无法问「θ 微扰后分数怎么变」，且人不知道模型内部，<strong>很难从 reward 直接反传</strong>。律诗写十句被踩，模型可能瞎猜是「意境不够」而不是句数错——<strong>有标准答案学习 vs 只有 reward</strong> 差在这里。</p>
+<p><strong>仍要做 RL 的理由（课堂）</strong>：</p>
+<ol>
+<li><strong>一二阶段只问过程（每个 token 对不对），不问整段结果好不好</strong>；CE 最低的接法未必是人最喜欢的整段回答。三阶段 <strong>只问结果</strong>：整段好不好才与人类感知对齐。  </li>
+<li><strong>因材施教</strong>：SFT 资料人人相同；RL 资料是 <strong>该模型自己生成的</strong>，针对它的痛点给回馈。数学题例：模型只会笨方法 A 列式却算错；老师硬教聪明方法 B，它可能学不会只靠背；不如在它已会的 A 路线上教「怎么算对」——RL 更接近后者。</li>
+</ol>
+<p><img loading="lazy" decoding="async" width="1280" height="720" src="slides/34_rl_personalized_feedback.webp" alt="RL 资料针对模型自身痛点" /></p>
+<hr />
+<h2 id="13-围棋类比policy-gradient-精神reward-modelrlaif">13. 围棋类比、Policy Gradient 精神、Reward Model／RLAIF</h2>
+<p><img loading="lazy" decoding="async" width="1280" height="720" src="slides/35_actor_env_reward.webp" alt="Actor／Environment／Reward 经典说法" /></p>
+<p><img loading="lazy" decoding="async" width="1280" height="720" src="slides/36_go_analogy.webp" alt="AlphaGo：未完成棋局 → 下一步" /></p>
+<p><img loading="lazy" decoding="async" width="1280" height="720" src="slides/37_lm_as_rl_agent.webp" alt="语言模型：未完成句子 → 下一 token" /></p>
+<p>经典 RL：agent 观察环境 → 选 action → 得 reward；学最好的 <strong>policy</strong>。围棋：观察＝盘面，action＝落子，多数步 reward=0，终局 +1／-1。</p>
+<p>与 LM 类比：</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th></th>
+<th>围棋 agent</th>
+<th>语言模型</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>输入</td>
+<td>未完成棋局</td>
+<td>未完成句子</td>
+</tr>
+<tr>
+<td>输出</td>
+<td>下一步落子（多类分类）</td>
+<td>下一 token（多类分类）</td>
+</tr>
+</tbody></table>
+</div><p>看懂类比后，Atari／围棋文献里的方法才方便映射到 LM。LM 常用 <strong>Policy Gradient</strong> 家族：<strong>PPO</strong>、作业会碰到的 <strong>DPO</strong>，以及 KTO、DeepSeek 用的 <strong>GRPO</strong> 等一堆「×PO」。本讲不推公式（指向 ML2016／2018／2021 录影）；<strong>精神</strong>是：</p>
+<p><img loading="lazy" decoding="async" width="1280" height="720" src="slides/38_policy_gradient_pointer.webp" alt="Policy Gradient：好答案当正例拉近，坏答案加负号拉远" /></p>
+<ul>
+<li>人说「玉山」好 → 当正例，<strong>像监督学习一样拉近</strong>；  </li>
+<li>人说「我不知道」坏 → 同一套式子加负号，<strong>拉远（maximize CE）</strong>。</li>
+</ul>
+<p>文献式子很繁，但直觉可收成「有时拉近、有时拉远」。</p>
+<p><strong>RLAIF</strong>：把 Human 换成 AI 给 feedback；打分模型叫 <strong>Reward Model</strong>。InstructGPT 时代已用约 <strong>7B</strong> 级模型微调成 reward model，用人类偏好资料教它打分，再无限复用。也可以 <strong>self-rewarding</strong>：生成与打分是同一模型——生成难、挑错相对易，故「自己改自己」的文献很多且常报有效。</p>
+<hr />
+<h2 id="14-三阶段总收束">14. 三阶段总收束</h2>
+<p><img loading="lazy" decoding="async" width="1280" height="720" src="slides/39_summary_three_stages.webp" alt="三阶段回顾" /></p>
+<p><img loading="lazy" decoding="async" width="1280" height="720" src="slides/40_closing_homework.webp" alt="课程段落结束，后续作业" /></p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>阶段</th>
+<th>学习类型</th>
+<th>资料从哪来</th>
+<th>在学什么</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Pre-training</td>
+<td>Self-supervised</td>
+<td>海量网络文本（经清洗）</td>
+<td>文字接龙／语言与世界统计</td>
+</tr>
+<tr>
+<td>SFT</td>
+<td>Supervised</td>
+<td>人类（或合成）指令–回答</td>
+<td>接龙，但教材是「该怎么答」</td>
+</tr>
+<tr>
+<td>RLHF／RLAIF</td>
+<td>RL（reward）</td>
+<td>模型自生成＋人／AI 回馈</td>
+<td>仍是接龙更新；对好拉近、对坏拉远</td>
+</tr>
+</tbody></table>
+</div><p><strong>一句话</strong>：一二三阶段都在学文字接龙；差在 <strong>训练资料与 Loss／回馈怎么定义</strong>。算法外表再花哨，课堂要你抓住的是这个观念。</p>
+<hr />
+<hr />
+<h2 id="附录-a一二阶段-loss-vs-三阶段-reward对照板书">附录 A：一二阶段 Loss vs 三阶段 Reward（对照板书）</h2>
+<p><strong>一二阶段（对每个监督 token）</strong></p>
+<p>给定上下文，模型输出分布 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord"><span class="mord mathnormal">p</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3361em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight" style="margin-right:0.0278em;">θ</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mopen">(</span><span class="mord">⋅</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">∣</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord text"><span class="mord">context</span></span><span class="mclose">)</span></span></span></span>，真值 token 为 one-hot，逐位置 Cross-Entropy <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8778em;vertical-align:-0.1944em;"></span><span class="mord"><span class="mord mathnormal">L</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">1</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord"><span class="mord mathnormal">L</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="minner">…</span></span></span></span>，再</p>
+<span class="katex-display"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal">L</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:2.3277em;vertical-align:-1.2777em;"></span><span class="mop op-limits"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.05em;"><span style="top:-1.8723em;margin-left:0em;"><span class="pstrut" style="height:3.05em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">i</span></span></span><span style="top:-3.05em;"><span class="pstrut" style="height:3.05em;"></span><span><span class="mop op-symbol large-op">∑</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:1.2777em;"><span></span></span></span></span></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord"><span class="mord mathnormal">L</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3117em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">i</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span></span>
+<p>最小化 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal">L</span></span></span></span>（Self-／Supervised Learning）。</p>
+<p><strong>三阶段</strong></p>
+<p>模型生成整段直到 EOS，人类（或 reward model）给标量分数 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mord mathnormal" style="margin-right:0.0278em;">r</span></span></span></span>（赞=+，踩=− 等）。习惯上分数越高越好，训练时常优化 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6667em;vertical-align:-0.0833em;"></span><span class="mord">−</span><span class="mord mathnormal" style="margin-right:0.0278em;">r</span></span></span></span> 的聚合。  </p>
+<p><strong>Policy Gradient 课堂精神（非完整公式）</strong></p>
+<ul>
+<li><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.5782em;vertical-align:-0.0391em;"></span><span class="mord mathnormal" style="margin-right:0.0278em;">r</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">&gt;</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">0</span></span></span></span>（好回答）：把该序列当正例，<strong>减小</strong>与该序列的 CE（拉近）。  </li>
+<li><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.5782em;vertical-align:-0.0391em;"></span><span class="mord mathnormal" style="margin-right:0.0278em;">r</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">&lt;</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">0</span></span></span></span>（坏回答）：同一套更新加负号，<strong>增大</strong>与该序列的 CE（拉远／maximize CE）。</li>
+</ul>
+<p>完整 PPO／DPO／GRPO 另有重要性采样、KL 约束、成对偏好等——本讲不展开。</p>
+<hr />
+<h2 id="附录-b人类参与模式对照">附录 B：人类参与模式对照</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th></th>
+<th>SFT</th>
+<th>RLHF</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>问题谁出</td>
+<td>人（或合成）</td>
+<td>人（或题库）</td>
+</tr>
+<tr>
+<td>回答谁写</td>
+<td><strong>人</strong>（标准答）</td>
+<td><strong>模型</strong></td>
+</tr>
+<tr>
+<td>人做什么</td>
+<td>当老师写示范</td>
+<td>当裁判点赞踩</td>
+</tr>
+<tr>
+<td>模型痛点</td>
+<td>未必对准（老师爱教 B 解法，学生只会 A）</td>
+<td>回馈针对<strong>自己生成的失败模式</strong></td>
+</tr>
+<tr>
+<td>可扩展</td>
+<td>标注贵</td>
+<td>Reward model／RLAIF 可复用打分</td>
+</tr>
+</tbody></table>
+</div><hr />
+<h2 id="附录-c本讲提到的延伸阅读屏幕留链以投影片为准">附录 C：本讲提到的延伸阅读（屏幕留链，以投影片为准）</h2>
+<ul>
+<li>Pre-training／资料与缩放：Chinchilla；DataComp；FineWeb；OLMo 训练故事  </li>
+<li>SFT／对齐资料效率：InstructGPT；Llama 2；LIMA；FLAN  </li>
+<li>能力激发怪招：Response Tuning；Instruction Following without Instruction Tuning  </li>
+<li>RL 基础：ML2021 强化学习系列；Policy Gradient 数学见 ML2016；PPO 演化见 ML2018  </li>
+<li>作业：实现 SFT + RLHF／DPO 一类偏好优化（以助教当周说明为准）</li>
+</ul>
+<h2 id="15-工程经验">15. 工程经验</h2>
+<ol>
+<li><strong>先对齐问题再选阶段</strong>：缺知识／接龙不稳 → 看预训练资料与算力配方；会续写不会当助手 → SFT；CE 很好但用户仍嫌弃 → 考虑 RLHF／偏好优化。  </li>
+<li><strong>阶段串联靠同一架构与权重继承</strong>；乱换骨架会浪费预训练。  </li>
+<li><strong>15T 量级不是「堆字」而是清洗后的有效信号</strong>；垃圾串可以毁掉训练。  </li>
+<li><strong>Chinchilla：在算力预算内同时规划模型大小与 token 数</strong>，不要只卷参数量。  </li>
+<li><strong>SFT 重质不重量</strong>（InstructGPT／Llama 2／LIMA）；通才路线靠任务多样与高质量示范，不靠百万垃圾指令。  </li>
+<li><strong>别假设 SFT 能塞进没在预训练出现过的冷知识</strong>；重要事实要在预训练多视角覆盖。  </li>
+<li><strong>合成资料／蒸馏很强，但要防风格坍缩与老师模型偏见</strong>。  </li>
+<li><strong>Response Tuning／解码 hack 说明「对齐」有很大表面行为成分</strong>——评测要看真任务，不要只看会不会说话。  </li>
+<li><strong>RL 优化难但目标更贴用户</strong>；能算清 reward／偏好再上 PPO／DPO 等。  </li>
+<li><strong>Reward model／RLAIF 是规模化的关键</strong>；self-reward 有用是因为「验算往往易过解题」。  </li>
+<li><strong>作业</strong>：重点练 SFT＋RLHF（或 DPO 等）；对照本讲「拉近／拉远」直觉读公式会轻松很多。</li>
+</ol>
+<hr />
+<h2 id="16-数字核对与口播勘误">16. 数字核对与口播勘误</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>项目</th>
+<th>记录</th>
+<th>说明</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>官方标题</td>
+<td>【生成式人工智慧與機器學習導論2025】第 7 講：大型語言模型的學習歷程</td>
+<td>yt-dlp <code>title</code></td>
+</tr>
+<tr>
+<td>时长</td>
+<td>≈7114.60 s（约 1:58:35）</td>
+<td>ffprobe</td>
+</tr>
+<tr>
+<td>字幕</td>
+<td>YouTube <code>zh-TW</code></td>
+<td>口误「通财／通才」「Find Tune／Fine-tune」「元模型／语言模型」等已按上下文改正</td>
+</tr>
+<tr>
+<td>课程页 PDF</td>
+<td><a href="https://speech.ee.ntu.edu.tw/~hylee/GenAI-ML/2025-fall-course-data/LLMtraining.pdf">LLMtraining.pdf</a></td>
+<td>大型语言模型的学习历程</td>
+</tr>
+<tr>
+<td>15T／1500 km／4756 年</td>
+<td>口播估算</td>
+<td>用于建立数量级直觉</td>
+</tr>
+<tr>
+<td>Microwave GAN／DataComp 比例</td>
+<td>~20%→~13%…</td>
+<td>以屏幕图为准</td>
+</tr>
+<tr>
+<td>Physics of LM 准确率 0→96%</td>
+<td>课堂实验叙述</td>
+<td>条件：单版本 vs 多版本人物简介</td>
+</tr>
+<tr>
+<td>InstructGPT SFT ~1万+；Llama2 SFT 27540；LIMA ~1000</td>
+<td>口播／论文</td>
+<td>核对时以原论文为准</td>
+</tr>
+<tr>
+<td>无训练 hack 胜率 2.4%→24%</td>
+<td>口播</td>
+<td>以屏幕为准</td>
+</tr>
+<tr>
+<td>DeepSeek 口播「D6 V3」</td>
+<td>应为 <strong>DeepSeek-V3</strong> 一类</td>
+<td>以屏幕文字为准</td>
+</tr>
+<tr>
+<td>Policy Gradient／PPO／DPO</td>
+<td>本讲只讲精神</td>
+<td>推导见往年录影链</td>
+</tr>
+</tbody></table>
+</div><p><strong>未清晰处</strong>：部分论文曲线与远景表格在 720p 下偏糊；关键结论已与口播交叉记录。RL 算法细节刻意快进，完整数学不在本讲范围。</p>
+<hr />
+<h2 id="附一张表带走">附：一张表带走</h2>
+<p><strong>Pre-train</strong> 读遍（清洗后的）互联网学会接龙 → <strong>SFT</strong> 用少量高质示范学会「像助手一样答」→ <strong>RLHF</strong> 用整段偏好／reward 把「人觉得好」写进目标；三者都是文字接龙，换的是教材与评分方式。</p>
+</article>
+ <div class="adjacent"><a href="../GenAI-ML-2025-Lecture-06-Training-Neural-Nets-Tips-notes/">上一节 <strong>训练神经网络的诀窍</strong></a><a href="../GenAI-ML-2025-Lecture-08-Lifelong-Learning-notes/">下一节 <strong>通用模型的终身学习 →</strong></a></div>
+ </div><aside class="rail"><div><h3><svg aria-hidden="true" class="lucide lucide-list" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M3 5h.01" /> <path d="M3 12h.01" /> <path d="M3 19h.01" /> <path d="M8 5h13" /> <path d="M8 12h13" /> <path d="M8 19h13" /> </svg>本节目录</h3><nav class="toc" aria-label="本节目录"><a href="#目录">目录</a><a href="#1-开场三阶段与-alignment">1. 开场：三阶段与 Alignment</a><a href="#2-文字接龙仍是分类阶段之间是-initialization">2. 文字接龙仍是分类；阶段之间是 Initialization</a><a href="#3-从机器学习三步骤看主要改的是资料loss">3. 从机器学习三步骤看：主要改的是「资料／Loss」</a><a href="#4-pre-training语言知识世界知识与海量语料">4. Pre-training：语言知识、世界知识与海量语料</a><a href="#5-算力权衡与-chinchilla-scaling-law">5. 算力权衡与 Chinchilla Scaling Law</a><a href="#6-资料品质过滤与有损压缩视角">6. 资料品质、过滤与「有损压缩」视角</a><a href="#7-sft让模型开始回答问题">7. SFT：让模型开始「回答问题」</a><a href="#8-sft-激发能力而非灌入新知识physics-of-lm">8. SFT 激发能力而非灌入新知识（Physics of LM）</a><a href="#9-专才-vs-通才instructgptlimaquality-is-all-you-need">9. 专才 vs 通才；InstructGPT／LIMA：Quality is all you need</a><a href="#10-合成资料response-tuning-与不训练小技巧">10. 合成资料、Response Tuning 与「不训练」小技巧</a><a href="#11-rlhf从标准答案到人类回馈reward">11. RLHF：从标准答案到人类回馈（Reward）</a><a href="#12-为何-rl-难优化又为何仍要做">12. 为何 RL 难优化，又为何仍要做</a><a href="#13-围棋类比policy-gradient-精神reward-modelrlaif">13. 围棋类比、Policy Gradient 精神、Reward Model／RLAIF</a><a href="#14-三阶段总收束">14. 三阶段总收束</a><a href="#附录-a一二阶段-loss-vs-三阶段-reward对照板书">附录 A：一二阶段 Loss vs 三阶段 Reward（对照板书）</a><a href="#附录-b人类参与模式对照">附录 B：人类参与模式对照</a><a href="#附录-c本讲提到的延伸阅读屏幕留链以投影片为准">附录 C：本讲提到的延伸阅读（屏幕留链，以投影片为准）</a><a href="#15-工程经验">15. 工程经验</a><a href="#16-数字核对与口播勘误">16. 数字核对与口播勘误</a><a href="#附一张表带走">附：一张表带走</a></nav>
+ <a class="more" href="../"><svg aria-hidden="true" class="lucide lucide-library" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="m16 6 4 14" /> <path d="M12 6v14" /> <path d="M8 8v12" /> <path d="M4 4v16" /> </svg>系列全部课时</a></div></aside></div>
+ <button id="top" aria-label="返回页首" hidden><svg aria-hidden="true" class="lucide lucide-arrow-up" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="m5 12 7-7 7 7" /> <path d="M12 19V5" /> </svg></button>
+ <dialog id="zoom" aria-label="查看大图"><button aria-label="关闭大图"><svg aria-hidden="true" class="lucide lucide-x" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M18 6 6 18" /> <path d="m6 6 12 12" /> </svg></button><img alt=""></dialog></main>
+<footer class="wrap"><div><b>ML Notes</b> · 李宏毅课程学习笔记</div><div><a class="" href="https://speech.ee.ntu.edu.tw/~hylee/" target="_blank" rel="noopener noreferrer">李宏毅主页</a> <a class="" href="https://vangong1999.github.io/ai-inference/" target="_blank" rel="noopener noreferrer">AI Inference</a> <a class="" href="https://github.com/VanGong1999/hung-yi-lee-learning-notes" target="_blank" rel="noopener noreferrer">GitHub <svg aria-hidden="true" class="lucide lucide-arrow-up-right" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M7 7h10v10" /> <path d="M7 17 17 7" /> </svg></a></div></footer>
+<dialog id="searchBox" aria-label="搜索课程"><div class="search-box"><svg aria-hidden="true" class="lucide lucide-search" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="m21 21-4.34-4.34" /> <circle cx="11" cy="11" r="8" /> </svg><input type="search" autocomplete="off" placeholder="搜课程、概念或关键词" aria-label="搜索关键词" autofocus><button aria-label="关闭搜索"><svg aria-hidden="true" class="lucide lucide-x" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M18 6 6 18" /> <path d="m6 6 12 12" /> </svg></button></div><div class="results"></div></dialog>
+</body></html>

@@ -1,0 +1,560 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>KV Cache · 李宏毅机器学习笔记</title><meta name="description" content="生成下一个词时，哪些历史结果可以复用？从逐步解码计算显存成本，再比较 MQA、GQA、MLA 与滑动窗口的取舍。">
+<link rel="canonical" href="https://vangong1999.github.io/hung-yi-lee-learning-notes/courses/speed-up-llm-generation/02-kv-cache/"><link rel="icon" href="../../../assets/book.svg">
+<script>try{if(localStorage.getItem("lee:theme")==="dark")document.documentElement.dataset.theme="dark"}catch{}</script>
+<link rel="stylesheet" href="../../../assets/katex.css">
+<link rel="stylesheet" href="../../../assets/site.css">
+<script defer src="../../../assets/index.js"></script><script defer src="../../../assets/app.js"></script>
+</head>
+<body data-base="../../../" data-path="courses/speed-up-llm-generation/02-kv-cache/">
+<a class="skip" href="#main">跳至正文</a>
+<header class="top"><div class="wrap bar">
+<a href="../../../" class="brand"><img src="../../../assets/book.svg" width="36" height="36" alt="">ML Notes</a>
+<nav><a href="../../../" >课程总览</a><a href="../../../lessons/" aria-current="page">课时索引</a><a href="../../../history/" >学习记录</a><a href="../../../about/" >关于</a></nav>
+<div class="actions"><button type="button" data-search aria-label="搜索课时"><svg aria-hidden="true" class="lucide lucide-search" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="m21 21-4.34-4.34" /> <circle cx="11" cy="11" r="8" /> </svg></button><button id="theme" aria-label="切换深浅模式"><svg aria-hidden="true" class="lucide lucide-moon" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401" /> </svg><svg aria-hidden="true" class="lucide lucide-sun" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <circle cx="12" cy="12" r="4" /> <path d="M12 2v2" /> <path d="M12 20v2" /> <path d="m4.93 4.93 1.41 1.41" /> <path d="m17.66 17.66 1.41 1.41" /> <path d="M2 12h2" /> <path d="M20 12h2" /> <path d="m6.34 17.66-1.41 1.41" /> <path d="m19.07 4.93-1.41 1.41" /> </svg></button><a class="github" href="https://github.com/VanGong1999/hung-yi-lee-learning-notes" target="_blank" rel="noopener noreferrer"><svg aria-hidden="true" class="lucide lucide-github" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M15 22v-4a4.8 4.8 0 0 0-1-3.5c3 0 6-2 6-5.5.08-1.25-.27-2.48-1-3.5.28-1.15.28-2.35 0-3.5 0 0-1 0-3 1.5-2.64-.5-5.36-.5-8 0C6 2 5 2 5 2c-.3 1.15-.3 2.35 0 3.5A5.403 5.403 0 0 0 4 9c0 3.5 3 5.5 6 5.5-.39.49-.68 1.05-.85 1.65-.17.6-.22 1.23-.15 1.85v4" /> <path d="M9 18c-4.51 2-5-2-7-2" /> </svg><span>GitHub</span></a></div>
+</div></header>
+<main id="main" class="wrap"><div class="progress"></div><div class="crumb"><a href="../../../">课程总览</a><svg aria-hidden="true" class="lucide lucide-chevron-right" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="m9 18 6-6-6-6" /> </svg><a href="../">语言模型推理加速</a></div>
+ <div class="reading"><div class="column">
+ <section class="lesson-head"><small class="eyebrow">第 02 讲 <i></i> 50 张配图</small><h1>KV Cache</h1><p>生成下一个词时，哪些历史结果可以复用？从逐步解码计算显存成本，再比较 MQA、GQA、MLA 与滑动窗口的取舍。</p>
+ <div class="buttons"><a href="#notes" class="btn primary"><svg aria-hidden="true" class="lucide lucide-book-open" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M12 7v14" /> <path d="M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z" /> </svg>阅读笔记</a>
+ <a class="btn" href="https://www.youtube.com/watch?v=fDQaadKysSA" target="_blank" rel="noopener noreferrer"><svg aria-hidden="true" class="lucide lucide-youtube" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M2.5 17a24.12 24.12 0 0 1 0-10 2 2 0 0 1 1.4-1.4 49.56 49.56 0 0 1 16.2 0A2 2 0 0 1 21.5 7a24.12 24.12 0 0 1 0 10 2 2 0 0 1-1.4 1.4 49.55 49.55 0 0 1-16.2 0A2 2 0 0 1 2.5 17" /> <path d="m10 15 5-3-5-3z" /> </svg>YouTube 原课<svg aria-hidden="true" class="lucide lucide-arrow-up-right" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M7 7h10v10" /> <path d="M7 17 17 7" /> </svg></a>
+ <a class="btn" href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/inference.pdf" target="_blank" rel="noopener noreferrer"><svg aria-hidden="true" class="lucide lucide-file-text" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z" /> <path d="M14 2v5a1 1 0 0 0 1 1h5" /> <path d="M10 9H8" /> <path d="M16 13H8" /> <path d="M16 17H8" /> </svg>讲义 PDF<svg aria-hidden="true" class="lucide lucide-arrow-up-right" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M7 7h10v10" /> <path d="M7 17 17 7" /> </svg></a></div><p class="resource">两讲共用这份推理加速讲义。</p>
+ 
+ </section>
+ <details class="mobile-toc"><summary>本节目录</summary><nav class="toc" aria-label="本节目录"><a href="#目录">目录</a><a href="#1-开场cache-与钱">1. 开场：Cache 与「钱」</a><a href="#2-prefilldecode-与-kv-cache-在算什么">2. Prefill／Decode 与 KV Cache 在算什么</a><a href="#3-为什么-kv-cache-会撑爆仓库hbm">3. 为什么 KV Cache 会撑爆「仓库」（HBM）</a><a href="#4-gemma-2-实算每-token-要吃多少记忆体">4. Gemma 2 实算：每 token 要吃多少记忆体</a><a href="#5-multi-query-attention-与-grouped-query-attention">5. Multi-Query Attention 与 Grouped-Query Attention</a><a href="#6-multi-head-latent-attentiondeepseek压缩却几乎不解压">6. Multi-Head Latent Attention（DeepSeek）：压缩却几乎不解压</a><a href="#7-sliding-window-attention">7. Sliding Window Attention</a><a href="#8-streaming-llm窗口外还要留住开头-token">8. Streaming LLM：窗口外还要留住开头 token</a><a href="#9-pruning-kv-cache丢掉没人-attend-的-kv">9. Pruning KV Cache：丢掉没人 attend 的 K／V</a><a href="#10-跨对话的-cache-与-prompt-caching跟钱有关">10. 跨对话的 Cache 与 Prompt Caching（跟钱有关）</a><a href="#11-结论总表与-speculative-decoding-对照">11. 结论总表与 Speculative Decoding 对照</a><a href="#12-工程经验">12. 工程经验</a><a href="#13-数字核对与口播勘误">13. 数字核对与口播勘误</a><a href="#本讲收束">本讲收束</a></nav></details>
+ <div id="notes" class="tools"><b>课堂笔记</b><button id="mark" aria-pressed="false"><svg aria-hidden="true" class="lucide lucide-circle-check" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <circle cx="12" cy="12" r="10" /> <path d="m9 12 2 2 4-4" /> </svg><span>标为已读</span></button><button data-font="-1" aria-label="缩小字号">A−</button><button data-font="1" aria-label="放大字号">A+</button><button id="print" aria-label="打印或另存为 PDF" title="打印或另存为 PDF"><svg aria-hidden="true" class="lucide lucide-printer" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2" /> <path d="M6 9V3a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v6" /> <rect x="6" y="14" width="12" height="8" rx="1" /> </svg></button></div>
+ <article><blockquote>
+<p><strong>讲者</strong>：Hung-yi Lee（李宏毅）<br /><strong>影片</strong>：<a href="https://www.youtube.com/watch?v=fDQaadKysSA">YouTube <code>fDQaadKysSA</code></a>（约 38:33）<br /><strong>课程页</strong>：<a href="https://speech.ee.ntu.edu.tw/~hylee/ml/2026-spring.php">NTU ML 2026 Spring</a><br /><strong>官方投影片</strong>：<a href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/inference.pdf">inference.pdf</a>（与 1/2 Flash Attention 同一份；本讲对应 KV Cache 及后续变形／跨对话 Cache 段落）<br /><strong>系列前半</strong>：加快语言模型生成速度 (1/2)：Flash Attention（仓库／工作台、少搬资料）；本文件可独立阅读本讲内容。</p>
+</blockquote>
+<p><strong>字幕说明</strong>：YouTube <code>zh-TW</code> 列在 <strong>Available automatic captions</strong>（自动字幕／ASR）。公式、表格数字、模型规格<strong>以课堂画面与官方讲义为准</strong>；口播与画面不一致处见文末「数字核对与口播勘误」。</p>
+<p><strong>范围</strong>：本影片实际讲到的内容——KV Cache 原理与显存压力、MQA／GQA、MLA、Sliding Window、Streaming LLM、Pruning KV Cache、跨对话／Prompt Caching，以及总结表中对 Speculative Decoding 的对照（细节指路旧课／作业）。不含另开的 Speculative Decoding 专讲全文。</p>
+<hr />
+<h2 id="目录">目录</h2>
+<ol>
+<li><a href="#1-%E5%BC%80%E5%9C%BAcache-%E4%B8%8E%E9%92%B1">开场：Cache 与「钱」</a></li>
+<li><a href="#2-prefilldecode-%E4%B8%8E-kv-cache-%E5%9C%A8%E7%AE%97%E4%BB%80%E4%B9%88">Prefill／Decode 与 KV Cache 在算什么</a></li>
+<li><a href="#3-%E4%B8%BA%E4%BB%80%E4%B9%88-kv-cache-%E4%BC%9A%E6%92%91%E7%88%86%E4%BB%93%E5%BA%93hbm">为什么 KV Cache 会撑爆「仓库」（HBM）</a></li>
+<li><a href="#4-gemma-2-%E5%AE%9E%E7%AE%97%E6%AF%8F-token-%E8%A6%81%E5%90%83%E5%A4%9A%E5%B0%91%E8%AE%B0%E5%BF%86%E4%BD%93">Gemma 2 实算：每 token 要吃多少记忆体</a></li>
+<li><a href="#5-multi-query-attention-%E4%B8%8E-grouped-query-attention">Multi-Query Attention 与 Grouped-Query Attention</a></li>
+<li><a href="#6-multi-head-latent-attentiondeepseek%E5%8E%8B%E7%BC%A9%E5%8D%B4%E5%87%A0%E4%B9%8E%E4%B8%8D%E8%A7%A3%E5%8E%8B">Multi-Head Latent Attention（DeepSeek）：压缩却几乎不解压</a></li>
+<li><a href="#7-sliding-window-attention">Sliding Window Attention</a></li>
+<li><a href="#8-streaming-llm%E7%AA%97%E5%8F%A3%E5%A4%96%E8%BF%98%E8%A6%81%E7%95%99%E4%BD%8F%E5%BC%80%E5%A4%B4-token">Streaming LLM：窗口外还要留住开头 token</a></li>
+<li><a href="#9-pruning-kv-cache%E4%B8%A2%E6%8E%89%E6%B2%A1%E4%BA%BA-attend-%E7%9A%84-kv">Pruning KV Cache：丢掉没人 attend 的 K／V</a></li>
+<li><a href="#10-%E8%B7%A8%E5%AF%B9%E8%AF%9D%E7%9A%84-cache-%E4%B8%8E-prompt-caching%E8%B7%9F%E9%92%B1%E6%9C%89%E5%85%B3">跨对话的 Cache 与 Prompt Caching（跟钱有关）</a></li>
+<li><a href="#11-%E7%BB%93%E8%AE%BA%E6%80%BB%E8%A1%A8%E4%B8%8E-speculative-decoding-%E5%AF%B9%E7%85%A7">结论总表与 Speculative Decoding 对照</a></li>
+<li><a href="#12-%E5%B7%A5%E7%A8%8B%E7%BB%8F%E9%AA%8C">工程经验</a></li>
+<li><a href="#13-%E6%95%B0%E5%AD%97%E6%A0%B8%E5%AF%B9%E4%B8%8E%E5%8F%A3%E6%92%AD%E5%8B%98%E8%AF%AF">数字核对与口播勘误</a></li>
+</ol>
+<hr />
+<h2 id="1-开场cache-与钱">1. 开场：Cache 与「钱」</h2>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/01_title.webp" alt="KV Cache 标题页" /></p>
+<p>本堂是「加快语言模型生成速度」的下半段，主题是 <strong>KV Cache</strong>。</p>
+<p><strong>关键点</strong>：</p>
+<ul>
+<li>Cache 的发音与英文 **cash（钱）**一样；</li>
+<li>后面会看到它确实<strong>跟计费／成本</strong>有关（跨对话 Prompt Caching 的折扣）。</li>
+</ul>
+<hr />
+<h2 id="2-prefilldecode-与-kv-cache-在算什么">2. Prefill／Decode 与 KV Cache 在算什么</h2>
+<h3 id="21-生成两段prefill-与-decode">2.1 生成两段：Prefill 与 Decode</h3>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/02_generation_overview.webp" alt="语言模型如何生成总览" /></p>
+<p>回顾生成流程：人类 Prompt 进入模型，模型做文字接龙（例：「李宏毅几班」→「大」→「金」→结束符）。整段可看成：</p>
+<ul>
+<li><strong>Prefill</strong>：一次吃进较长的输入 sequence；</li>
+<li><strong>Decode</strong>：之后<strong>一个一个</strong>吐出新 token，并把新 token 再当输入。</li>
+</ul>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/03_prefill_label.webp" alt="标示 Prefill" /></p>
+<h3 id="22-prefill算出整段的-qkv-并做-attention">2.2 Prefill：算出整段的 Q／K／V 并做 Attention</h3>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/04_prefill_attn.webp" alt="Prefill 时多个位置的 Attention" /></p>
+<p>假设 prompt 有 3 个 token，各得到 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8778em;vertical-align:-0.1944em;"></span><span class="mord mathnormal">Q</span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord mathnormal" style="margin-right:0.0715em;">K</span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord mathnormal" style="margin-right:0.2222em;">V</span></span></span></span>：</p>
+<ul>
+<li><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.625em;vertical-align:-0.1944em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0359em;">q</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:-0.0359em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">1</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span> 与 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8444em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0315em;">k</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:-0.0315em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">1</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span> 算 weight，乘 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.5806em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0359em;">v</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:-0.0359em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">1</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span> 得 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.5806em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal">o</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">1</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span>；</li>
+<li><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.625em;vertical-align:-0.1944em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0359em;">q</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:-0.0359em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span> 与前面的 key 算 weight，对 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.625em;vertical-align:-0.1944em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0359em;">v</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:-0.0359em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">1</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0359em;">v</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:-0.0359em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span> 加权得 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.5806em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal">o</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span>；</li>
+<li><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.625em;vertical-align:-0.1944em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0359em;">q</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:-0.0359em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">3</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span> 同理得 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.5806em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal">o</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">3</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span>。</li>
+</ul>
+<p><strong><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.625em;vertical-align:-0.1944em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0359em;">q</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:-0.0359em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">1</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0359em;">q</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:-0.0359em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0359em;">q</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:-0.0359em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">3</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span> 这三路输出可以平行算</strong>。算完后：</p>
+<ul>
+<li><strong>丢掉 Q</strong>（之后用不到旧的 query）；</li>
+<li><strong>把 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8444em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0315em;">k</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:-0.0315em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">1</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="minner">…</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0315em;">k</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:-0.0315em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">3</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span>、<span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.5806em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0359em;">v</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:-0.0359em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">1</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="minner">…</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0359em;">v</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:-0.0359em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">3</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span> 存下来</strong>。</li>
+</ul>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/05_kv_cache_store.webp" alt="把 K 与 V 存成 KV Cache" /></p>
+<p><strong>把已经算出来的 K 与 V 存下来，就叫 KV Cache。</strong> 概念本身非常单纯。</p>
+<h3 id="23-decode新-token-只算自己的-qkv重用旧的-kv">2.3 Decode：新 token 只算自己的 QKV，重用旧的 K／V</h3>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/06_decode_with_cache.webp" alt="Decode 时用 cache 里的 K／V" /></p>
+<p>模型生出第 4 个 token 后，它会变成新输入，得到 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8889em;vertical-align:-0.1944em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0359em;">q</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:-0.0359em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">4</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0315em;">k</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:-0.0315em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">4</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0359em;">v</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:-0.0359em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">4</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span>。</p>
+<p>若每次都把「前面全部 token + 新 token」重跑一遍、<strong>重算旧的 K／V</strong>，会非常耗时（要把输入再乘 transformation matrix）。</p>
+<p>有了 KV Cache：</p>
+<ul>
+<li><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.625em;vertical-align:-0.1944em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0359em;">q</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:-0.0359em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">4</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span> 直接与已存的 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8444em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0315em;">k</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:-0.0315em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">1</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="minner">…</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0315em;">k</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:-0.0315em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">3</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span> 以及新的 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8444em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0315em;">k</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:-0.0315em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">4</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span> 做 Attention；</li>
+<li>再对 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.5806em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0359em;">v</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:-0.0359em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">1</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="minner">…</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0359em;">v</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:-0.0359em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">4</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span> 做 weighted sum 得到输出；</li>
+<li>第 5 个 token 同理：只算 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8889em;vertical-align:-0.1944em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0359em;">q</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:-0.0359em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">5</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0315em;">k</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:-0.0315em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">5</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0359em;">v</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:-0.0359em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">5</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span>，前面的 K／V <strong>不必重算</strong>。</li>
+</ul>
+<p><strong>关键点</strong>：<strong>Q 不用 cache；只有 K 与 V 要 cache。</strong> 目的是省下重复投影与重复计算的时间。</p>
+<hr />
+<h2 id="3-为什么-kv-cache-会撑爆仓库hbm">3. 为什么 KV Cache 会撑爆「仓库」（HBM）</h2>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/07_hbm_sram.webp" alt="HBM 仓库与 SRAM 工作台" /></p>
+<p>承接上半堂的比喻：运算在小<strong>工作台（SRAM）<strong>上很快，但资料主要躺在大</strong>仓库（HBM）</strong>。大家常以为仓库很大、什么都放得下。</p>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/08_warehouse_explode.webp" alt="仓库被 KV Cache 撑爆的示意" /></p>
+<p><strong>KV Cache 却可以直接把你以为很大的仓库撑爆。</strong> 原因至少两个：</p>
+<ol>
+<li><strong>每个输入／输出 token 都要再存一组 K／V</strong>；sequence 一长，cache 线性变长。  </li>
+<li><strong>不是只有一组 K／V</strong>：标准是 <strong>Multi-Head Attention</strong>，很多个 head，每头各有自己的 K／V。</li>
+</ol>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/09_single_head_kv.webp" alt="单一 head 的一长排 K／V" /></p>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/10_multihead_kv.webp" alt="Multi-Head：多排 K／V 同时要存" /></p>
+<hr />
+<h2 id="4-gemma-2-实算每-token-要吃多少记忆体">4. Gemma 2 实算：每 token 要吃多少记忆体</h2>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/11_gemma2_table.webp" alt="Gemma 2 架构表" /></p>
+<p>以 <strong>Gemma 2</strong> 文件中的表格为例（课堂聚焦 <strong>27B</strong>）：</p>
+<ul>
+<li><strong>46 layers</strong>；</li>
+<li>Attention 标成 <strong>GQA（Grouped-Query Attention）</strong>（稍后细讲；计算时先「假装」成一般 multi-head 来估上限压力）；</li>
+<li>表上 <strong>Num heads = 32</strong>，<strong>Num KV heads = 16</strong>，<strong>Head size = 128</strong>（27B）。</li>
+</ul>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/12_kv_memory_calc.webp" alt="每 token KV Cache 位元组计算" /></p>
+<p>课堂画面公式（以屏幕为准）：</p>
+<span class="katex-display"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:5.7em;vertical-align:-2.6em;"></span><span class="mord"><span class="mtable"><span class="col-align-r"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:3.1em;"><span style="top:-5.1em;"><span class="pstrut" style="height:2.84em;"></span><span class="mord"></span></span><span style="top:-3.6em;"><span class="pstrut" style="height:2.84em;"></span><span class="mord"></span></span><span style="top:-2.1em;"><span class="pstrut" style="height:2.84em;"></span><span class="mord"></span></span><span style="top:-0.6em;"><span class="pstrut" style="height:2.84em;"></span><span class="mord"></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:2.6em;"><span></span></span></span></span></span><span class="col-align-l"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:3.1em;"><span style="top:-5.26em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord"></span><span class="mord text"><span class="mord">Each token:</span></span></span></span><span style="top:-3.76em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord"></span><span class="mord">46</span><span class="mspace"> </span><span class="mopen">(</span><span class="mord"><span class="mord mathrm">layers</span></span><span class="mclose">)</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">×</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mord">32</span><span class="mspace"> </span><span class="mopen">(</span><span class="mord"><span class="mord mathrm">heads</span></span><span class="mclose">)</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">×</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mord">128</span><span class="mspace"> </span><span class="mopen">(</span><span class="mord"><span class="mord mathrm">dim</span></span><span class="mclose">)</span></span></span><span style="top:-2.26em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord"></span><span class="mspace" style="margin-right:1em;"></span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">×</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mord">2</span><span class="mspace"> </span><span class="mopen">(</span><span class="mord"><span class="mord mathrm">FP16</span><span class="mspace"> </span><span class="mord mathrm">bytes</span></span><span class="mclose">)</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">×</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mord">2</span><span class="mspace"> </span><span class="mopen">(</span><span class="mord"><span class="mord mathrm">K</span><span class="mspace"> </span><span class="mord mathrm">and</span><span class="mspace"> </span><span class="mord mathrm" style="margin-right:0.0139em;">V</span></span><span class="mclose">)</span></span></span><span style="top:-0.76em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord"></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mord">753664</span><span class="mspace"> </span><span class="mord"><span class="mord mathrm">bytes</span></span><span class="mspace"> </span><span class="mopen">(</span><span class="mrel">≈</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mord">736</span><span class="mspace"> </span><span class="mord"><span class="mord mathrm">KB</span></span><span class="mpunct">,</span><span class="mspace"> </span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord">0.72</span><span class="mspace"> </span><span class="mord"><span class="mord mathrm">MB</span></span><span class="mclose">)</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:2.6em;"><span></span></span></span></span></span></span></span></span></span></span></span>
+<p>听起来「一个 token 不到 1MB」似乎不大——但那只是<strong>一个 token</strong>。</p>
+<p>若用 <strong>A100 80GB</strong> 几乎全给 KV Cache：大约只能撑 <strong>约 114k tokens（约十万级）</strong>。</p>
+<p><strong>关键点</strong>：很多应用对 context 的需求<strong>远超过十万</strong>；sequence 太长时就会 <strong>CUDA Out of Memory</strong>——不是工作台爆了，是<strong>仓库（HBM）爆了</strong>。</p>
+<p>为了让仓库「多撑久一点」，后面出现各式变形与压缩／裁剪技巧。</p>
+<hr />
+<h2 id="5-multi-query-attention-与-grouped-query-attention">5. Multi-Query Attention 与 Grouped-Query Attention</h2>
+<h3 id="51-multi-query-attentionmqa">5.1 Multi-Query Attention（MQA）</h3>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/13_mha_diagram.webp" alt="标准 Multi-Head：每 query 一组 K／V" /></p>
+<p>传统 Multi-Head：多个 query，<strong>各配自己的 K／V</strong> → cache 很肥。</p>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/14_mqa_diagram.webp" alt="Multi-Query：所有 query 共用一组 K／V" /></p>
+<p><strong>Multi-Query Attention</strong> 的想法：</p>
+<ul>
+<li>仍可有<strong>多个 Query</strong>；</li>
+<li>但<strong>所有 Query 共用同一组 K／V</strong>。</li>
+</ul>
+<p>因为 <strong>只有 K／V 会进 cache，Q 不进 cache</strong>，减少 K／V 组数就能直接瘦身仓库占用。</p>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/15_mqa_clear.webp" alt="MQA 示意再强调共享" /></p>
+<p><strong>实务问题</strong>：纯 MQA 的表现往往<strong>不好</strong>（文献上可能明显伤害能力）。</p>
+<h3 id="52-grouped-query-attentiongqa">5.2 Grouped-Query Attention（GQA）</h3>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/16_gqa_diagram.webp" alt="GQA：介于 MHA 与 MQA 之间" /></p>
+<p><strong>Grouped-Query Attention</strong>＝MHA 与 MQA 的折衷（Gemma 表上的 GQA）：</p>
+<ul>
+<li>仍保留<strong>多组</strong> K／V；</li>
+<li>但每一组 K／V <strong>服务多个 Query</strong>（例：4 个 query、2 组 KV，每组服务 2 个 query）。</li>
+</ul>
+<p>看起来像「有 4 个 query 的 multi-head」，但 cache 只存 2 组 KV。</p>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/16b_gqa_llama.webp" alt="GQA 与知名模型" /></p>
+<p><strong>为什么是「多 query 共享 KV」，而不是「多 KV 共享 query」？</strong></p>
+<ul>
+<li>若不理解 KV Cache，两种对称操作看起来都「像一种简化」；</li>
+<li><strong>真正动机是 cache</strong>：只有 K／V 要存，所以要减少的是 <strong>KV 的组数</strong>。</li>
+</ul>
+<p><strong>关键点</strong>：GQA 在 <strong>LLaMA、Gemma</strong> 等知名模型中广泛使用；它<strong>会改变原来的 Attention 计算</strong>，且通常需要在<strong>训练时就做成这种架构</strong>（不能随便拿现成 MHA 模型「改开关」就变 GQA）。</p>
+<hr />
+<h2 id="6-multi-head-latent-attentiondeepseek压缩却几乎不解压">6. Multi-Head Latent Attention（DeepSeek）：压缩却几乎不解压</h2>
+<h3 id="61-想法把多组-kv-压成低维向量再进仓库">6.1 想法：把多组 K／V 压成低维向量再进仓库</h3>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/17_mla_title.webp" alt="MLA 相关示意／标题" /></p>
+<p><strong>Multi-Head Latent Attention（MLA）</strong>（DeepSeek 使用；论文见画面／讲义 arXiv:2405.04434）：</p>
+<ul>
+<li>不要把多组完整 K／V 都塞进仓库；</li>
+<li>改存<strong>压缩后的低维向量</strong>（课堂用桃红色小向量表示，记为 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mord mathnormal">c</span></span></span></span>）。</li>
+</ul>
+<p>做法直觉：在 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mord mathnormal">x</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">→</span></span></span></span> 多组 K／V 的路径中加 <strong>bottleneck</strong>：</p>
+<span class="katex-display"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1.1113em;vertical-align:-0.011em;"></span><span class="mord mathnormal">x</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel x-arrow"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.1003em;"><span style="top:-3.322em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight x-arrow-pad"><span class="mord mtight"><span class="mord mathnormal mtight" style="margin-right:0.1389em;">W</span></span></span></span><span class="svg-align" style="top:-2.689em;"><span class="pstrut" style="height:2.7em;"></span><span class="hide-tail" style="height:0.522em;min-width:1.469em;"><svg xmlns="http://www.w3.org/2000/svg" width="400em" height="0.522em" viewBox="0 0 400000 522" preserveAspectRatio="xMaxYMin slice"><path d="M0 241v40h399891c-47.3 35.3-84 78-110 128
+-16.7 32-27.7 63.7-33 95 0 1.3-.2 2.7-.5 4-.3 1.3-.5 2.3-.5 3 0 7.3 6.7 11 20
+ 11 8 0 13.2-.8 15.5-2.5 2.3-1.7 4.2-5.5 5.5-11.5 2-13.3 5.7-27 11-41 14.7-44.7
+ 39-84.5 73-119.5s73.7-60.2 119-75.5c6-2 9-5.7 9-11s-3-9-9-11c-45.3-15.3-85
+-40.5-119-75.5s-58.3-74.8-73-119.5c-4.7-14-8.3-27.3-11-40-1.3-6.7-3.2-10.8-5.5
+-12.5-2.3-1.7-7.5-2.5-15.5-2.5-14 0-21 3.7-21 11 0 2 2 10.3 6 25 20.7 83.3 67
+ 151.7 139 205zm0 0v40h399900v-40z"/></svg></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.011em;"><span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:1.3581em;vertical-align:-0.25em;"></span><span class="mord mathnormal">c</span><span class="mspace"> </span><span class="mopen">(</span><span class="mord text"><span class="mord cjk_fallback">低维</span></span><span class="mclose">)</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel x-arrow"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.1081em;"><span style="top:-3.322em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight x-arrow-pad"><span class="mord mtight"><span class="mord text mtight"><span class="mord cjk_fallback mtight">多组</span><span class="mord mtight"> transform</span></span></span></span></span><span class="svg-align" style="top:-2.689em;"><span class="pstrut" style="height:2.7em;"></span><span class="hide-tail" style="height:0.522em;min-width:1.469em;"><svg xmlns="http://www.w3.org/2000/svg" width="400em" height="0.522em" viewBox="0 0 400000 522" preserveAspectRatio="xMaxYMin slice"><path d="M0 241v40h399891c-47.3 35.3-84 78-110 128
+-16.7 32-27.7 63.7-33 95 0 1.3-.2 2.7-.5 4-.3 1.3-.5 2.3-.5 3 0 7.3 6.7 11 20
+ 11 8 0 13.2-.8 15.5-2.5 2.3-1.7 4.2-5.5 5.5-11.5 2-13.3 5.7-27 11-41 14.7-44.7
+ 39-84.5 73-119.5s73.7-60.2 119-75.5c6-2 9-5.7 9-11s-3-9-9-11c-45.3-15.3-85
+-40.5-119-75.5s-58.3-74.8-73-119.5c-4.7-14-8.3-27.3-11-40-1.3-6.7-3.2-10.8-5.5
+-12.5-2.3-1.7-7.5-2.5-15.5-2.5-14 0-21 3.7-21 11 0 2 2 10.3 6 25 20.7 83.3 67
+ 151.7 139 205zm0 0v40h399900v-40z"/></svg></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.011em;"><span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mopen">{</span><span class="mord mathnormal" style="margin-right:0.0315em;">k</span><span class="mclose">}</span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mopen">{</span><span class="mord mathnormal" style="margin-right:0.0359em;">v</span><span class="mclose">}</span></span></span></span></span>
+<p>这需要在<strong>训练时</strong>就教会模型走这条压缩路径。</p>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/18_mla_compress.webp" alt="压缩成 latent" /></p>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/19_mla_latents.webp" alt="多个 token 的 latent" /></p>
+<h3 id="62-神妙处算-attention-时不必把整段-c-都解压回多组-kv">6.2 神妙处：算 Attention 时不必把整段 C 都解压回多组 K／V</h3>
+<p>直觉担心：仓库只存 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mord mathnormal">c</span></span></span></span>，算 Attention 时是不是还要把每个 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mord mathnormal">c</span></span></span></span> <strong>解压</strong>回多组 K／V？若真如此，省下的 cache 空间会被巨量解压算力吃掉，KV Cache 优势大打折扣。</p>
+<p><strong>MLA 的神奇处：可以在不解压（或不对整段 sequence 反复解压）的情况下完成等价运算。</strong></p>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/20_mla_expand.webp" alt="解压路径示意" /></p>
+<h3 id="63-分数把-w_k-吸到-query-一侧">6.3 分数：把 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8333em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.1389em;">W</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3361em;"><span style="top:-2.55em;margin-left:-0.1389em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight" style="margin-right:0.0315em;">k</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span> 吸到 Query 一侧</h3>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/21_mla_wk.webp" alt="k = W_k c" /></p>
+<p>若解压：<span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6944em;"></span><span class="mord mathnormal" style="margin-right:0.0315em;">k</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.8333em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.1389em;">W</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3361em;"><span style="top:-2.55em;margin-left:-0.1389em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight" style="margin-right:0.0315em;">k</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mord mathnormal">c</span></span></span></span>，则</p>
+<span class="katex-display"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mord mathnormal">a</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:1.0935em;vertical-align:-0.1944em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0359em;">q</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8991em;"><span style="top:-3.113em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">⊤</span></span></span></span></span></span></span></span><span class="mord mathnormal" style="margin-right:0.0315em;">k</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:1.1491em;vertical-align:-0.25em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0359em;">q</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8991em;"><span style="top:-3.113em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">⊤</span></span></span></span></span></span></span></span><span class="mopen">(</span><span class="mord"><span class="mord mathnormal" style="margin-right:0.1389em;">W</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3361em;"><span style="top:-2.55em;margin-left:-0.1389em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight" style="margin-right:0.0315em;">k</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mord mathnormal">c</span><span class="mclose">)</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:1.1491em;vertical-align:-0.25em;"></span><span class="mopen">(</span><span class="mord"><span class="mord mathnormal" style="margin-right:0.1389em;">W</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.8991em;"><span style="top:-2.453em;margin-left:-0.1389em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight" style="margin-right:0.0315em;">k</span></span></span><span style="top:-3.113em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">⊤</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.247em;"><span></span></span></span></span></span></span><span class="mord mathnormal" style="margin-right:0.0359em;">q</span><span class="mclose"><span class="mclose">)</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8991em;"><span style="top:-3.113em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">⊤</span></span></span></span></span></span></span></span><span class="mord mathnormal">c</span><span class="mord">.</span></span></span></span></span>
+<p>令 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.9463em;vertical-align:-0.1944em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0359em;">q</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.7519em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">′</span></span></span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:1.1322em;vertical-align:-0.2831em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.1389em;">W</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.8491em;"><span style="top:-2.4169em;margin-left:-0.1389em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight" style="margin-right:0.0315em;">k</span></span></span><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">⊤</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.2831em;"><span></span></span></span></span></span></span><span class="mord mathnormal" style="margin-right:0.0359em;">q</span></span></span></span>，则</p>
+<span class="katex-display"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mord mathnormal">a</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:1.2353em;vertical-align:-0.1944em;"></span><span class="mord"><span class="mord"><span class="mord"><span class="mord mathnormal" style="margin-right:0.0359em;">q</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8019em;"><span style="top:-3.113em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">′</span></span></span></span></span></span></span></span></span></span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:1.0409em;"><span style="top:-3.2548em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">⊤</span></span></span></span></span></span></span></span><span class="mord mathnormal">c</span></span></span></span></span>
+<p>也就是：<strong>在压缩维度上直接做 dot product</strong>，与「先解压再点积」<strong>等价，不是近似</strong>。</p>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/22_mla_q_c.webp" alt="Q 与各 c 互动" /></p>
+<p><strong>好处</strong>：对 Q 做这次「吸收／压缩」<strong>只跟当前 query 有关</strong>，复杂度<strong>不随 sequence 长度变成「每个过去 token 都解压一次」</strong>；若改为对每个历史 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.5806em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal">c</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3117em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">i</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span> 解压，成本才会跟长度绑死。</p>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/23_mla_attn.webp" alt="得到 a-hat 后" /></p>
+<h3 id="64-加权求和先对-c-加权再解压一次">6.4 加权求和：先对 C 加权，再解压一次</h3>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/24_mla_ahat_c.webp" alt="a-hat 与 c" /></p>
+<p>若 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.5806em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0359em;">v</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3117em;"><span style="top:-2.55em;margin-left:-0.0359em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">i</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.8333em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.1389em;">W</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.1514em;"><span style="top:-2.55em;margin-left:-0.1389em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight" style="margin-right:0.0359em;">v</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mord"><span class="mord mathnormal">c</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3117em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">i</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span>，则</p>
+<span class="katex-display"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mord mathnormal">o</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:2.3277em;vertical-align:-1.2777em;"></span><span class="mop op-limits"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.05em;"><span style="top:-1.8723em;margin-left:0em;"><span class="pstrut" style="height:3.05em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">i</span></span></span><span style="top:-3.05em;"><span class="pstrut" style="height:3.05em;"></span><span><span class="mop op-symbol large-op">∑</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:1.2777em;"><span></span></span></span></span></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord"><span class="mord accent"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.6944em;"><span style="top:-3em;"><span class="pstrut" style="height:3em;"></span><span class="mord mathnormal">a</span></span><span style="top:-3em;"><span class="pstrut" style="height:3em;"></span><span class="accent-body" style="left:-0.25em;"><span class="mord">^</span></span></span></span></span></span></span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3117em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">i</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0359em;">v</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3117em;"><span style="top:-2.55em;margin-left:-0.0359em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">i</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:2.3277em;vertical-align:-1.2777em;"></span><span class="mop op-limits"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.05em;"><span style="top:-1.8723em;margin-left:0em;"><span class="pstrut" style="height:3.05em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">i</span></span></span><span style="top:-3.05em;"><span class="pstrut" style="height:3.05em;"></span><span><span class="mop op-symbol large-op">∑</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:1.2777em;"><span></span></span></span></span></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord"><span class="mord accent"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.6944em;"><span style="top:-3em;"><span class="pstrut" style="height:3em;"></span><span class="mord mathnormal">a</span></span><span style="top:-3em;"><span class="pstrut" style="height:3em;"></span><span class="accent-body" style="left:-0.25em;"><span class="mord">^</span></span></span></span></span></span></span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3117em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">i</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mopen">(</span><span class="mord"><span class="mord mathnormal" style="margin-right:0.1389em;">W</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.1514em;"><span style="top:-2.55em;margin-left:-0.1389em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight" style="margin-right:0.0359em;">v</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mord"><span class="mord mathnormal">c</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3117em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">i</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mclose">)</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:2.4277em;vertical-align:-1.2777em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.1389em;">W</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.1514em;"><span style="top:-2.55em;margin-left:-0.1389em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight" style="margin-right:0.0359em;">v</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mord"><span class="delimsizing size2">(</span></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mop op-limits"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.05em;"><span style="top:-1.8723em;margin-left:0em;"><span class="pstrut" style="height:3.05em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">i</span></span></span><span style="top:-3.05em;"><span class="pstrut" style="height:3.05em;"></span><span><span class="mop op-symbol large-op">∑</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:1.2777em;"><span></span></span></span></span></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord"><span class="mord accent"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.6944em;"><span style="top:-3em;"><span class="pstrut" style="height:3em;"></span><span class="mord mathnormal">a</span></span><span style="top:-3em;"><span class="pstrut" style="height:3em;"></span><span class="accent-body" style="left:-0.25em;"><span class="mord">^</span></span></span></span></span></span></span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3117em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">i</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mord"><span class="mord mathnormal">c</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3117em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">i</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mord"><span class="delimsizing size2">)</span></span><span class="mord">.</span></span></span></span></span>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/25_mla_wv_absorb.webp" alt="把 W_v 提出来" /></p>
+<p><strong>关键点</strong>：</p>
+<ul>
+<li><strong>不必</strong>先把每个 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.5806em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal">c</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3117em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">i</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span> 解压成 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.5806em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0359em;">v</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3117em;"><span style="top:-2.55em;margin-left:-0.0359em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">i</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span> 再加权；</li>
+<li>先在压缩空间对 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.5806em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal">c</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3117em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">i</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span> 做 weighted sum，<strong>最后再乘一次 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8333em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.1389em;">W</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.1514em;"><span style="top:-2.55em;margin-left:-0.1389em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight" style="margin-right:0.0359em;">v</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span></strong> 即可。</li>
+</ul>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/26_mla_no_decompress.webp" alt="强调无需多次解压" /></p>
+<p>文献上，这种改变有时<strong>甚至略优于</strong>原来的 Multi-Head Attention；但仍属<strong>改变 Attention + 需要训练</strong>的方法。</p>
+<hr />
+<h2 id="7-sliding-window-attention">7. Sliding Window Attention</h2>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/27_sliding_window.webp" alt="Sliding Window 概念" /></p>
+<p>前面是改 K／V 的<strong>数量／维度</strong>；另一类是改 <strong>Attention 范围</strong>。</p>
+<p><strong>Sliding Window Attention</strong>：每次不要 attend 整段历史，只 attend 最近一个固定窗口（例如 <strong>4096</strong>）。</p>
+<p><strong>好处</strong>：KV Cache <strong>有固定上限</strong>，不会随无限历史线性膨胀。<br /><strong>代价</strong>：每个 query 能看的范围变短，长依赖可能受损。</p>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/28_sliding_window2.webp" alt="窗口在序列上滑动" /></p>
+<h3 id="71-多层可间接看更远">7.1 多层可「间接」看更远</h3>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/27b_swa_depth.webp" alt="深度与感受野" /></p>
+<p>问题也许没想像中致命：Transformer <strong>很多层</strong>。</p>
+<ul>
+<li>第 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal">L</span></span></span></span> 层某个位置只看窗口内若干 key；</li>
+<li>但那些位置的表示，在更早层已经聚合过更早的资讯；</li>
+<li><strong>层数越深，有效感受野越大</strong>（取决于深度与窗口）。</li>
+</ul>
+<h3 id="72-实例">7.2 实例</h3>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/29_mistral_swa.webp" alt="Mistral 与 Sliding Window" /></p>
+<ul>
+<li><strong>Mistral 7B</strong> 的某版本用过 Sliding Window。</li>
+</ul>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/30_gpt_oss_swa.webp" alt="GPT-OSS：交错 SWA 与全 Attention" /></p>
+<ul>
+<li><strong>GPT-OSS</strong>（课堂称近年少数 OpenAI 释出的模型）：可采用 <strong>一层 Sliding Window、一层完整 Attention</strong> 交错，让部分层仍全看、部分层省 cache。</li>
+</ul>
+<p><strong>训练与否</strong>：总表标 <strong>?</strong>——可以为 SWA 特化训练，也可能有其他设定；以具体模型论文为准。</p>
+<hr />
+<h2 id="8-streaming-llm窗口外还要留住开头-token">8. Streaming LLM：窗口外还要留住开头 token</h2>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/31_streaming_llm.webp" alt="Streaming LLM" /></p>
+<p><strong>Streaming LLM</strong>（arXiv:2309.17453）：可以用 sliding window，但发现——</p>
+<blockquote>
+<p>若 Attention 范围能<strong>额外包含整个 sequence 最开头的几个 token</strong>，表现往往就「没事了」。</p>
+</blockquote>
+<p>更惊人的是：这招<strong>甚至不必额外训练</strong>——训练时未必特别教模型盯开头，但 <strong>inference 时在窗口外加上最初几个 token</strong>，sliding window 表现可大幅回升。</p>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/32_streaming_graphs.webp" alt="PPL 随长度：Dense / Window / Streaming" /></p>
+<p>课堂图（横轴输入长度，纵轴 <strong>perplexity，越小越好</strong>；举 Llama-2-7B、Pythia 等）：</p>
+<ul>
+<li><strong>Dense Attention（完整）</strong>：超过训练时看过的长度后，表现可能突然变差；</li>
+<li><strong>纯 Window Attention</strong>：超过窗口后也瞬间变差；</li>
+<li><strong>Streaming LLM（窗口 + 开头 token）</strong>：可变好很多，且能处理训练时没看过的更长输入。</li>
+</ul>
+<h3 id="81-为什么开头-token-这么关键attention-sink">8.1 为什么开头 token 这么关键？（Attention Sink）</h3>
+<p>先备：去年秋天机器学习导论第 3 讲最后约三分钟，有 visualize 模型很爱 attend 前几个 token。</p>
+<p>原因直观：</p>
+<ul>
+<li>Softmax 权重<strong>必须加总为 1</strong>——每个 query <strong>被迫</strong>把质量分出去；</li>
+<li>若「其实没什么好 attend 的」，模型常把质量<strong>丢给第一个 token</strong>当预设垃圾桶／锚点（attention sink）；</li>
+<li><strong>拿掉第一个 token</strong>，模型像「世界崩坏」；<strong>还给它</strong>，行为又恢复。</li>
+</ul>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/31b_streaming_sink.webp" alt="Attention sink 示意" /></p>
+<p><strong>关键点</strong>：Streaming LLM = <strong>局部窗口 + 保留初始 token（sink）</strong>；可纯推理技巧，也可在训练时强化——原论文两种都试过。</p>
+<hr />
+<h2 id="9-pruning-kv-cache丢掉没人-attend-的-kv">9. Pruning KV Cache：丢掉没人 attend 的 K／V</h2>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/33_pruning_papers.webp" alt="Scissorhands / H2O 等论文" /></p>
+<p>另一条路：<strong>直接把没用的 K／V 从 cache 删掉</strong>（当它不存在）。</p>
+<p>课堂引用 2023 经典：</p>
+<ul>
+<li><strong>Scissorhands</strong>（arXiv:2305.17118）</li>
+<li><strong>H2O</strong>（arXiv:2306.14048）</li>
+</ul>
+<p>共同观察：</p>
+<ol>
+<li><strong>多数 token 的 K／V 后来几乎没被 attend</strong>——存著只是占仓库；  </li>
+<li><strong>少数 token 反复吸走大量 attention</strong>——这些才该留。</li>
+</ol>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/34_attention_heatmaps.webp" alt="Attention 热力图：多数位置很淡" /></p>
+<p>图示在位置 178／228／278 检查历史 attention：多数区域很淡（没人看），少数位置很深（大家抢著 attend）。</p>
+<p><strong>精神</strong>：像仓库管理——一样东西一直没人领，过几天就丢掉。</p>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/35_pruning_accuracy.webp" alt="压缩倍率与任务表现" /></p>
+<p>Scissorhands 结果（课堂口述）：有些任务上压缩到约 <strong>5×（只留约 20% token 的 KV）</strong>，表现仍接近；但后续文献指出，<strong>很难的任务</strong>上乱丢 KV 仍会掉点。因此「怎么 prune 最有效」后来论文满坑满谷——本讲不深入。</p>
+<p><strong>总表定位</strong>：改变 Attention；通常希望<strong>不必重训</strong>；做不好可能明显伤害能力。</p>
+<hr />
+<h2 id="10-跨对话的-cache-与-prompt-caching跟钱有关">10. 跨对话的 Cache 与 Prompt Caching（跟钱有关）</h2>
+<h3 id="101-同一对话内-vs-跨对话">10.1 同一对话内 vs 跨对话</h3>
+<p>前面 KV Cache 多半指<strong>同一轮生成</strong>里重用历史 K／V。其实也可以<strong>跨对话／跨请求</strong>重用——前提非常严格。</p>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/36_cross_dialog_cache.webp" alt="跨对话复制相同前缀的 KV" /></p>
+<p>例：</p>
+<ul>
+<li>对话 A：「大家好我是<strong>大</strong>金」→ 已 cache 其 K／V；  </li>
+<li>对话 B：「大家好我是<strong>小</strong>金」。</li>
+</ul>
+<p>前五个 token「大家好我是」若完全相同，则这段前缀的 K／V <strong>可以搬去新对话用</strong>（数值本来就一样）。</p>
+<h3 id="102-只有相同前缀能共用中间改一个字就全毁">10.2 只有相同前缀能共用；中间改一个字就全毁</h3>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/37_prefix_mismatch.webp" alt="前缀不同则不能共用" /></p>
+<p>「大／小」后面的「金」<strong>不能</strong>把上一句的「金」的 KV 拿来用：</p>
+<ul>
+<li>每个 token 的 representation 取决于<strong>它前面看过什么</strong>；</li>
+<li>前缀一变，后面所有 K／V 都变。</li>
+</ul>
+<p><strong>规则</strong>：<strong>两个 sequence 只有相同 prefix（前缀）才能共用 KV；前缀中间插入／改动 → cache 全灭。</strong></p>
+<h3 id="103-商业-api-的-cached-input-折扣">10.3 商业 API 的 Cached Input 折扣</h3>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/38_openai_prompt_caching.webp" alt="Prompt Caching 定价与示意" /></p>
+<p>ChatGPT／Gemini／Claude／DeepSeek 等常有 <strong>cache input／prompt caching</strong> 折扣。课堂以 OpenAI 定价页为例（口播 <strong>GPT-4o</strong>）：</p>
+<ul>
+<li>短 context 正常 input：约 <strong>$2.5 / 1M tokens</strong>；长 context 更高（口播约 <strong>$5</strong>）；</li>
+<li><strong>Cached input</strong> 可打到约 <strong>10% 价钱（十分之一）</strong>。</li>
+</ul>
+<p>为什么平台愿意？<strong>Cache hit 时 K／V 几乎算好了</strong>，边际计算成本低。</p>
+<p>官方图示精神（画面）：</p>
+<ul>
+<li>与 cache 中 sequence <strong>只有尾部几个 token 不同</strong> → 长前缀 <strong>cache hit</strong> → 打折；  </li>
+<li>若在<strong>最前面多插一个不同 token</strong> → 前缀被破坏 → <strong>cache miss</strong> → 不打折。</li>
+</ul>
+<p>参考：</p>
+<ul>
+<li><a href="https://developers.openai.com/api/docs/guides/prompt-caching/">https://developers.openai.com/api/docs/guides/prompt-caching/</a>  </li>
+<li><a href="https://developers.openai.com/api/docs/pricing">https://developers.openai.com/api/docs/pricing</a></li>
+</ul>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/38b_cache_hit_miss.webp" alt="Cache hit / miss 细节" /></p>
+<h3 id="104-ai-agent长-system-prompt-最容易-hit">10.4 AI Agent：长 System Prompt 最容易 hit</h3>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/39_agent_system_prompt.webp" alt="Agent 每次呼叫都带长 system prompt" /></p>
+<p>对 Agent 说「你好」时，真正送给模型的常是：<strong>超长 system prompt + 使用者句</strong>。System prompt 往往长时间固定（名字、灵魂、目标、工具说明…）→ <strong>高度可能 cache hit</strong>。</p>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/40_stable_prefix_tips.webp" alt="稳定内容放前面" /></p>
+<p><strong>为了折扣，system prompt 摆放有讲究</strong>：</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>越前面（稳定）</th>
+<th>越后面（易变）</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>有哪些工具、怎么用</td>
+<td>日期时间</td>
+</tr>
+<tr>
+<td>行为规范（如 <code>AGENTS.md</code>）</td>
+<td>可能变动的 skill 列表</td>
+</tr>
+<tr>
+<td>身分／灵魂相关（<code>SOUL.md</code>、<code>IDENTITY.md</code>、<code>USER.md</code>、<code>MEMORY.md</code> 等较稳的部分）</td>
+<td>其余常改的附档</td>
+</tr>
+</tbody></table>
+</div><p>课堂举 Claude：工具列表偏前、<strong>日期偏后</strong>——日期一变就破坏整段 cache。社群也有讨论如何排列最省钱（讲义链到相关 issue）。</p>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/40b_agents_md.webp" alt="Agent 档案顺序示意" /></p>
+<h3 id="105-prompt-写法把变数移到后缀">10.5 Prompt 写法：把变数移到后缀</h3>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/41_flight_prompt_rewrite.webp" alt="机票例句：变数前移 vs 后移" /></p>
+<p>例：</p>
+<ul>
+<li>「帮我订从<strong>台北到波士顿</strong>的班机」vs「…从<strong>旧金山到纽约</strong>…」→ 共同前缀很短，hit 少；  </li>
+<li>改成「帮我订从 x 到 y 的班机」+ 最后才写 <code>x=…, y=…</code> → <strong>固定模板更长</strong>，较可能拿到更长 cache、更省钱。</li>
+</ul>
+<p>短句可能省得有限；<strong>模板本身很长</strong>时差很多。</p>
+<h3 id="106-实测agent-上可省很多钱">10.6 实测：Agent 上可省很多钱</h3>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/42_cost_paper.webp" alt="Cache 策略成本论文图" /></p>
+<p>课堂引用约 <strong>2026 年 1 月</strong>实测论文（讲义连结以屏幕／PDF 为准，如 <code>arxiv.org/abs/2601.06007</code>）：在自建 Agent、多种 cache 策略、多模型上，<strong>绿色 bar 表示 cost reduction</strong>；在例如 <strong>Gemini 2.5 Pro、GPT-4o</strong> 上，至少可到 <strong>约 50% 甚至更多</strong>的花费节省（并常伴随 TTFT 改善）。这就是开头说 Cache「跟钱有关」的实证。</p>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/42b_cost_bars.webp" alt="成本／延迟长条图" /></p>
+<hr />
+<h2 id="11-结论总表与-speculative-decoding-对照">11. 结论总表与 Speculative Decoding 对照</h2>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/43_conclusion_table.webp" alt="结论表（系列方法对照）" /></p>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/43b_conclusion_full.webp" alt="结论表完整版" /></p>
+<p>课堂用一页填完系列对照（含上半堂 Flash Attention）。整理如下（O＝是，X＝否，?＝视情况）：</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>方法</th>
+<th>在做什么</th>
+<th>改原 Attention？</th>
+<th>要训练？</th>
+<th>其他代价</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>Flash Attention</strong></td>
+<td>少搬资料</td>
+<td>X</td>
+<td>X</td>
+<td>一点额外运算＋一点烧脑</td>
+</tr>
+<tr>
+<td><strong>KV Cache</strong></td>
+<td>存已算好的 K／V</td>
+<td>X</td>
+<td>X</td>
+<td><strong>占用仓库（记忆体）</strong></td>
+</tr>
+<tr>
+<td><strong>Multi-query attention</strong></td>
+<td>多个 query 共享 K／V</td>
+<td>O</td>
+<td>O</td>
+<td>可能明显伤害能力</td>
+</tr>
+<tr>
+<td><strong>Grouped-query attention</strong></td>
+<td>分组共享 K／V</td>
+<td>O</td>
+<td>O</td>
+<td>（折衷；广泛使用）</td>
+</tr>
+<tr>
+<td><strong>Multi-head Latent Attention</strong></td>
+<td>压缩 K／V（可等价运算）</td>
+<td>O</td>
+<td>O</td>
+<td>（文献上有时甚至更好）</td>
+</tr>
+<tr>
+<td><strong>Sliding Window Attention</strong></td>
+<td>改变 attend 范围</td>
+<td>O</td>
+<td>?</td>
+<td>长依赖／感受野议题</td>
+</tr>
+<tr>
+<td><strong>Streaming LLM</strong></td>
+<td>窗口＋保留开头 token</td>
+<td>O</td>
+<td>?</td>
+<td>可不训或可训</td>
+</tr>
+<tr>
+<td><strong>Pruning KV Cache</strong></td>
+<td>丢弃部分 K／V</td>
+<td>O</td>
+<td>X（通常期望）</td>
+<td>可能明显伤害能力</td>
+</tr>
+<tr>
+<td><strong>Speculative Decoding</strong></td>
+<td>小模型预言，大模型验证</td>
+<td>X（理论上）</td>
+<td>X</td>
+<td>小模型仍耗额外套力</td>
+</tr>
+</tbody></table>
+</div><p><strong>Speculative Decoding</strong>（本讲不展开）：过去录影已讲；作业会要求读原论文理解「理论上为何不改 Attention」。随插即用，代价是<strong>额外小模型算力</strong>。</p>
+<hr />
+<h2 id="12-工程经验">12. 工程经验</h2>
+<ol>
+<li><p><strong>KV Cache 极简单，却是长上下文的第一撞墙点</strong><br />省的是「重算 K／V」的时间；付出的是 <strong>HBM 随 token 线性膨胀</strong>。OOM 时先问是不是 cache 把仓库塞满。</p>
+</li>
+<li><p><strong>只 cache K／V，不 cache Q</strong><br />任何「为了省显存而改 Attention」的设计，优先砍的是 <strong>KV 的组数或维度</strong>，不是 query 头数——这也解释了为何是 MQA／GQA 而不是对称的「多 KV 共 Q」。</p>
+</li>
+<li><p><strong>估显存要用「每 token × 层 × KV 头 × 维度 × dtype × 2」</strong><br />先用规格表算每 token 成本，再除以可用 HBM，得到粗略 token 上限（还要扣模型权重与活化值）。</p>
+</li>
+<li><p><strong>GQA／MLA 是训练期架构决策；Streaming／部分 Pruning 可以是推理技巧</strong><br />选模型时看它是否原生 GQA／MLA／SWA；上线后还能做 prompt caching、sink token、KV prune 等。</p>
+</li>
+<li><p><strong>MLA 的教训：压缩不等于「每次都解压」</strong><br />能把投影吸到 Q 侧、把 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8333em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.1389em;">W</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.1514em;"><span style="top:-2.55em;margin-left:-0.1389em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight" style="margin-right:0.0359em;">v</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span> 提到加权之后，才能真的省算力。</p>
+</li>
+<li><p><strong>长上下文不等于「永远 dense attend」</strong><br />Sliding window、交错层、Streaming sink，都是在 <strong>能力与 cache 上限</strong>之间妥协；感受野可靠深度补。</p>
+</li>
+<li><p><strong>Attention sink：别轻易丢开头 token</strong><br />窗口再怎么滑，保留初始 token 常常是低成本高收益。</p>
+</li>
+<li><p><strong>Pruning 有用但不是万能</strong><br />简单任务上丢 80% KV 也可能看似无感；难任务与安全关键路径要更保守，并跟进更新式的 prune 策略。</p>
+</li>
+<li><p><strong>Prompt Caching＝把「前缀稳定性」当成成本工程</strong><br />稳定段放前、变动段放后；日期／用户变数后置；可重写模板拉长共同前缀。Agent 的 system prompt 几乎是为这件事而生。</p>
+</li>
+<li><p><strong>Cache 跟钱真的有关</strong><br />API cached input 可到约一折；论文实测 Agent 场景五成以上成本下降并非夸饰——值得写进 Agent 工程 checklist。</p>
+</li>
+<li><p><strong>总表思维：先分清「改没改 Attention／要不要训／代价是什么」</strong><br />Flash 与 KV Cache 是少有的「不改结果、可随插」组合；其余多半在近似、架构或显存策略上取舍。</p>
+</li>
+</ol>
+<hr />
+<h2 id="13-数字核对与口播勘误">13. 数字核对与口播勘误</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>项目</th>
+<th>口播／自动字幕</th>
+<th>画面或讲义</th>
+<th>笔记采纳</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>影片长度</td>
+<td>—</td>
+<td>约 38:33</td>
+<td>YouTube</td>
+</tr>
+<tr>
+<td>Gemma 27B heads</td>
+<td>口播「先假设 <strong>30</strong> 个 head」</td>
+<td>表：<strong>Num heads=32</strong>，<strong>KV heads=16</strong>；算式用 <strong>32</strong></td>
+<td><strong>以画面公式 32 为准</strong>；口播 30 为口误／约数</td>
+</tr>
+<tr>
+<td>每 token 大小</td>
+<td>736 KB、0.72 MB</td>
+<td><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.7278em;vertical-align:-0.0833em;"></span><span class="mord">46</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">×</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.7278em;vertical-align:-0.0833em;"></span><span class="mord">32</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">×</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.7278em;vertical-align:-0.0833em;"></span><span class="mord">128</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">×</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.7278em;vertical-align:-0.0833em;"></span><span class="mord">2</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">×</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">2</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">753664</span></span></span></span> bytes</td>
+<td>一致</td>
+</tr>
+<tr>
+<td>A100 容量</td>
+<td>约 114k tokens</td>
+<td>画面 About 114k</td>
+<td>一致</td>
+</tr>
+<tr>
+<td>GQA 动机</td>
+<td>多 query 共享 KV</td>
+<td>画面与口播一致</td>
+<td>一致</td>
+</tr>
+<tr>
+<td>MLA 论文</td>
+<td>DeepSeek</td>
+<td>arXiv:2405.04434（讲义）</td>
+<td>以讲义连结为准</td>
+</tr>
+<tr>
+<td>Streaming LLM</td>
+<td>可不训练</td>
+<td>arXiv:2309.17453</td>
+<td>一致</td>
+</tr>
+<tr>
+<td>Scissorhands / H2O</td>
+<td>2023</td>
+<td>2305.17118 / 2306.14048</td>
+<td>一致</td>
+</tr>
+<tr>
+<td>Prune 比例</td>
+<td>压 5 倍、留约 20%</td>
+<td>图表口述</td>
+<td>采口播数量级</td>
+</tr>
+<tr>
+<td>GPT 定价例</td>
+<td>GPT-4o；$2.5／$5；cached 约 1/10</td>
+<td>定价页画面（模型名以官网当下为准）</td>
+<td><strong>精神以口播＋官网为准</strong>；截图若显示其他型号名称勿死背</td>
+</tr>
+<tr>
+<td>成本论文</td>
+<td>「今年 1 月」；Gemini 2.5 Pro、GPT-4o 上 ≥50%</td>
+<td>讲义 arXiv 以屏幕为准（如 2601.06007）</td>
+<td>趋势采口播；连结以 PDF／画面</td>
+</tr>
+<tr>
+<td>自动字幕</td>
+<td>偶有专有名词误差</td>
+<td>—</td>
+<td><strong>以屏幕为准</strong></td>
+</tr>
+</tbody></table>
+</div><hr />
+<h2 id="本讲收束">本讲收束</h2>
+<p>读完应能回答：</p>
+<ol>
+<li>Prefill／Decode 下 KV Cache 存什么、为什么不存 Q；  </li>
+<li>为何 Multi-Head 会长爆 HBM，如何用 Gemma 规格粗算；  </li>
+<li>MQA／GQA／MLA／SWA／Streaming／Pruning 各自如何「让仓库多撑久一点」，以及是否改 Attention、是否要训练；  </li>
+<li>跨请求 Prompt Caching 为何要求<strong>前缀不变</strong>，以及 Agent system prompt 如何排序才省钱；  </li>
+<li>系列方法在结论表上的位置，以及 Speculative Decoding 在本讲仅作对照、细节见旧课／作业。</li>
+</ol>
+<p><em>课堂截图取自 YouTube 影片；规格与公式并与官方 inference 讲义核对。本 zip 不含原始影片、完整字幕与官方 PDF。</em></p>
+</article>
+ <div class="adjacent"><a href="../01-flash-attention/">上一节 <strong>Flash Attention</strong></a><a href="../">返回课程目录 →</a></div>
+ </div><aside class="rail"><div><h3><svg aria-hidden="true" class="lucide lucide-list" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M3 5h.01" /> <path d="M3 12h.01" /> <path d="M3 19h.01" /> <path d="M8 5h13" /> <path d="M8 12h13" /> <path d="M8 19h13" /> </svg>本节目录</h3><nav class="toc" aria-label="本节目录"><a href="#目录">目录</a><a href="#1-开场cache-与钱">1. 开场：Cache 与「钱」</a><a href="#2-prefilldecode-与-kv-cache-在算什么">2. Prefill／Decode 与 KV Cache 在算什么</a><a href="#3-为什么-kv-cache-会撑爆仓库hbm">3. 为什么 KV Cache 会撑爆「仓库」（HBM）</a><a href="#4-gemma-2-实算每-token-要吃多少记忆体">4. Gemma 2 实算：每 token 要吃多少记忆体</a><a href="#5-multi-query-attention-与-grouped-query-attention">5. Multi-Query Attention 与 Grouped-Query Attention</a><a href="#6-multi-head-latent-attentiondeepseek压缩却几乎不解压">6. Multi-Head Latent Attention（DeepSeek）：压缩却几乎不解压</a><a href="#7-sliding-window-attention">7. Sliding Window Attention</a><a href="#8-streaming-llm窗口外还要留住开头-token">8. Streaming LLM：窗口外还要留住开头 token</a><a href="#9-pruning-kv-cache丢掉没人-attend-的-kv">9. Pruning KV Cache：丢掉没人 attend 的 K／V</a><a href="#10-跨对话的-cache-与-prompt-caching跟钱有关">10. 跨对话的 Cache 与 Prompt Caching（跟钱有关）</a><a href="#11-结论总表与-speculative-decoding-对照">11. 结论总表与 Speculative Decoding 对照</a><a href="#12-工程经验">12. 工程经验</a><a href="#13-数字核对与口播勘误">13. 数字核对与口播勘误</a><a href="#本讲收束">本讲收束</a></nav>
+ <a class="more" href="../"><svg aria-hidden="true" class="lucide lucide-library" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="m16 6 4 14" /> <path d="M12 6v14" /> <path d="M8 8v12" /> <path d="M4 4v16" /> </svg>系列全部课时</a></div></aside></div>
+ <button id="top" aria-label="返回页首" hidden><svg aria-hidden="true" class="lucide lucide-arrow-up" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="m5 12 7-7 7 7" /> <path d="M12 19V5" /> </svg></button>
+ <dialog id="zoom" aria-label="查看大图"><button aria-label="关闭大图"><svg aria-hidden="true" class="lucide lucide-x" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M18 6 6 18" /> <path d="m6 6 12 12" /> </svg></button><img alt=""></dialog></main>
+<footer class="wrap"><div><b>ML Notes</b> · 李宏毅课程学习笔记</div><div><a class="" href="https://speech.ee.ntu.edu.tw/~hylee/" target="_blank" rel="noopener noreferrer">李宏毅主页</a> <a class="" href="https://vangong1999.github.io/ai-inference/" target="_blank" rel="noopener noreferrer">AI Inference</a> <a class="" href="https://github.com/VanGong1999/hung-yi-lee-learning-notes" target="_blank" rel="noopener noreferrer">GitHub <svg aria-hidden="true" class="lucide lucide-arrow-up-right" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M7 7h10v10" /> <path d="M7 17 17 7" /> </svg></a></div></footer>
+<dialog id="searchBox" aria-label="搜索课程"><div class="search-box"><svg aria-hidden="true" class="lucide lucide-search" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="m21 21-4.34-4.34" /> <circle cx="11" cy="11" r="8" /> </svg><input type="search" autocomplete="off" placeholder="搜课程、概念或关键词" aria-label="搜索关键词" autofocus><button aria-label="关闭搜索"><svg aria-hidden="true" class="lucide lucide-x" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M18 6 6 18" /> <path d="m6 6 12 12" /> </svg></button></div><div class="results"></div></dialog>
+</body></html>

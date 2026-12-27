@@ -1,0 +1,523 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>语音语言模型发展史 · 李宏毅机器学习笔记</title><meta name="description" content="从语音识别与合成的串联系统出发，理解语音如何变成语言模型可以处理的单位，以及端到端对话模型面对的延迟问题。">
+<link rel="canonical" href="https://vangong1999.github.io/hung-yi-lee-learning-notes/courses/generative-ai-ml-2025/GenAI-ML-2025-Lecture-10-Speech-LM-History-notes/"><link rel="icon" href="../../../assets/book.svg">
+<script>try{if(localStorage.getItem("lee:theme")==="dark")document.documentElement.dataset.theme="dark"}catch{}</script>
+<link rel="stylesheet" href="../../../assets/katex.css">
+<link rel="stylesheet" href="../../../assets/site.css">
+<script defer src="../../../assets/index.js"></script><script defer src="../../../assets/app.js"></script>
+</head>
+<body data-base="../../../" data-path="courses/generative-ai-ml-2025/GenAI-ML-2025-Lecture-10-Speech-LM-History-notes/">
+<a class="skip" href="#main">跳至正文</a>
+<header class="top"><div class="wrap bar">
+<a href="../../../" class="brand"><img src="../../../assets/book.svg" width="36" height="36" alt="">ML Notes</a>
+<nav><a href="../../../" >课程总览</a><a href="../../../lessons/" aria-current="page">课时索引</a><a href="../../../history/" >学习记录</a><a href="../../../about/" >关于</a></nav>
+<div class="actions"><button type="button" data-search aria-label="搜索课时"><svg aria-hidden="true" class="lucide lucide-search" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="m21 21-4.34-4.34" /> <circle cx="11" cy="11" r="8" /> </svg></button><button id="theme" aria-label="切换深浅模式"><svg aria-hidden="true" class="lucide lucide-moon" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401" /> </svg><svg aria-hidden="true" class="lucide lucide-sun" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <circle cx="12" cy="12" r="4" /> <path d="M12 2v2" /> <path d="M12 20v2" /> <path d="m4.93 4.93 1.41 1.41" /> <path d="m17.66 17.66 1.41 1.41" /> <path d="M2 12h2" /> <path d="M20 12h2" /> <path d="m6.34 17.66-1.41 1.41" /> <path d="m19.07 4.93-1.41 1.41" /> </svg></button><a class="github" href="https://github.com/VanGong1999/hung-yi-lee-learning-notes" target="_blank" rel="noopener noreferrer"><svg aria-hidden="true" class="lucide lucide-github" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M15 22v-4a4.8 4.8 0 0 0-1-3.5c3 0 6-2 6-5.5.08-1.25-.27-2.48-1-3.5.28-1.15.28-2.35 0-3.5 0 0-1 0-3 1.5-2.64-.5-5.36-.5-8 0C6 2 5 2 5 2c-.3 1.15-.3 2.35 0 3.5A5.403 5.403 0 0 0 4 9c0 3.5 3 5.5 6 5.5-.39.49-.68 1.05-.85 1.65-.17.6-.22 1.23-.15 1.85v4" /> <path d="M9 18c-4.51 2-5-2-7-2" /> </svg><span>GitHub</span></a></div>
+</div></header>
+<main id="main" class="wrap"><div class="progress"></div><div class="crumb"><a href="../../../">课程总览</a><svg aria-hidden="true" class="lucide lucide-chevron-right" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="m9 18 6-6-6-6" /> </svg><a href="../">生成式 AI 与机器学习导论</a></div>
+ <div class="reading"><div class="column">
+ <section class="lesson-head"><small class="eyebrow">第 10 讲 <i></i> 48 张配图</small><h1>语音语言模型发展史</h1><p>从语音识别与合成的串联系统出发，理解语音如何变成语言模型可以处理的单位，以及端到端对话模型面对的延迟问题。</p>
+ <div class="buttons"><a href="#notes" class="btn primary"><svg aria-hidden="true" class="lucide lucide-book-open" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M12 7v14" /> <path d="M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z" /> </svg>阅读笔记</a>
+ <a class="btn" href="https://www.youtube.com/watch?v=CbIPjrOj2Tc" target="_blank" rel="noopener noreferrer"><svg aria-hidden="true" class="lucide lucide-youtube" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M2.5 17a24.12 24.12 0 0 1 0-10 2 2 0 0 1 1.4-1.4 49.56 49.56 0 0 1 16.2 0A2 2 0 0 1 21.5 7a24.12 24.12 0 0 1 0 10 2 2 0 0 1-1.4 1.4 49.55 49.55 0 0 1-16.2 0A2 2 0 0 1 2.5 17" /> <path d="m10 15 5-3-5-3z" /> </svg>YouTube 原课<svg aria-hidden="true" class="lucide lucide-arrow-up-right" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M7 7h10v10" /> <path d="M7 17 17 7" /> </svg></a>
+ <a class="btn" href="https://speech.ee.ntu.edu.tw/~hylee/GenAI-ML/2025-fall-course-data/SpeechLLM.pdf" target="_blank" rel="noopener noreferrer"><svg aria-hidden="true" class="lucide lucide-file-text" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z" /> <path d="M14 2v5a1 1 0 0 0 1 1h5" /> <path d="M10 9H8" /> <path d="M16 13H8" /> <path d="M16 17H8" /> </svg>讲义 PDF<svg aria-hidden="true" class="lucide lucide-arrow-up-right" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M7 7h10v10" /> <path d="M7 17 17 7" /> </svg></a></div>
+ 
+ </section>
+ <details class="mobile-toc"><summary>本节目录</summary><nav class="toc" aria-label="本节目录"><a href="#目录">目录</a><a href="#1-开场免责声明与语音语言模型是什么">1. 开场、免责声明与语音语言模型是什么</a><a href="#2-dialogcommandttscascade-vs-end-to-end">2. Dialog／Command、≠TTS、Cascade vs End-to-End</a><a href="#3-从-asr-史鉴往知来deep-learning-与-end-to-end">3. 从 ASR 史鉴往知来：Deep Learning 与 End-to-End</a><a href="#4-序章spoken-content-retrieval-与-audio-word-vector">4. 序章：Spoken Content Retrieval 与 Audio Word Vector</a><a href="#5-无监督-asrmockingjaywav2vechubert-与-superb">5. 无监督 ASR、Mockingjay／wav2vec／HuBERT 与 SUPERB</a><a href="#6-speech-qas3prl-与初代语音语言模型-gslmaudiolm">6. Speech QA、S3PRL 与初代语音语言模型 GSLM／AudioLM</a><a href="#7-为何难训gpt-4o-voice-冲击与-moshi">7. 为何难训、GPT-4o Voice 冲击与 Moshi</a><a href="#8-如何利用强大文字模型初始化interleavinghybrid-生成">8. 如何利用强大文字模型：初始化、Interleaving、Hybrid 生成</a><a href="#9-约-14200-起算力痛点与更合适的语音表示-taste">9. 【约 1:42:00 起】算力痛点与更合适的语音表示 TASTE</a><a href="#10-语音语言模型的三部曲与-alignment副语言-demo">10. 语音语言模型的三部曲与 Alignment／副语言 Demo</a><a href="#11-一边说一边思考stitch">11. 一边说一边思考：STITCH</a><a href="#12-超越回合制full-duplex-与结语">12. 超越回合制、Full Duplex 与结语</a><a href="#13-工程经验">13. 工程经验</a><a href="#14-数字核对与口播勘误">14. 数字核对与口播勘误</a><a href="#附录时间锚点便于对照影片">附录：时间锚点（便于对照影片）</a><a href="#附一句话">附：一句话</a></nav></details>
+ <div id="notes" class="tools"><b>课堂笔记</b><button id="mark" aria-pressed="false"><svg aria-hidden="true" class="lucide lucide-circle-check" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <circle cx="12" cy="12" r="10" /> <path d="m9 12 2 2 4-4" /> </svg><span>标为已读</span></button><button data-font="-1" aria-label="缩小字号">A−</button><button data-font="1" aria-label="放大字号">A+</button><button id="print" aria-label="打印或另存为 PDF" title="打印或另存为 PDF"><svg aria-hidden="true" class="lucide lucide-printer" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2" /> <path d="M6 9V3a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v6" /> <rect x="6" y="14" width="12" height="8" rx="1" /> </svg></button></div>
+ <article><blockquote>
+<p><strong>讲者</strong>：Hung-yi Lee（李宏毅）<br /><strong>影片</strong>：<a href="https://www.youtube.com/watch?v=CbIPjrOj2Tc">YouTube <code>CbIPjrOj2Tc</code></a><br /><strong>官方标题</strong>：【生成式人工智慧與機器學習導論2025】第 10 講：語音語言模型發展史 (本課程前段內容為歷史回顧，2025 年的技術從 1:42:00 開始)<br /><strong>时长</strong>：约 2:29:01（媒体 ≈8941.06 s）<br /><strong>课程页</strong>：<a href="https://speech.ee.ntu.edu.tw/~hylee/GenAI-ML/2025-fall.php">GenAI-ML 2025 Fall</a>（12/19：生成式人工智能如何听与说）<br /><strong>官方投影片</strong>：<a href="https://speech.ee.ntu.edu.tw/~hylee/GenAI-ML/2025-fall-course-data/SpeechLLM.pdf">SpeechLLM.pdf</a>／SpeechLLM.pptx<br /><strong>延伸阅读</strong>：课程页 Extra — <em>On The Landscape of Spoken Language Models: A Comprehensive Survey</em><br /><strong>前序</strong>：第 9 讲谈影像／声音生成策略（离散／连续 Token、Flow Matching、Generation Head）。本讲以<strong>第一人称／团队视角</strong>回顾语音语言模型（Speech Language Model, Speech LM）的演进，并覆盖 <strong>约 1:42:00（≈6120 s）起的 2025 技术</strong>（更合适的语音表示 TASTE、训练三部曲、STITCH 边说边想等）。</p>
+</blockquote>
+<p><strong>字幕说明</strong>：YouTube <strong><code>zh-TW</code></strong>（<code>raw/lecture.zh-TW.srt</code>）。公式、专名、论文名以课堂画面／SpeechLLM.pdf 为准；冲突标「以屏幕为准」。口播数字若与屏幕不符，优先屏幕。</p>
+<p><strong>语言</strong>：全文 <strong>简体中文</strong>；屏幕繁体／英文可保留引号。术语、公式、URL、论文名保留原文。</p>
+<p><strong>结构提示</strong>：前段＝定义＋Cascade vs E2E＋ASR 史鉴＋序章（检索／无监督 ASR／SSL／SUPERB／Speech QA）；中段＝初代 Speech LM（GSLM／AudioLM）与 GPT-4o／Moshi 冲击；<strong>1:42:00 起</strong>＝Hybrid 生成算力痛点之后的 TASTE、三部曲／对齐、STITCH、Full Duplex 等前沿。</p>
+<hr />
+<h2 id="目录">目录</h2>
+<ol>
+<li><a href="#1-%E5%BC%80%E5%9C%BA%E5%85%8D%E8%B4%A3%E5%A3%B0%E6%98%8E%E4%B8%8E%E8%AF%AD%E9%9F%B3%E8%AF%AD%E8%A8%80%E6%A8%A1%E5%9E%8B%E6%98%AF%E4%BB%80%E4%B9%88">开场、免责声明与语音语言模型是什么</a></li>
+<li><a href="#2-dialogcommandttscascade-vs-end-to-end">Dialog／Command、≠TTS、Cascade vs End-to-End</a></li>
+<li><a href="#3-%E4%BB%8E-asr-%E5%8F%B2%E9%89%B4%E5%BE%80%E7%9F%A5%E6%9D%A5deep-learning-%E4%B8%8E-end-to-end">从 ASR 史鉴往知来：Deep Learning 与 End-to-End</a></li>
+<li><a href="#4-%E5%BA%8F%E7%AB%A0spoken-content-retrieval-%E4%B8%8E-audio-word-vector">序章：Spoken Content Retrieval 与 Audio Word Vector</a></li>
+<li><a href="#5-%E6%97%A0%E7%9B%91%E7%9D%A3-asrmockingjaywav2vechubert-%E4%B8%8E-superb">无监督 ASR、Mockingjay／wav2vec／HuBERT 与 SUPERB</a></li>
+<li><a href="#6-speech-qas3prl-%E4%B8%8E%E5%88%9D%E4%BB%A3%E8%AF%AD%E9%9F%B3%E8%AF%AD%E8%A8%80%E6%A8%A1%E5%9E%8B-gslmaudiolm">Speech QA、S3PRL 与初代语音语言模型 GSLM／AudioLM</a></li>
+<li><a href="#7-%E4%B8%BA%E4%BD%95%E9%9A%BE%E8%AE%ADgpt-4o-voice-%E5%86%B2%E5%87%BB%E4%B8%8E-moshi">为何难训、GPT-4o Voice 冲击与 Moshi</a></li>
+<li><a href="#8-%E5%A6%82%E4%BD%95%E5%88%A9%E7%94%A8%E5%BC%BA%E5%A4%A7%E6%96%87%E5%AD%97%E6%A8%A1%E5%9E%8B%E5%88%9D%E5%A7%8B%E5%8C%96interleavinghybrid-%E7%94%9F%E6%88%90">如何利用强大文字模型：初始化、Interleaving、Hybrid 生成</a></li>
+<li><a href="#9-%E7%BA%A6-14200-%E8%B5%B7%E7%AE%97%E5%8A%9B%E7%97%9B%E7%82%B9%E4%B8%8E%E6%9B%B4%E5%90%88%E9%80%82%E7%9A%84%E8%AF%AD%E9%9F%B3%E8%A1%A8%E7%A4%BA-taste">【约 1:42:00 起】算力痛点与更合适的语音表示 TASTE</a></li>
+<li><a href="#10-%E8%AF%AD%E9%9F%B3%E8%AF%AD%E8%A8%80%E6%A8%A1%E5%9E%8B%E7%9A%84%E4%B8%89%E9%83%A8%E6%9B%B2%E4%B8%8E-alignment%E5%89%AF%E8%AF%AD%E8%A8%80-demo">语音语言模型的三部曲与 Alignment／副语言 Demo</a></li>
+<li><a href="#11-%E4%B8%80%E8%BE%B9%E8%AF%B4%E4%B8%80%E8%BE%B9%E6%80%9D%E8%80%83stitch">一边说一边思考：STITCH</a></li>
+<li><a href="#12-%E8%B6%85%E8%B6%8A%E5%9B%9E%E5%90%88%E5%88%B6full-duplex-%E4%B8%8E%E7%BB%93%E8%AF%AD">超越回合制、Full Duplex 与结语</a></li>
+<li><a href="#13-%E5%B7%A5%E7%A8%8B%E7%BB%8F%E9%AA%8C">工程经验</a></li>
+<li><a href="#14-%E6%95%B0%E5%AD%97%E6%A0%B8%E5%AF%B9%E4%B8%8E%E5%8F%A3%E6%92%AD%E5%8B%98%E8%AF%AF">数字核对与口播勘误</a></li>
+</ol>
+<hr />
+<h2 id="1-开场免责声明与语音语言模型是什么">1. 开场、免责声明与语音语言模型是什么</h2>
+<p><img loading="lazy" decoding="async" width="1280" height="720" src="slides/01_title_disclaimer.webp" alt="标题与免责声明" /></p>
+<p>本学期<strong>最后一堂课</strong>。多数生成式 AI 基本观念已在前几讲覆盖；本讲从讲者<strong>第一人称</strong>与团队经验，讲「语音语言模型」这几年怎么长出来——<strong>不是完整 encyclopedia overview</strong>，而是一线研究者在概念／资源／想法受限时如何看问题、后来如何转变。</p>
+<p><img loading="lazy" decoding="async" width="1280" height="720" src="slides/02_speech_lm_definition.webp" alt="语音 LM：输入语音、输出语音" /></p>
+<ul>
+<li>课堂多数「语言模型」＝<strong>文字进、文字出</strong>。  </li>
+<li><strong>语音语言模型</strong>＝<strong>语音进、语音出</strong>（Speech in, Speech out）。  </li>
+<li>已可在手机上用的例子：<strong>ChatGPT Voice Mode、Gemini Live</strong>；另有 <strong>Moshi、Sesame</strong> 等（屏幕列知名系统，非穷举）。</li>
+</ul>
+<hr />
+<h2 id="2-dialogcommandttscascade-vs-end-to-end">2. Dialog／Command、≠TTS、Cascade vs End-to-End</h2>
+<p><img loading="lazy" decoding="async" width="1280" height="720" src="slides/03_dialogue_vs_command.webp" alt="Dialog Mode vs Command Mode" /></p>
+<p>文献里「Speech Language Model」<strong>用词极乱</strong>——同是语音进语音出，功能可完全不同。课堂粗分两种：</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>模式</th>
+<th>输入</th>
+<th>行为例</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>Dialog Mode（对话）</strong></td>
+<td>一段语音</td>
+<td>「How are you」→ 回答「I'm fine」</td>
+</tr>
+<tr>
+<td><strong>Command Mode（指令）</strong></td>
+<td>语音＋Instruction</td>
+<td>Instruction＝Identify the emotion → 输出 happy／angry；＝Translate → 输出「你好」</td>
+</tr>
+</tbody></table>
+</div><p>有人把 Command 类叫做 <strong>Speech Aware Language Model</strong>。本讲默认讨论 <strong>对话模式</strong>。</p>
+<p><img loading="lazy" decoding="async" width="1280" height="720" src="slides/04_not_tts.webp" alt="不是 TTS" /></p>
+<p><strong>≠ TTS</strong>：TTS 是文字进、把文字念出来；对话 Speech LM 是<strong>回应</strong>你。但许多 TTS 也自称 Speech LM（背后同样是语音 Token 接龙）→ 审稿常拿 TTS 论文来比，更添混乱。</p>
+<h3 id="cascadeagentic-vs-end-to-end">Cascade／Agentic vs End-to-End</h3>
+<p><img loading="lazy" decoding="async" width="1280" height="720" src="slides/05_cascade_asr_llm_tts.webp" alt="ASR＋LLM＋TTS 级联" /></p>
+<p><img loading="lazy" decoding="async" width="1280" height="720" src="slides/06_agentic_audiogpt.webp" alt="Agentic：AudioGPT／Speech Copilot" /></p>
+<p>不必 End-to-End 也能做语音进语音出：</p>
+<ol>
+<li><strong>Cascade</strong>：ASR → 文字 LLM → TTS（台大图书馆门口数字人等多为此类）。  </li>
+<li><strong>Agentic</strong>：文字 LLM 当核心，调用 ASR／TTS／语音转换／Speech Enhancement 等工具（例：<strong>AudioGPT、Speech Copilot</strong>）。</li>
+</ol>
+<p><img loading="lazy" decoding="async" width="1280" height="720" src="slides/07_cascade_vs_e2e.webp" alt="Cascade vs E2E 优劣" /></p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th></th>
+<th>Cascade／非 E2E</th>
+<th>End-to-End</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>优点</strong></td>
+<td>易做（现成 API）；2025 年<strong>往往仍是最强可用方案</strong></td>
+<td>可用上<strong>全部</strong>语音信息；延迟结构更单纯、易部署低延迟</td>
+</tr>
+<tr>
+<td><strong>缺点</strong></td>
+<td><strong>Information Loss</strong>（文字丢掉语者／语气／环境）；Latency／工程串接成本</td>
+<td>尚待研发；现成全能方案少</td>
+</tr>
+</tbody></table>
+</div><p>声音除文字外还有语者、语气、环境等——ASR 成文字后只剩文字。<strong>E2E 能力上限更高</strong>（听懂声音所有面向），即便当下未必超过 Cascade。因此不要用「现在差」否定「上限高」的路线——由此进入 ASR 史。</p>
+<hr />
+<h2 id="3-从-asr-史鉴往知来deep-learning-与-end-to-end">3. 从 ASR 史鉴往知来：Deep Learning 与 End-to-End</h2>
+<p><img loading="lazy" decoding="async" width="1280" height="720" src="slides/08_whisper_and_history.webp" alt="Whisper：今天的 E2E ASR" /></p>
+<p>今天同学多只知 <strong>Whisper</strong>（巨型 Transformer，声音→文字）。几年前主流是 <strong>Cascade ASR</strong>：<strong>Acoustic Model＋Lexicon＋Language Model</strong>——很多人相信「语音辨识太难，E2E 做不到」。</p>
+<h3 id="interspeech-2015e2e-初现">Interspeech 2015：E2E 初现</h3>
+<p><img loading="lazy" decoding="async" width="1280" height="720" src="slides/09_e2e_interspeech2015.webp" alt="Interspeech 2015 E2E" /></p>
+<ul>
+<li>真正意义上 E2E ASR 重要节点：<strong>Interspeech 2015</strong>（约十年前；NeurIPS 2014 另有偏 Phoneme 的工作，课堂略过）。  </li>
+<li>讲者当年站在 Poster 前觉得「太潮」，但结果惨：Switchboard <strong>WER 38.8%</strong>，而 2014 正常系统已约 <strong>10.4%</strong>——看起来像「训坏了」。  </li>
+<li>后来近十年世代努力：从「训坏」→ 差 Cascade 几％ → 打平 → <strong>Dominate</strong>。</li>
+</ul>
+<h3 id="icassp-2010deep-learning-也不是一出来就跪">ICASSP 2010：Deep Learning 也不是一出来就跪</h3>
+<p><img loading="lazy" decoding="async" width="1280" height="720" src="slides/10_dl_icassp2010.webp" alt="ICASSP 2010 Hinton 线" /></p>
+<ul>
+<li>较早把 DL 放进 ASR：Hinton 组、第一作者 <strong>Abdel-rahman Mohamed</strong>，Restricted Boltzmann Machine 做 Phone Recognition（ICASSP <strong>2010</strong>）。  </li>
+<li><strong>无人理会</strong>；当时更红的是 Subspace GMM 等。TIMIT 上他们约 <strong>26.7%</strong> PER，论文诚实引用 HMM <strong>24.8%</strong>——且较的是 Monophone，没用 Triphone。  </li>
+<li>随后数年：拥护 vs「DL 没用／取巧」的争论，<strong>慢慢</strong>才压过非 DL 支派。</li>
+</ul>
+<p><img loading="lazy" decoding="async" width="1280" height="720" src="slides/11_tech_evolution_myth.webp" alt="一般人想像 vs 实际演进" /></p>
+<p><strong>一般人想像</strong>：HMM 瓶颈 → 聪明人上 DL 全场跪 → 再瓶颈 → E2E 再跪。<br /><strong>一线实际</strong>：新技术常以<strong>不起眼、远差 SOTA</strong>的姿态出现；媒体吹捧时往往已越过旧方法。启示：</p>
+<ul>
+<li>看 <strong>上限</strong>，不只看当下分数。  </li>
+<li>差但上限高 → 可能有潜力；主流但只剩奇技淫巧 → 可能到顶。  </li>
+<li>类比：哺乳类在恐龙时代像老鼠（摩根齿兽），挺过灭绝才称霸——技术同理。</li>
+</ul>
+<hr />
+<h2 id="4-序章spoken-content-retrieval-与-audio-word-vector">4. 序章：Spoken Content Retrieval 与 Audio Word Vector</h2>
+<p><img loading="lazy" decoding="async" width="1280" height="720" src="slides/12_chapter1_prologue.webp" alt="序章" /></p>
+<p>进入「尚无 Speech LM 概念」的准备期。讲者 <strong>2012</strong> 博士论文做 <strong>Spoken Content Retrieval</strong>（在大量音档里搜内容）；2014 回台大后延续此线。</p>
+<p><img loading="lazy" decoding="async" width="1280" height="720" src="slides/13_spoken_content_retrieval.webp" alt="Spoken Content Retrieval" /></p>
+<p>目标：人说关键词（如「ICASSP」——甚至不在 ASR 词典里）时，在<strong>信号层</strong>比对资料库音档找出出现处。难点：直接比两段可变长波形常用 <strong>DTW</strong>，大库难实时。</p>
+<p><img loading="lazy" decoding="async" width="1280" height="720" src="slides/14_audio_word2vec.webp" alt="Audio Word Vector" /></p>
+<p>思路：把音档切成小段 → 每段压成固定维 <strong>Audio Word Vector</strong>；Query 同样成向量 → 向量相似度可近似最近邻、接近常数时间。实现：专題生<strong>钟毓安</strong>；当时无 Transformer，用 <strong>一层 LSTM 编码＋一层 LSTM 重建</strong>（Autoencoder 式）、<strong>无标注</strong>训练——此前类似工作多为有监督。</p>
+<p><img loading="lazy" decoding="async" width="1280" height="720" src="slides/15_segmental_awv.webp" alt="Segmental Audio Word Vector" /></p>
+<p><strong>边界问题</strong>：文字有标点，波形<strong>没有</strong>词界。2017 <strong>王育轩</strong>等从 LSTM Gate 找边界。进一步：<strong>Segmental Audio Word Vector</strong>——模型同时学「怎么切」与「切完怎么向量化」（数字串「314159…」切成可复用 Pattern A/B 才好记的类比）。当年输入是信号处理得到的约 <strong>0.01 s／frame</strong> 特征，不是 raw sample。训练若只最大化重建，模型会倾向「每帧一段」（最好记）→ 需额外约束；成功后可无监督得到 segment 序列，再朝 Phoneme／ASR 走。</p>
+<hr />
+<h2 id="5-无监督-asrmockingjaywav2vechubert-与-superb">5. 无监督 ASR、Mockingjay／wav2vec／HuBERT 与 SUPERB</h2>
+<p><img loading="lazy" decoding="async" width="1280" height="720" src="slides/16_unsupervised_asr_gan.webp" alt="无监督 ASR＋GAN" /></p>
+<p>把 Audio Segment 向量对齐到 Phoneme：用<strong>无语音标注</strong>文字语料转成 Phoneme 序列，训 <strong>Discriminator</strong> 分辨「真 Phoneme 串」vs「模型从声音生成的 Phoneme 串」（GAN 精神）。首批结果 Phone Error Rate 约 <strong>60%+</strong>（错比多）——但相对「无师自通」已振奋；约对应历史上刚用 HMM 时期的正确率量级。讲者一度以为「有生之年到顶」。</p>
+<h3 id="ssl-representationmockingjayapcwav2vechubert">SSL Representation：Mockingjay、APC、wav2vec、HuBERT</h3>
+<p><img loading="lazy" decoding="async" width="1280" height="720" src="slides/17_mockingjay_bert_speech.webp" alt="Mockingjay：语音版 BERT" /></p>
+<p>2018 起 NLP 有 BERT；语音侧训 Transformer 读波形出 Representation，用小 Linear Head 重建被遮处——<strong>Mockingjay</strong>（课堂：当时几乎无人用 Transformer 训语音 LM）。要点：</p>
+<ul>
+<li><strong>不能只 mask 单 frame</strong>（太易内插）→ <strong>连续遮罩</strong>；频带 masking 对语者任务有帮助 → 进阶 <strong>TERA</strong>（语音顶刊 TASLP）。  </li>
+<li>预测太近的未来 frame 效果差（钟毓安相关）；至少隔开若干 frame。  </li>
+<li>联系第 9 讲：直接生成 Continuous Representation 而无 Diffusion／Flow Head 很难——2019「奥陶纪」时尚无此概念。</li>
+</ul>
+<p><img loading="lazy" decoding="async" width="1280" height="720" src="slides/18_wav2vec_hubert.webp" alt="wav2vec／HuBERT" /></p>
+<p><strong>wav2vec</strong>（约 2019）／二代（2020）、<strong>HuBERT</strong>（2021）等当时多称 <strong>Representation Model</strong>，未必叫生成模型。有监督学习曲线抬升时，无监督表征＋少量标注逐步逼近。</p>
+<h3 id="superb十项全能评测宇宙">SUPERB：十项全能评测宇宙</h3>
+<p><img loading="lazy" decoding="async" width="1280" height="720" src="slides/19_superb_intro.webp" alt="SUPERB" /></p>
+<p><img loading="lazy" decoding="async" width="1280" height="720" src="slides/20_superb_layers.webp" alt="不同层编码不同信息" /></p>
+<p>问题：表征是否通用？很多模型末层对 <strong>Speaker ID</strong> 甚至不如 fbank。<strong>杨书文</strong>领导 <strong>SUPERB</strong>（Speech Processing Universal PERformance Benchmark）；成员含 Meta 的李尚文、Abdelrahman、CMU Shinji 等。</p>
+<ul>
+<li><strong>Weighted Sum</strong>：各层表征加权，权重作 Downstream 参数 → ASR 偏后层、语者偏前层。  </li>
+<li>证明 SSL 模型可「十项全能」，Citation 在 Interspeech 近五年论文中极高（口播约第 4）。  </li>
+<li>品牌化：<strong>AV-SUPERB、ML-SUPERB、Dynamic-SUPERB、Indic-SUPERB、TS-SUPERB</strong>…＝SUPERB 宇宙。</li>
+</ul>
+<p><img loading="lazy" decoding="async" width="1280" height="720" src="slides/21_wav2vec_u_reborn.webp" alt="wav2vec-U／后续" /></p>
+<p>无监督 ASR 曾错过一次突破：Meta 用 wav2vec **中间层（约第 15 层）**等改进后，TIMIT Phone Error Rate 可到约 <strong>15%</strong>，几乎「破台」逼近监督红线——讲者本以为无监督不可能追上监督。</p>
+<p>后续线（口播／屏幕，名称以 PDF 为准）：</p>
+<ul>
+<li>实验室与合作者在 <strong>LibriSpeech</strong> 上做无监督 ASR（TIMIT 已破台）；早期约 <strong>19%</strong> WER 量级。  </li>
+<li>Meta <strong>wav2vec-U 2.0</strong> 等把错误率进一步压低（口播提到约 <strong>10%</strong>，再至约 <strong>5.4%</strong> 量级）；关键之一是更好的 <strong>Segmentation</strong>（含用 RL／无监督信号找边界，少靠人工）。  </li>
+<li>屏幕另有 <strong>REBORN</strong>（arXiv 2402.03988）等后续工作。</li>
+</ul>
+<hr />
+<h2 id="6-speech-qas3prl-与初代语音语言模型-gslmaudiolm">6. Speech QA、S3PRL 与初代语音语言模型 GSLM／AudioLM</h2>
+<p><img loading="lazy" decoding="async" width="1280" height="720" src="slides/22_speech_qa_toefl.webp" alt="Speech QA／TOEFL" /></p>
+<p><strong>Speech QA／Listening Comprehension</strong> 是实验室长期梦想：给一段上课录音或故事音档＋问题，直接出答案。</p>
+<ul>
+<li><strong>寒武纪（约 2016）曾柏翔</strong>：先做 <strong>托福听力</strong>——四选一当分类，当年约 <strong>40%+</strong> 准确率（优于乱猜，但离申请好学校的 70–80% 很远）。选托福是因「直接生成答案」当时不可行。  </li>
+<li><strong>李佳轩</strong>：挑战开放答案；早期仍强依赖 ASR→文字 QA。直接 E2E「硬训」曾训不起来。  </li>
+<li>有 <strong>HuBERT</strong> 等表征后：Encoder 出 Representation＋<strong>Downstream</strong>（常 <strong>BERT 初始化</strong>）可做成 E2E Speech QA；模型名课堂提 <strong>Dual</strong>（含诸多训练巧思，细节见讲者 2022「史前」演讲）。  </li>
+<li>结果图：横轴 ASR WER、纵轴 QA 指标（如 F1）——**Cascade（ASR＋Text QA）**随 WER 升高而崩；<strong>纯 E2E</strong>与 ASR WER 解耦，当 WER <strong>&gt;约 25%</strong> 时 E2E 可反超 Cascade。</li>
+</ul>
+<p><img loading="lazy" decoding="async" width="1280" height="720" src="slides/23_s3prl_toolkit.webp" alt="S3PRL" /></p>
+<p><strong>S3PRL</strong>（杨书文、刘廷伟等）：统一调用各种语音 Representation 做下游任务的 Toolkit——<a href="https://github.com/s3prl/s3prl">https://github.com/s3prl/s3prl</a></p>
+<h3 id="初代-speech-lmgslm">初代 Speech LM：GSLM</h3>
+<p><img loading="lazy" decoding="async" width="1280" height="720" src="slides/24_chapter2_gslm.webp" alt="第 2 章：初代语音语言模型" /></p>
+<p>讲了这么久才「真正」进入 Speech LM：<strong>Generative Spoken Language Modeling (GSLM)</strong>——从 raw audio 做生成式口语建模。</p>
+<p>三件套（呼应第 9 讲）：</p>
+<ol>
+<li><strong>Tokenizer</strong>：声音→离散 Token（Representation＋量化／VQ 聚类）。  </li>
+<li><strong>Autoregressive LM</strong>：预测下一 Token（与文字 LM 同构）。  </li>
+<li><strong>Detokenizer</strong>：Token→波形（需另训或与 Codec 联合）。</li>
+</ol>
+<p><img loading="lazy" decoding="async" width="1280" height="720" src="slides/25_semantic_acoustic_tokens.webp" alt="Semantic vs Acoustic Token" /></p>
+<p>另一路：<strong>Neural Speech Codec</strong>（Tokenizer＝Compression，Codec 的 Co；与 Detokenizer 联合训，重建越像越好）→ <strong>Acoustic Token</strong>。AudioLM 等区分 <strong>Semantic Token</strong>（偏内容的表征量化）与 <strong>Acoustic Token</strong>（音色／细节）。</p>
+<p><img loading="lazy" decoding="async" width="1280" height="720" src="slides/26_audiolm_all_tokens.webp" alt="AudioLM：全都要" /></p>
+<p><strong>AudioLM</strong> 精神：「小孩子才做选择」——生成时 <strong>Semantic＋多级 Acoustic</strong> 都要；多种 Token 的排序策略见上学期 ML 最后一堂约 <strong>27:00–39:00</strong> 录影。</p>
+<p><img loading="lazy" decoding="async" width="1280" height="720" src="slides/27_early_speech_lm_weak.webp" alt="初代续写很烂" /></p>
+<p>初代能力：多像「把未完成句子讲下去」，无 Chat Template 就不会问答。课堂例：给「某人刺杀了总统…」续写——听起来像人话，问 ChatGPT 却说不知所云。<strong>2023 年</strong>已有 ChatGPT，语音侧仍如此。</p>
+<p><img loading="lazy" decoding="async" width="1280" height="720" src="slides/28_speechprompt.webp" alt="SpeechPrompt／In-context" /></p>
+<p>期待像文字模型的 <strong>In-context Learning</strong>——早期 Speech LM <strong>几乎没有</strong>；需再 <strong>Fine-tune</strong>（<strong>SpeechPrompt</strong> 等，Kai-Wei Chang）。从 unlabeled speech 不会自动涌现 ICL。</p>
+<p>训练挑战（后文量化）：万小时 from scratch 仍差；Meta GSLM 团队口播称扩到 <strong>十万小时</strong>仍难出好结果。</p>
+<hr />
+<h2 id="7-为何难训gpt-4o-voice-冲击与-moshi">7. 为何难训、GPT-4o Voice 冲击与 Moshi</h2>
+<p>数据／算力不对等（屏幕论文图）：只比 <strong>Content</strong> 接龙是否合理，文字 LM 已吊打 Speech LM；横轴算力 <strong>log scale</strong>——达同等内容能力，语音侧约需文字的 <strong>10×～100×</strong> 算力。口播类比：Llama 3 级文字信息量若换成语音，约需播放自 <strong>28.5 万年前</strong>至今的音档量级——极惊人。且尚未计入情绪／语者／环境等。</p>
+<p><img loading="lazy" decoding="async" width="1280" height="720" src="slides/29_gpt4o_voice_shock.webp" alt="GPT-4o Voice 冲击" /></p>
+<ul>
+<li><strong>2024-05</strong>：GPT-4o 发布会展示「理想中的」语音 LM——懂文字以外信息、流畅互动；实验室半夜两点全员在线，戏称语音界也要体会 NLP 的「灭顶之灾」。  </li>
+<li>立刻准备 Benchmark 等 API——但<strong>几天不上线</strong>；先放出的 App 实为 <strong>Cascade</strong>，网红「语音模式」多为假 E2E。  </li>
+<li>真正 Advanced Voice 约 <strong>9 月底</strong>才上线，体验惊艳；数月后社区逐渐摸清可能做法，研究空间仍在。</li>
+</ul>
+<p><img loading="lazy" decoding="async" width="1280" height="720" src="slides/30_moshi.webp" alt="Moshi" /></p>
+<p><strong>Kyutai（法国）Moshi</strong>：约 <strong>2024-07</strong> Demo 可在线互动（讲者认为「世界第一个可互动 Speech LM」更应算 Moshi）；<strong>10 月</strong>开源权重与技术报告。讲者在 4o Demo 后一周有影片猜测「用强大文字模型打底」——后来路径与猜测相近。</p>
+<hr />
+<h2 id="8-如何利用强大文字模型初始化interleavinghybrid-生成">8. 如何利用强大文字模型：初始化、Interleaving、Hybrid 生成</h2>
+<p><img loading="lazy" decoding="async" width="1280" height="720" src="slides/31_chapter3_use_text_llm.webp" alt="第 3 章：利用文字模型" /></p>
+<h3 id="已知有效文字初始化">已知有效：文字初始化</h3>
+<p>Speech QA 时代已用 <strong>BERT 初始化</strong> Downstream。对 Speech LM：用 <strong>Llama 等初始化</strong>有帮助（Meta <strong>TWIST</strong> 等），但早期仍难句句可懂；实验室万小时 from scratch／文字初始化都未达 4o 级。</p>
+<h3 id="语音文字一起学interleaving">语音＋文字一起学／Interleaving</h3>
+<p>中生代 Representation 时代已有 speech-text joint；对齐很难。Speech LM 上假设有<strong>对齐的</strong>语音－文字对，用 <strong>Interleaving</strong>（文字串掺语音 Token／反之）促进对齐——如 Meta <strong>Spirit LM</strong>。但「仅初始化＋Interleaving」仍不足以解释 4o 级 Demo。</p>
+<h3 id="关键猜想后被广泛印证同时生成文字与语音-token">关键猜想（后被广泛印证）：同时生成文字与语音 Token</h3>
+<p><img loading="lazy" decoding="async" width="1280" height="720" src="slides/32_text_speech_hybrid.webp" alt="Text–Speech Hybrid" /></p>
+<p>从文字 LM 初始化，并训练模型 <strong>同时产生文字 Token 与语音 Token</strong>。真正给用户听的是语音 Token→Detokenizer；<strong>仍要练文字生成</strong>是为了对抗 <strong>Forgetting</strong>——只练语音会忘掉文字世界学到的压缩知识（「文字是语音的压缩」）。</p>
+<h3 id="长度不对齐多种调度">长度不对齐：多种调度</h3>
+<p>文字约 <strong>3–4 Hz</strong>（一秒 3–4 token）；语音 Token 常 <strong>50 Hz</strong>（0.02 s／token）→ 长度差一个数量级以上，Alignment 复杂。</p>
+<p><img loading="lazy" decoding="async" width="1280" height="720" src="slides/33_text_then_speech.webp" alt="先文后语音 vs 词级" /></p>
+<p><img loading="lazy" decoding="async" width="1280" height="720" src="slides/34_interleaved_tokens.webp" alt="交错／双 Head" /></p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>策略</th>
+<th>做法</th>
+<th>利弊</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>Text then speech（句级）</strong></td>
+<td>先全文后全语音</td>
+<td>几乎＝TTS；难 Streaming，易停顿数秒</td>
+</tr>
+<tr>
+<td><strong>Word-level 交错</strong></td>
+<td>一词一文一音</td>
+<td>有效；需较细 Alignment 资料</td>
+</tr>
+<tr>
+<td><strong>Chunk-wise 固定比例</strong></td>
+<td>如每 1 文字 Token 配 2 语音 Token；文先结束则继续出语音</td>
+<td><strong>可不显式对齐</strong>；<strong>GLM-4-Voice</strong> 等；「文走到 Are、音还在念 How」也能训起来</td>
+</tr>
+<tr>
+<td><strong>双 Head 同步</strong></td>
+<td>每步同时出文＋音</td>
+<td>仍要处理长度差；Moshi 有自己的一套</td>
+</tr>
+</tbody></table>
+</div><p>实验室 word-level 尝试：＜<strong>1000 小时</strong>即可「听得懂在说什么」，但生僻词乱念、情绪／副语言不够——资料太少。</p>
+<hr />
+<h2 id="9-约-14200-起算力痛点与更合适的语音表示-taste">9. 【约 1:42:00 起】算力痛点与更合适的语音表示 TASTE</h2>
+<p>官方标题注明：<strong>2025 技术从 1:42:00 开始</strong>（≈6120 s）。此前 Hybrid 已铺垫；此处进入「学校算力不够 Web-scale」时的表示学习突破。</p>
+<p><img loading="lazy" decoding="async" width="1280" height="720" src="slides/35_compute_50hz_vs_4hz.webp" alt="50 Hz vs 3–4 Hz → Attention 百倍算力" /></p>
+<p>学 <strong>Paralinguistic</strong>（文字以外）往往要 Web-scale；上千小时 fine-tune 多只能问答。序列长度 ≥10× → Attention 成本 ≥<strong>100×</strong>——大公司可硬砸；学校需要更聪明的 Token。</p>
+<p><img loading="lazy" decoding="async" width="1280" height="720" src="slides/36_chapter4_better_repr.webp" alt="第 4 章：寻找更合适表示" /></p>
+<p><img loading="lazy" decoding="async" width="1280" height="720" src="slides/37_taste_design_goals.webp" alt="TASTE 设计目标" /></p>
+<p>与 <strong>MTK Research</strong> 合作（曾亮轩、陈宜昌共同一作，李冠仪等；arXiv <strong>2504.07053</strong>）。若 Hybrid 生成是主流，语音 Token 应：</p>
+<ol>
+<li><strong>与文字 Token 关系简单</strong>——最好近似 <strong>一对一</strong>；<strong>Dynamic duration</strong>（非固定 0.02 s），「How are you」→ <strong>3 个语音 Token</strong> 分别管三个词怎么念。  </li>
+<li><strong>不必再编码文字内容</strong>——内容交给已生成的文字 Token；语音 Token 专管「怎么说」（音色、韵律、时长等）。Detokenizer <strong>同时吃文字＋语音 Token</strong>（像可控 TTS）。</li>
+</ol>
+<h3 id="taste-架构taste-align-speech-tokenization-and-embedding">TASTE 架构（TASTE Align Speech Tokenization and Embedding）</h3>
+<p><img loading="lazy" decoding="async" width="1280" height="720" src="slides/38_taste_detokenizer.webp" alt="TASTE Detokenizer" /></p>
+<ol>
+<li>预训练 Speech Encoder（论文用 <strong>Whisper Encoder</strong>）→ 固定时间步 Representation；从<strong>两层</strong>取 Key／Value（层选择靠经验／实验）。  </li>
+<li>以 ASR 得到的<strong>文字 Token 作 Query</strong>，对 Key／Value 做 Attention → 每个文字 Query 一个向量 → <strong>Quantization</strong> 成离散语音 Token → Token 数＝文字 Token 数。  </li>
+<li><strong>Detokenizer</strong>：初始化自 TTS（<strong>CosyVoice</strong> 同构）；输入＝文字＋语音 Token，重建波形；End-to-End 训 Aggregator＋Detokenizer。</li>
+</ol>
+<p><strong>小实验</strong>：慢语速／快语速句各抽 Token，<strong>对调</strong>某片段 Token 再合成 → 可听到时长／韵律随 Token 走，说明 Token 编码了长度等副信息。</p>
+<p><img loading="lazy" decoding="async" width="1280" height="720" src="slides/39_taste_demos.webp" alt="TASTE 中英 Demo" /></p>
+<p>接龙 Demo：中英文续写、幻觉自我介绍、配音梗接龙、情绪句失真与笑声生成等——屏幕有正例与「跑调／音色漂移」反例。另提 <strong>Dynamic Token Rate／SyllableLM</strong> 等粗语义单位方向。</p>
+<hr />
+<h2 id="10-语音语言模型的三部曲与-alignment副语言-demo">10. 语音语言模型的三部曲与 Alignment／副语言 Demo</h2>
+<p><img loading="lazy" decoding="async" width="1280" height="720" src="slides/40_chapter5_trilogy.webp" alt="第 5 章：三部曲" /></p>
+<p>How to Train Speech LM（屏幕三部曲精神）：</p>
+<ol>
+<li><strong>无标注语音</strong>上 Next-Speech-Token 预训练（或依附文字 LM 的 Hybrid 目标）。  </li>
+<li><strong>指令／对话数据</strong>微调（可合成：文字模型写脚本＋TTS 朗读）。  </li>
+<li><strong>Alignment with Feedback（RLHF 类）</strong>：人类或奖励模型偏好——与文字 RLHF 同构，但奖励可看声音维度。</li>
+</ol>
+<p><img loading="lazy" decoding="async" width="1280" height="720" src="slides/41_alignment_feedback.webp" alt="Alignment with Feedback" /></p>
+<p>实验室与 Amazon GAI 等合作（林冠廷、杨书文等）；评测见 <strong><a href="https://paras2sbench.github.io/">https://paras2sbench.github.io/</a></strong> 等。</p>
+<p><img loading="lazy" decoding="async" width="1280" height="720" src="slides/42_paralinguistic_demos.webp" alt="副语言能力 Demo" /></p>
+<p>对齐后的对话能力（课堂播放）：</p>
+<ul>
+<li>开心／失落语气 → 不同安抚策略；  </li>
+<li>讽刺 vs 真诚赞美 → 道歉 vs 正面回应；  </li>
+<li><strong>性别</strong>（防癌检查建议不同）、<strong>年龄</strong>（小孩要开银行账户 → 拒绝）等——体现<strong>非纯文字 cascade</strong>才能稳定利用的信号。</li>
+</ul>
+<hr />
+<h2 id="11-一边说一边思考stitch">11. 一边说一边思考：STITCH</h2>
+<p><img loading="lazy" decoding="async" width="1280" height="720" src="slides/43_chapter6_think_talk.webp" alt="第 6 章：一边说一边思考" /></p>
+<p>文字侧 ChatGPT／DeepSeek 等可先产 <strong>Reasoning Token</strong>（不给用户看）再答。语音对话若每次先 silent reason <strong>10–15 秒</strong>，极不自然。人类会说「嗯，这真是个好问题」抢思考时间。</p>
+<p>曾以为要双 Decoder 并行（语音头＋推理头互 Attention）；<strong>姜成翰</strong>与 Microsoft：<strong>STITCH</strong>（Simultaneous Thinking and Talking with Chunked Reasoning，arXiv <strong>2507.15375</strong>）——<strong>不改 LM 架构</strong>。</p>
+<p><img loading="lazy" decoding="async" width="1280" height="720" src="slides/44_stitch_idea.webp" alt="STITCH 概念" /></p>
+<p><img loading="lazy" decoding="async" width="1280" height="720" src="slides/45_stitch_chunked.webp" alt="Chunked Reasoning" /></p>
+<p>以 <strong>GLM-4-Voice-9B</strong> 为例：每组 <strong>39 Token＝13 文字＋26 语音</strong>；播当前音频时生成下一组。A100 上生 39 Token＋detokenize ≈ <strong>0.5 s</strong>，合成音频约 <strong>2 s</strong> → 缓冲充足。</p>
+<p><strong>STITCH</strong>：在两组语音之间的「空档」插入 <strong>Reasoning 文字 Token 块</strong>；用户听到的是连贯语音（可先复述题目／套话），背后穿插思考。训练：语音对话资料 ASR→请 <strong>GPT-4o</strong> 写 reasoning→切段（如每 <strong>100</strong> reasoning token 一段）与语音 chunk（39 token）交错监督。</p>
+<p><img loading="lazy" decoding="async" width="1280" height="720" src="slides/46_stitch_results.webp" alt="STITCH 结果与 Demo" /></p>
+<ul>
+<li>正确率可由约 <strong>62%→78%</strong> 量级；相对「让人干等完整 reasoning」只掉约 <strong>1%</strong>；<strong>音频质量几乎不受损</strong>（以论文为准）。  </li>
+<li>较慢 GPU → 语音 chunk 更慢 → reasoning 缓冲更短；chunk 大小需 <strong>device-dependent</strong>。更短 reasoning chunk → 更差但仍优于无 reasoning。  </li>
+<li>可用外部文字模型提供 reasoning，或微调让 Speech LM <strong>自己</strong>产 reasoning。Demo：<a href="https://d223302.github.io/STITCH/">https://d223302.github.io/STITCH/</a>  </li>
+<li>相关：Mini-Omni-Reasoner（Token-Level Thinking-in-Speaking）等。</li>
+</ul>
+<hr />
+<h2 id="12-超越回合制full-duplex-与结语">12. 超越回合制、Full Duplex 与结语</h2>
+<p><img loading="lazy" decoding="async" width="1280" height="720" src="slides/47_full_duplex.webp" alt="Full Duplex" /></p>
+<p>文字 Chat 是回合制；真实口语是 <strong>Full Duplex</strong>：可同时发声（「嗯嗯你说得对」）、可打断。林冠廷、上官思云等做 Full Duplex 能力评测（arXiv <strong>2503.04721</strong>、<strong>2507.23159</strong> 等，屏幕为准）。</p>
+<p>其他开放问题：Speech LM 是否「知道 10 秒有多长」（物理时间感，Kai-Wei Chang 等 <strong>2509.26388</strong>）……</p>
+<p><img loading="lazy" decoding="async" width="1280" height="720" src="slides/48_survey_closing.webp" alt="Survey 与结语" /></p>
+<p>完整版图见讲者参与的 Spoken Language Models survey；本讲是第一人称切片。<strong>作业十</strong>为 Speech Generation，会接触语音 Token（如前讲提到的 Mimi 等）。</p>
+<p><strong>一句话</strong>：语音 LM 从检索向量与无监督 ASR 的「序章」，经 GSLM／Codec Token 的初代接龙，到借力文字 LM 的 Hybrid 生成；<strong>2025</strong> 则在算力墙下改 Token 设计（TASTE）、对齐副语言，并让模型 <strong>STITCH 式边说边想</strong>，同时迈向 Full Duplex。</p>
+<hr />
+<h2 id="13-工程经验">13. 工程经验</h2>
+<ol>
+<li><strong>先分清任务词</strong>：Dialog vs Command vs TTS 都可能自称 Speech LM——读论文先看输入输出协议。  </li>
+<li><strong>2025 落地</strong>：要稳、要快做产品 → <strong>Cascade 往往仍最强</strong>；做研究看 E2E／Hybrid <strong>上限</strong>。  </li>
+<li><strong>Cascade 丢副语言</strong>：语气／语者／环境在 ASR 成文字时蒸发；要这些能力必须 E2E 或显式旁路。  </li>
+<li><strong>史鉴</strong>：DL ASR（2010）、E2E ASR（2015）都曾「远差 SOTA」——用上限而非首篇分数决策。  </li>
+<li><strong>SSL 层选择</strong>：末层≠万能；SUPERB Weighted Sum／中间层（如 wav2vec-U 第 15 层）是实战经验。  </li>
+<li><strong>初代 Speech LM＝Tokenizer＋AR＋Detokenizer</strong>；Semantic／Acoustic 多码本策略参考 AudioLM 与上学期 ML 录影。  </li>
+<li><strong>From scratch 语音接龙极贵</strong>：内容能力 10×–100× 文字算力仍可能不够；优先 <strong>文字 LM 初始化＋持续文字生成防遗忘</strong>。  </li>
+<li><strong>Hybrid 调度</strong>：要 Streaming 慎用句级「先文后音」；可用词级对齐或 GLM 式固定比例 chunk。  </li>
+<li><strong>学校路线</strong>：拼不过 Web-scale 时，改 <strong>Token 定义</strong>（与文字一对一、Dynamic、内容交给文字）——TASTE 思路。  </li>
+<li><strong>Detokenizer＝可控 TTS</strong>：文字管说什么，语音 Token 管怎么说。  </li>
+<li><strong>RLHF／奖励</strong>要覆盖声音维度；用合成对话补数据。  </li>
+<li><strong>边说边想</strong>：优先挖现有交错生成的时间缓冲（STITCH），未必先上双 Decoder；chunk 大小跟 GPU 走。  </li>
+<li><strong>Full Duplex／时间感</strong>仍是开放评测与能力缺口。  </li>
+<li><strong>工具</strong>：表征实验优先 <strong>S3PRL</strong>；作业十动手语音 Token。</li>
+</ol>
+<hr />
+<h2 id="14-数字核对与口播勘误">14. 数字核对与口播勘误</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>项目</th>
+<th>记录</th>
+<th>说明</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>官方标题</td>
+<td>含「2025 年的技術從 1:42:00 開始」</td>
+<td>yt-dlp；对应 ≈6120 s 起 TASTE 章</td>
+</tr>
+<tr>
+<td>时长</td>
+<td>≈8941.06 s（约 2:29:01）</td>
+<td>ffprobe</td>
+</tr>
+<tr>
+<td>字幕</td>
+<td>YouTube <code>zh-TW</code></td>
+<td>姓名／产品名以屏幕为准</td>
+</tr>
+<tr>
+<td>Switchboard E2E 2015</td>
+<td>WER <strong>38.8%</strong> vs 当年正常约 <strong>10.4%</strong></td>
+<td>口播</td>
+</tr>
+<tr>
+<td>ICASSP 2010 TIMIT</td>
+<td>PER <strong>26.7%</strong> vs HMM <strong>24.8%</strong>（Monophone 设定）</td>
+<td>口播</td>
+</tr>
+<tr>
+<td>无监督 ASR 早期</td>
+<td>PER <strong>60%+</strong></td>
+<td>口播「错比多」</td>
+</tr>
+<tr>
+<td>wav2vec-U 中间层</td>
+<td>约第 <strong>15</strong> 层；TIMIT PER ~<strong>15%</strong></td>
+<td>口播量级</td>
+</tr>
+<tr>
+<td>LibriSpeech 无监督 ASR</td>
+<td>早期 ~<strong>19%</strong>；wav2vec-U 2.0 口播至 ~<strong>5.4%</strong></td>
+<td>以屏幕／论文为准</td>
+</tr>
+<tr>
+<td>托福听力早期</td>
+<td>约 <strong>40%+</strong> 四选一</td>
+<td>口播</td>
+</tr>
+<tr>
+<td>Cascade vs E2E QA</td>
+<td>ASR WER <strong>&gt;25%</strong> 时 E2E 可占优</td>
+<td>口播图解读</td>
+</tr>
+<tr>
+<td>SUPERB citation</td>
+<td>Interspeech 近五年约第 <strong>4</strong></td>
+<td>口播</td>
+</tr>
+<tr>
+<td>语音 vs 文字 Token 率</td>
+<td>文字 ~<strong>3–4 Hz</strong>；语音常 <strong>50 Hz</strong></td>
+<td>屏幕／口播</td>
+</tr>
+<tr>
+<td>Attention 成本</td>
+<td>长度 10× → 算力 ~100×</td>
+<td>口播近似</td>
+</tr>
+<tr>
+<td>GPT-4o 时间线</td>
+<td>2024-05 Demo；Advanced Voice 约 9 月底</td>
+<td>口播</td>
+</tr>
+<tr>
+<td>Moshi</td>
+<td>2024-07 Demo；10 月开源</td>
+<td>口播</td>
+</tr>
+<tr>
+<td>实验室 Hybrid 数据</td>
+<td>＜<strong>1000 h</strong></td>
+<td>口播</td>
+</tr>
+<tr>
+<td>TASTE</td>
+<td>arXiv <strong>2504.07053</strong>；Whisper Encoder＋CosyVoice 式 Detokenizer</td>
+<td>屏幕</td>
+</tr>
+<tr>
+<td>GLM-4-Voice 组</td>
+<td><strong>39＝13 文＋26 音</strong>；A100 <strong>0.5 s</strong>／组，<strong>2 s</strong> 音频</td>
+<td>口播</td>
+</tr>
+<tr>
+<td>STITCH</td>
+<td>arXiv <strong>2507.15375</strong>；正确率约 <strong>62%→78%</strong></td>
+<td>口播；以论文图表为准</td>
+</tr>
+<tr>
+<td>Llama3 语音时数类比</td>
+<td><strong>28.5 万</strong>年音档量级</td>
+<td>口播比喻，非可复现实验设定</td>
+</tr>
+</tbody></table>
+</div><p><strong>未清晰处</strong>：部分论文表／SUPERB 大表、Moshi 内部对齐细节、Full Duplex 评测维度在课上从简；以 SpeechLLM.pdf 与 survey 补全。Demo 音档无法在笔记中播放，已用文字描述行为。部分 OCR 繁体幻灯标题以字幕＋PDF 校正。</p>
+<hr />
+<h2 id="附录时间锚点便于对照影片">附录：时间锚点（便于对照影片）</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>约略时间</th>
+<th>内容</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>0:00–</td>
+<td>免责声明、定义、Dialog／Command、Cascade vs E2E</td>
+</tr>
+<tr>
+<td>0:12–</td>
+<td>Whisper／E2E ASR 史、DL 2010、技术演进观</td>
+</tr>
+<tr>
+<td>0:23–</td>
+<td>序章：检索、Audio Word Vector、Segmental、无监督 ASR</td>
+</tr>
+<tr>
+<td>0:44–</td>
+<td>Mockingjay／wav2vec／HuBERT、SUPERB、Speech QA、S3PRL</td>
+</tr>
+<tr>
+<td>1:12–</td>
+<td>GSLM／Codec／AudioLM、初代能力、训练难、GPT-4o／Moshi</td>
+</tr>
+<tr>
+<td>1:28–</td>
+<td>文字初始化、Interleaving、Hybrid 调度</td>
+</tr>
+<tr>
+<td><strong>1:42–</strong></td>
+<td><strong>算力墙、TASTE、Demo</strong></td>
+</tr>
+<tr>
+<td>2:00–</td>
+<td>三部曲、RLHF、副语言 Demo</td>
+</tr>
+<tr>
+<td>2:10–</td>
+<td>STITCH 边说边想</td>
+</tr>
+<tr>
+<td>2:26–</td>
+<td>Full Duplex、开放问题、Survey</td>
+</tr>
+</tbody></table>
+</div><hr />
+<h2 id="附一句话">附：一句话</h2>
+<p><strong>语音语言模型不是「Whisper＋ChatGPT＋TTS」的别名，而是一条从无监督语音表征走到 Hybrid 文字－语音接龙的研究线；2025 的关键课是：让 Token 与文字对齐以省算力，并在说话的空隙里塞进思考。</strong></p>
+</article>
+ <div class="adjacent"><a href="../GenAI-ML-2025-Lecture-09-Diffusion-and-Autoregressive-notes/">上一节 <strong>影像与声音的生成策略</strong></a><a href="../">返回课程目录 →</a></div>
+ </div><aside class="rail"><div><h3><svg aria-hidden="true" class="lucide lucide-list" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M3 5h.01" /> <path d="M3 12h.01" /> <path d="M3 19h.01" /> <path d="M8 5h13" /> <path d="M8 12h13" /> <path d="M8 19h13" /> </svg>本节目录</h3><nav class="toc" aria-label="本节目录"><a href="#目录">目录</a><a href="#1-开场免责声明与语音语言模型是什么">1. 开场、免责声明与语音语言模型是什么</a><a href="#2-dialogcommandttscascade-vs-end-to-end">2. Dialog／Command、≠TTS、Cascade vs End-to-End</a><a href="#3-从-asr-史鉴往知来deep-learning-与-end-to-end">3. 从 ASR 史鉴往知来：Deep Learning 与 End-to-End</a><a href="#4-序章spoken-content-retrieval-与-audio-word-vector">4. 序章：Spoken Content Retrieval 与 Audio Word Vector</a><a href="#5-无监督-asrmockingjaywav2vechubert-与-superb">5. 无监督 ASR、Mockingjay／wav2vec／HuBERT 与 SUPERB</a><a href="#6-speech-qas3prl-与初代语音语言模型-gslmaudiolm">6. Speech QA、S3PRL 与初代语音语言模型 GSLM／AudioLM</a><a href="#7-为何难训gpt-4o-voice-冲击与-moshi">7. 为何难训、GPT-4o Voice 冲击与 Moshi</a><a href="#8-如何利用强大文字模型初始化interleavinghybrid-生成">8. 如何利用强大文字模型：初始化、Interleaving、Hybrid 生成</a><a href="#9-约-14200-起算力痛点与更合适的语音表示-taste">9. 【约 1:42:00 起】算力痛点与更合适的语音表示 TASTE</a><a href="#10-语音语言模型的三部曲与-alignment副语言-demo">10. 语音语言模型的三部曲与 Alignment／副语言 Demo</a><a href="#11-一边说一边思考stitch">11. 一边说一边思考：STITCH</a><a href="#12-超越回合制full-duplex-与结语">12. 超越回合制、Full Duplex 与结语</a><a href="#13-工程经验">13. 工程经验</a><a href="#14-数字核对与口播勘误">14. 数字核对与口播勘误</a><a href="#附录时间锚点便于对照影片">附录：时间锚点（便于对照影片）</a><a href="#附一句话">附：一句话</a></nav>
+ <a class="more" href="../"><svg aria-hidden="true" class="lucide lucide-library" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="m16 6 4 14" /> <path d="M12 6v14" /> <path d="M8 8v12" /> <path d="M4 4v16" /> </svg>系列全部课时</a></div></aside></div>
+ <button id="top" aria-label="返回页首" hidden><svg aria-hidden="true" class="lucide lucide-arrow-up" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="m5 12 7-7 7 7" /> <path d="M12 19V5" /> </svg></button>
+ <dialog id="zoom" aria-label="查看大图"><button aria-label="关闭大图"><svg aria-hidden="true" class="lucide lucide-x" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M18 6 6 18" /> <path d="m6 6 12 12" /> </svg></button><img alt=""></dialog></main>
+<footer class="wrap"><div><b>ML Notes</b> · 李宏毅课程学习笔记</div><div><a class="" href="https://speech.ee.ntu.edu.tw/~hylee/" target="_blank" rel="noopener noreferrer">李宏毅主页</a> <a class="" href="https://vangong1999.github.io/ai-inference/" target="_blank" rel="noopener noreferrer">AI Inference</a> <a class="" href="https://github.com/VanGong1999/hung-yi-lee-learning-notes" target="_blank" rel="noopener noreferrer">GitHub <svg aria-hidden="true" class="lucide lucide-arrow-up-right" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M7 7h10v10" /> <path d="M7 17 17 7" /> </svg></a></div></footer>
+<dialog id="searchBox" aria-label="搜索课程"><div class="search-box"><svg aria-hidden="true" class="lucide lucide-search" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="m21 21-4.34-4.34" /> <circle cx="11" cy="11" r="8" /> </svg><input type="search" autocomplete="off" placeholder="搜课程、概念或关键词" aria-label="搜索关键词" autofocus><button aria-label="关闭搜索"><svg aria-hidden="true" class="lucide lucide-x" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M18 6 6 18" /> <path d="m6 6 12 12" /> </svg></button></div><div class="results"></div></dialog>
+</body></html>
