@@ -1,0 +1,641 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>深度网络为什么能泛化 · 李宏毅机器学习笔记</title><meta name="description" content="比较真实标签和随机标签上的训练结果，理解记住样本与预测新样本的区别。">
+<link rel="canonical" href="https://vangong1999.github.io/hung-yi-lee-learning-notes/courses/deep-learning-theory/09-generalization/"><link rel="icon" href="../../../assets/book.svg">
+<script>try{if(localStorage.getItem("lee:theme")==="dark")document.documentElement.dataset.theme="dark"}catch{}</script>
+<link rel="stylesheet" href="../../../assets/katex.css">
+<link rel="stylesheet" href="../../../assets/site.css">
+<script defer src="../../../assets/index.js"></script><script defer src="../../../assets/app.js"></script>
+</head>
+<body data-base="../../../" data-path="courses/deep-learning-theory/09-generalization/">
+<a class="skip" href="#main">跳至正文</a>
+<header class="top"><div class="wrap bar">
+<a href="../../../" class="brand"><img src="../../../assets/book.svg" width="36" height="36" alt="">ML Notes</a>
+<nav><a href="../../../" >课程总览</a><a href="../../../lessons/" aria-current="page">课时索引</a><a href="../../../history/" >学习记录</a><a href="../../../about/" >关于</a></nav>
+<div class="actions"><button type="button" data-search aria-label="搜索课时"><svg aria-hidden="true" class="lucide lucide-search" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="m21 21-4.34-4.34" /> <circle cx="11" cy="11" r="8" /> </svg></button><button id="theme" aria-label="切换深浅模式"><svg aria-hidden="true" class="lucide lucide-moon" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401" /> </svg><svg aria-hidden="true" class="lucide lucide-sun" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <circle cx="12" cy="12" r="4" /> <path d="M12 2v2" /> <path d="M12 20v2" /> <path d="m4.93 4.93 1.41 1.41" /> <path d="m17.66 17.66 1.41 1.41" /> <path d="M2 12h2" /> <path d="M20 12h2" /> <path d="m6.34 17.66-1.41 1.41" /> <path d="m19.07 4.93-1.41 1.41" /> </svg></button><a class="github" href="https://github.com/VanGong1999/hung-yi-lee-learning-notes" target="_blank" rel="noopener noreferrer"><svg aria-hidden="true" class="lucide lucide-github" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M15 22v-4a4.8 4.8 0 0 0-1-3.5c3 0 6-2 6-5.5.08-1.25-.27-2.48-1-3.5.28-1.15.28-2.35 0-3.5 0 0-1 0-3 1.5-2.64-.5-5.36-.5-8 0C6 2 5 2 5 2c-.3 1.15-.3 2.35 0 3.5A5.403 5.403 0 0 0 4 9c0 3.5 3 5.5 6 5.5-.39.49-.68 1.05-.85 1.65-.17.6-.22 1.23-.15 1.85v4" /> <path d="M9 18c-4.51 2-5-2-7-2" /> </svg><span>GitHub</span></a></div>
+</div></header>
+<main id="main" class="wrap"><div class="progress"></div><div class="crumb"><a href="../../../">课程总览</a><svg aria-hidden="true" class="lucide lucide-chevron-right" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="m9 18 6-6-6-6" /> </svg><a href="../">深度学习理论</a></div>
+ <div class="reading"><div class="column">
+ <section class="lesson-head"><small class="eyebrow">第 09 讲 <i></i> 25 张配图</small><h1>深度网络为什么能泛化</h1><p>比较真实标签和随机标签上的训练结果，理解记住样本与预测新样本的区别。</p>
+ <div class="buttons"><a href="#notes" class="btn primary"><svg aria-hidden="true" class="lucide lucide-book-open" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M12 7v14" /> <path d="M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z" /> </svg>阅读笔记</a>
+ <a class="btn" href="https://www.youtube.com/watch?v=9dtxv4HLq_8" target="_blank" rel="noopener noreferrer"><svg aria-hidden="true" class="lucide lucide-youtube" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M2.5 17a24.12 24.12 0 0 1 0-10 2 2 0 0 1 1.4-1.4 49.56 49.56 0 0 1 16.2 0A2 2 0 0 1 21.5 7a24.12 24.12 0 0 1 0 10 2 2 0 0 1-1.4 1.4 49.55 49.55 0 0 1-16.2 0A2 2 0 0 1 2.5 17" /> <path d="m10 15 5-3-5-3z" /> </svg>YouTube 原课<svg aria-hidden="true" class="lucide lucide-arrow-up-right" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M7 7h10v10" /> <path d="M7 17 17 7" /> </svg></a>
+ </div><p class="resource">课堂截图已按授课顺序嵌入笔记。</p>
+ 
+ </section>
+ <details class="mobile-toc"><summary>本节目录</summary><nav class="toc" aria-label="本节目录"><a href="#目录">目录</a><a href="#1-训练误差不是终点泛化差距00000043">1. 训练误差不是终点：泛化差距（00:00–00:43）</a><a href="#2-泛化上界00450457">2. 泛化上界（00:45–04:57）</a><a href="#3-模型容量与-vc-维04581100">3. 模型容量与 VC 维（04:58–11:00）</a><a href="#4-用随机标签实验衡量深度网络的容量11191330">4. 用随机标签实验衡量深度网络的容量（11:19–13:30）</a><a href="#5-传统理论给出的选模型原则13411419">5. 传统理论给出的选模型原则（13:41–14:19）</a><a href="#6-课堂演示把隐藏单元从-100-加到-100014221809">6. 课堂演示：把隐藏单元从 100 加到 1000（14:22–18:09）</a><a href="#7-文献中的过参数化现象18092146">7. 文献中的过参数化现象（18:09–21:46）</a><a href="#8-实际系统里的趋势以及网络会不会自己正则化21462417">8. 实际系统里的趋势，以及网络会不会自己正则化（21:46–24:17）</a><a href="#9-结论与可能的解释24212538">9. 结论与可能的解释（24:21–25:38）</a><a href="#10-核心直觉与工程经验">10. 核心直觉与工程经验</a><a href="#11-公式与数字核对--口播勘误">11. 公式与数字核对 / 口播勘误</a></nav></details>
+ <div id="notes" class="tools"><b>课堂笔记</b><button id="mark" aria-pressed="false"><svg aria-hidden="true" class="lucide lucide-circle-check" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <circle cx="12" cy="12" r="10" /> <path d="m9 12 2 2 4-4" /> </svg><span>标为已读</span></button><button data-font="-1" aria-label="缩小字号">A−</button><button data-font="1" aria-label="放大字号">A+</button><button id="print" aria-label="打印或另存为 PDF" title="打印或另存为 PDF"><svg aria-hidden="true" class="lucide lucide-printer" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2" /> <path d="M6 9V3a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v6" /> <rect x="6" y="14" width="12" height="8" rx="1" /> </svg></button></div>
+ <article><ul>
+<li>课程：李宏毅《Deep Learning Theory》第 09 讲（系列编号 3-1）</li>
+<li>视频：<a href="https://www.youtube.com/watch?v=9dtxv4HLq_8">https://www.youtube.com/watch?v=9dtxv4HLq_8</a></li>
+<li>时长：25:38</li>
+<li>主题：<strong>深度学习的泛化能力</strong>。传统统计学习理论用 VC 维说明“容量越大越容易过拟合”，但深度网络既能记住随机标签，又常常在参数远多于样本时并不严重过拟合。本讲把这个矛盾完整摆出来，并给出课堂上讨论到的可能解释。</li>
+</ul>
+<blockquote>
+<p>阅读方式：按时间顺序整理老师的全部讲解、投影片、课堂演示和问答。<strong>加粗</strong>是重点。公式用 LaTeX 写出。截图均为课堂完整画面。</p>
+</blockquote>
+<h2 id="目录">目录</h2>
+<ol>
+<li>训练误差不是终点：泛化差距</li>
+<li>泛化上界</li>
+<li>模型容量与 VC 维</li>
+<li>用随机标签实验衡量深度网络的容量</li>
+<li>传统理论给出的选模型原则</li>
+<li>课堂演示：把隐藏单元从 100 加到 1000</li>
+<li>文献中的过参数化现象</li>
+<li>实际系统里的趋势，以及网络会不会自己正则化</li>
+<li>结论与可能的解释</li>
+<li>核心直觉与工程经验</li>
+<li>公式与数字核对 / 口播勘误</li>
+</ol>
+<h2 id="1-训练误差不是终点泛化差距00000043">1. 训练误差不是终点：泛化差距（00:00–00:43）</h2>
+<p>老师开场指出，深度学习里<strong>最重要的问题之一就是 generalization（泛化）</strong>。</p>
+<ul>
+<li>在训练集上把网络训练好，得到训练集上的误差，<strong>这并不是结束</strong>。</li>
+<li><strong>真正重要的是测试集上的误差有多少。</strong></li>
+<li>所以在训练集上得到 <strong>100% 正确率、0% 误差，不用太得意</strong>，因为在测试集上它可能完全是过拟合。</li>
+</ul>
+<p>一个基本事实：</p>
+<blockquote>
+<p><strong>测试误差总是会比训练误差大。</strong> 老师先说反了，随即更正：testing data 的 error 总是会比 training data 的 error 还要大。</p>
+</blockquote>
+<p>问题是：<strong>到底大多少？</strong></p>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/01_train_le_test.webp" alt="泛化差距：训练误差小于等于测试误差" /></p>
+<h2 id="2-泛化上界00450457">2. 泛化上界（00:45–04:57）</h2>
+<h3 id="21-上界本身">2.1 上界本身</h3>
+<p>理论告诉我们：</p>
+<ul>
+<li><strong>无论数据分布长什么样子</strong>；</li>
+<li>以 <strong><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.7278em;vertical-align:-0.0833em;"></span><span class="mord">1</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">−</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.6944em;"></span><span class="mord mathnormal" style="margin-right:0.0379em;">δ</span></span></span></span> 的概率</strong>（<span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6944em;"></span><span class="mord mathnormal" style="margin-right:0.0379em;">δ</span></span></span></span> 是你自己定的一个值）；</li>
+<li>测试误差满足</li>
+</ul>
+<span class="katex-display"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8333em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0576em;">E</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.2806em;"><span style="top:-2.55em;margin-left:-0.0576em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mathnormal mtight">t</span><span class="mord mathnormal mtight">es</span><span class="mord mathnormal mtight">t</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">≤</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.8333em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0576em;">E</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3117em;"><span style="top:-2.55em;margin-left:-0.0576em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mathnormal mtight">t</span><span class="mord mathnormal mtight" style="margin-right:0.0278em;">r</span><span class="mord mathnormal mtight">ain</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord">Ω</span><span class="mopen">(</span><span class="mord mathnormal" style="margin-right:0.0077em;">R</span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord mathnormal" style="margin-right:0.109em;">M</span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord mathnormal" style="margin-right:0.0379em;">δ</span><span class="mclose">)</span></span></span></span></span>
+<p>投影片写作大写的 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord">Ω</span></span></span></span>。老师说这一项到底是什么，等一下再讲。</p>
+<p>这个式子的意思是：</p>
+<ul>
+<li>左边是训练误差 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8333em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0576em;">E</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3117em;"><span style="top:-2.55em;margin-left:-0.0576em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mathnormal mtight">t</span><span class="mord mathnormal mtight" style="margin-right:0.0278em;">r</span><span class="mord mathnormal mtight">ain</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span>；</li>
+<li>右边是训练误差再加上后面那一项；</li>
+<li><strong>测试误差会落在这两者中间</strong>；</li>
+<li>这件事发生的概率是 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.7278em;vertical-align:-0.0833em;"></span><span class="mord">1</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">−</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.6944em;"></span><span class="mord mathnormal" style="margin-right:0.0379em;">δ</span></span></span></span>，而 <strong><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6944em;"></span><span class="mord mathnormal" style="margin-right:0.0379em;">δ</span></span></span></span> 会影响后面这一项</strong>。</li>
+</ul>
+<p>证明请参见林轩田的《机器学习基石》，这门课不重复已经讲过的证明。虽然机器学习课里没有展开这个结果，<strong>它得到的结论非常直觉、合理</strong>。</p>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/02_generalization_gap_bound.webp" alt="泛化差距上界" /></p>
+<h3 id="22-delta-的影响">2.2 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6944em;"></span><span class="mord mathnormal" style="margin-right:0.0379em;">δ</span></span></span></span> 的影响</h3>
+<ul>
+<li><strong><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6944em;"></span><span class="mord mathnormal" style="margin-right:0.0379em;">δ</span></span></span></span> 越小，后面这一项 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord">Ω</span></span></span></span> 就越大。</strong></li>
+<li>你越希望这件事“肯定会发生”，也就是 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.7278em;vertical-align:-0.0833em;"></span><span class="mord">1</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">−</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.6944em;"></span><span class="mord mathnormal" style="margin-right:0.0379em;">δ</span></span></span></span> 越接近 1，这个差距上界就被拉得越大。</li>
+<li>例如希望发生的概率是 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">0.99999</span></span></span></span>，训练误差和测试误差之间允许的差距就会非常大。为了保证测试误差一定落在这个范围里，上界必须放宽。</li>
+</ul>
+<h3 id="23-这只是一个上界而且可能没有用">2.3 这只是一个上界，而且可能没有用</h3>
+<ul>
+<li>这是一个 <strong>upper bound</strong>。</li>
+<li>理论只说测试误差落在 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8333em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0576em;">E</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3117em;"><span style="top:-2.55em;margin-left:-0.0576em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mathnormal mtight">t</span><span class="mord mathnormal mtight" style="margin-right:0.0278em;">r</span><span class="mord mathnormal mtight">ain</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span> 与 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8333em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0576em;">E</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3117em;"><span style="top:-2.55em;margin-left:-0.0576em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mathnormal mtight">t</span><span class="mord mathnormal mtight" style="margin-right:0.0278em;">r</span><span class="mord mathnormal mtight">ain</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord">Ω</span></span></span></span> 之间，<strong>并没有告诉我们它到底靠近训练误差，还是离训练误差很远。</strong></li>
+<li>这个理论有时一算出来，后面这一项就<strong>大于 1</strong>。误差最大就是 1，所以这种界没有特别有用。</li>
+<li>它可能变成：“我有 99% 的概率知道误差一定小于 200%。”这等于什么都没说。</li>
+<li>因此要记住：<strong>它只是上界，不告诉你实际差距有多近。</strong></li>
+</ul>
+<h3 id="24-omega-里面有什么">2.4 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord">Ω</span></span></span></span> 里面有什么</h3>
+<p>投影片把这一项写成 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord">Ω</span><span class="mopen">(</span><span class="mord mathnormal" style="margin-right:0.0077em;">R</span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord mathnormal" style="margin-right:0.109em;">M</span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord mathnormal" style="margin-right:0.0379em;">δ</span><span class="mclose">)</span></span></span></span>。</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>符号</th>
+<th>含义</th>
+<th>对 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord">Ω</span></span></span></span> 的影响</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6944em;"></span><span class="mord mathnormal" style="margin-right:0.0379em;">δ</span></span></span></span></td>
+<td>自己设定的失败概率</td>
+<td><strong><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6944em;"></span><span class="mord mathnormal" style="margin-right:0.0379em;">δ</span></span></span></span> 越小，<span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord">Ω</span></span></span></span> 越大</strong></td>
+</tr>
+<tr>
+<td><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.0077em;">R</span></span></span></span></td>
+<td>训练数据的数量</td>
+<td><strong><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.0077em;">R</span></span></span></span> 越大，<span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord">Ω</span></span></span></span> 越小</strong></td>
+</tr>
+<tr>
+<td><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.109em;">M</span></span></span></span></td>
+<td>模型的 capacity，也就是 function set 的“大小”</td>
+<td><strong><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.109em;">M</span></span></span></span> 越大，<span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord">Ω</span></span></span></span> 越大</strong></td>
+</tr>
+</tbody></table>
+</div><ul>
+<li>训练数据越多，后面这一项越小。这很合理：<strong>训练数据越多，训练误差和测试误差就越接近</strong>，不太会有太大问题。</li>
+<li><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.109em;">M</span></span></span></span> 代表现在要训练的模型容量有多大。</li>
+</ul>
+<h3 id="25-容量的直观含义">2.5 容量的直观含义</h3>
+<p>老师说，capacity 这件事讲过很多次，但一直没有正式定义。直观上：</p>
+<blockquote>
+<p><strong>capacity 可以当成这个模型所定义的 function set 的大小。</strong></p>
+</blockquote>
+<ul>
+<li>每一个模型，这里主要指神经网络，都定义了一个 function set。</li>
+<li><strong>这个 function set 越大，代表这个网络的 capacity 越强。</strong> capacity 就是“能力”。</li>
+<li><strong>但是在 learning 里面，能力强并不是一件好事。</strong></li>
+<li>当 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.109em;">M</span></span></span></span> 越大，后面这一项就越大；<strong>模型容量越大，训练误差和测试误差的差距就会越大。</strong></li>
+</ul>
+<p>这也很直觉：</p>
+<ul>
+<li>模型越大越容易 overfitting。</li>
+<li><strong>overfitting 的意思就是训练误差和测试误差差距很大。</strong></li>
+<li>模型越大，也就是 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.109em;">M</span></span></span></span> 越大，<span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8333em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0576em;">E</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3117em;"><span style="top:-2.55em;margin-left:-0.0576em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mathnormal mtight">t</span><span class="mord mathnormal mtight" style="margin-right:0.0278em;">r</span><span class="mord mathnormal mtight">ain</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span> 和 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8333em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0576em;">E</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.2806em;"><span style="top:-2.55em;margin-left:-0.0576em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mathnormal mtight">t</span><span class="mord mathnormal mtight">es</span><span class="mord mathnormal mtight">t</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span> 的差距就越大。</li>
+</ul>
+<h2 id="3-模型容量与-vc-维04581100">3. 模型容量与 VC 维（04:58–11:00）</h2>
+<h3 id="31-为什么不能直接数-function-的个数">3.1 为什么不能直接数 function 的个数</h3>
+<p>上面是非常非正式的讲法。实际上怎么评估模型容量？</p>
+<ul>
+<li>如果说 capacity 是 function set 的 size，那 function set 里面有几个元素？</li>
+<li>对神经网络来说，<strong>元素是无穷多的</strong>，因为参数可以连续变化。</li>
+<li>随便拿一个神经网络出来，它定义出来的 function 都可能是无穷多。</li>
+<li><strong>两个无穷多的东西没有办法比较它们之间能力的差异。</strong></li>
+</ul>
+<p>所以必须定出一个<strong>数字化</strong>的量，来衡量每一个模型的能力。老师用了一个比喻：像漫画里用一个数值评估每个人物的能力，并提到《海贼王》里曾经用“道力”评估人物能力。重点不是这个梗，而是：<strong>需要一个可以比较的数字。</strong></p>
+<h3 id="32-vc-dimension">3.2 VC dimension</h3>
+<p>衡量模型能力的量叫做 <strong>VC dimension</strong>，写作 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8444em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal">d</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3283em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mathnormal mtight" style="margin-right:0.2222em;">V</span><span class="mord mathnormal mtight" style="margin-right:0.0715em;">C</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span>。</p>
+<ul>
+<li><strong><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8444em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal">d</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3283em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mathnormal mtight" style="margin-right:0.2222em;">V</span><span class="mord mathnormal mtight" style="margin-right:0.0715em;">C</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span> 越大，代表这个模型的能力越强。</strong></li>
+<li><strong>在 learning 里面，能力强是一件坏事</strong>，因为它会让泛化上界变松。</li>
+<li>详细定义参见《机器学习基石》。这里用一个很简单的方法讲。</li>
+</ul>
+<h3 id="33-三个数据点故意乱教">3.3 三个数据点、故意乱教</h3>
+<p>假设现在要教机器一个分类问题，并且有 <strong>3 笔数据</strong>。</p>
+<ul>
+<li>每张图片其实是高维空间中的一个点。</li>
+<li>假设有某个方法把每张图片投影到二维平面上，于是投影片上有 <strong>三个二维的点</strong>。</li>
+<li>任务是把图片分成<strong>鹿还是马</strong>，这是一个二元分类问题。</li>
+</ul>
+<p>算 VC dimension 的时候，<strong>故意乱教</strong>：随便给这些点 label。</p>
+<ul>
+<li>三个点、每个点两种标签，总共有</li>
+</ul>
+<span class="katex-display"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8641em;"></span><span class="mord"><span class="mord">2</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8641em;"><span style="top:-3.113em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">3</span></span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">8</span></span></span></span></span>
+<p>种可能的标注。</p>
+<ul>
+<li>其中有些标注完全是乱教，也就是“指鹿为马”。</li>
+<li>把每一种可能的 label 分开，每一种都拿去训练模型。</li>
+</ul>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/03_three_data_points.webp" alt="三个数据点" /></p>
+<p>投影片标题是 <strong>Random label（故意乱教）</strong>。下面把 8 种红蓝标注都画出来。若蓝色代表马，那么只有一种标注是正确的，<strong>剩下 7 种都是错的、都是乱教</strong>。</p>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/04_eight_random_labelings.webp" alt="八种随机标注" /></p>
+<h3 id="34-什么叫-vc-维至少为-3">3.4 什么叫 VC 维至少为 3</h3>
+<ul>
+<li>如果在<strong>所有乱教的可能</strong>里面，模型都可以得到 <strong>0% 错误率</strong>；</li>
+<li>也就是不管用哪一种 label 去教，合理的也好、乱教的也好，它都能在训练集上得到 100% 正确；</li>
+<li>并且<strong>存在这样的三个点</strong>；</li>
+<li>那么这个模型的 VC dimension <strong>大于等于 3</strong>：</li>
+</ul>
+<span class="katex-display"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8444em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal">d</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3283em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mathnormal mtight" style="margin-right:0.2222em;">V</span><span class="mord mathnormal mtight" style="margin-right:0.0715em;">C</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">≥</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">3</span></span></span></span></span>
+<blockquote>
+<p><strong>它能学会的“乱教”的点越多，VC dimension 就越大。</strong></p>
+</blockquote>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/05_vc_at_least_3.webp" alt="乱教也都能学到零错误，则 VC 维至少为 3" /></p>
+<h3 id="35-线性模型的-vc-维至少为-3">3.5 线性模型的 VC 维至少为 3</h3>
+<p>如果模型是 <strong>linear model</strong>，做分类就是在平面上<strong>画一条线</strong>，把两类分到两边。</p>
+<ul>
+<li>在这三个点的 8 种标注里，<strong>不管 label 是怎样的，linear model 通通都可以学起来。</strong></li>
+<li>所以 linear model 的 VC dimension <strong>大于等于 3</strong>。</li>
+<li>深度模型当然也大于等于 3。问题是：<strong>实际上到底有多大？</strong></li>
+</ul>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/06_linear_model_vc.webp" alt="线性模型也能分开这三个点的全部标注" /></p>
+<h3 id="36-四个点线性模型的-vc-维小于-4">3.6 四个点：线性模型的 VC 维小于 4</h3>
+<p>继续增加数据数目，现在有 <strong>4 个点</strong>。穷举所有乱教的方法：</p>
+<span class="katex-display"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8641em;"></span><span class="mord"><span class="mord">2</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8641em;"><span style="top:-3.113em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">4</span></span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">16</span></span></span></span></span>
+<p>会发现<strong>某一些标注是 linear model 学不会的</strong>。</p>
+<ul>
+<li>例如告诉它：这两个是鹿，那两个是马，而且两类在平面上交叉分布。</li>
+<li>linear model 只能画一条线，把两类分到两边。</li>
+<li>马分在两边、鹿也分在两边时，<strong>不管怎么调 linear model 的参数、怎么训练，都没有办法得到 0% 错误率</strong>，没有办法完全答对训练集上所有的问题。</li>
+</ul>
+<p>于是：</p>
+<span class="katex-display"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord"><span class="mord mathnormal">d</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3283em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mathnormal mtight" style="margin-right:0.2222em;">V</span><span class="mord mathnormal mtight" style="margin-right:0.0715em;">C</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mopen">(</span><span class="mord text"><span class="mord">linear model</span></span><span class="mclose">)</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">&lt;</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">4</span></span></span></span></span>
+<p>老师的说法是：如果只要有 4 个点，<strong>不管这四个点怎么排，都存在一些乱教的情形是 linear model 学不起来的</strong>，这就叫做 linear model 的 VC dimension 小于 4。</p>
+<p>结合前面的下界，二维平面上的线性分类器 VC 维就是 3。课上没有把“等于 3”单独写成结论，但上下界合在一起就是这个意思。</p>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/07_four_points_linear_fails.webp" alt="四个点时线性模型学不会某些标注，VC 维小于 4" /></p>
+<h3 id="37-深度模型可以解决-xor-这类问题">3.7 深度模型可以解决 XOR 这类问题</h3>
+<ul>
+<li>对深度模型来说，它可以解决这种线性模型解不了的问题。</li>
+<li>每次讲到 deep 的时候都会举 <strong>XOR</strong> 的例子：这种问题 linear model 解不了，但是 deep 可以解决。</li>
+<li>因此深度模型的 VC dimension <strong>大于等于 4</strong>。</li>
+<li>可以找到一些文献去估测网络的 VC dimension。但理论上的估计之外，<strong>不妨直接做实验来验证它到底有多大。</strong></li>
+</ul>
+<h2 id="4-用随机标签实验衡量深度网络的容量11191330">4. 用随机标签实验衡量深度网络的容量（11:19–13:30）</h2>
+<h3 id="41-实验怎么做">4.1 实验怎么做</h3>
+<ul>
+<li>拿出一个 image classification 任务。</li>
+<li>把那些 image 的 label <strong>全部随机乱标</strong>：本来是马就标成狗，本来是狗就标成猫，故意乱标。</li>
+<li>如果是 MNIST，每一张图片就随机指定一个数字。</li>
+<li>然后让模型去学，看它<strong>是不是可以得到 100% 的正确率</strong>。</li>
+</ul>
+<p>如果不管怎么随机标注，模型都可以得到 100% 正确率，并且你有 <strong>5 万笔数据</strong>，那就意味着：</p>
+<span class="katex-display"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8444em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal">d</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3283em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mathnormal mtight" style="margin-right:0.2222em;">V</span><span class="mord mathnormal mtight" style="margin-right:0.0715em;">C</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">≥</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">50000</span></span></span></span></span>
+<h3 id="42-zhang-et-al-iclr-2017">4.2 Zhang et al., ICLR 2017</h3>
+<p>实际上会发现：<strong>深度模型的 capacity 大得异乎寻常。</strong></p>
+<p>实验做在 <strong>CIFAR-10</strong> 上，来自 ICLR best paper：</p>
+<blockquote>
+<p>Chiyuan Zhang, Samy Bengio, Moritz Hardt, Benjamin Recht, Oriol Vinyals, “Understanding deep learning requires rethinking generalization”, ICLR 2017.</p>
+</blockquote>
+<p>图的设定：</p>
+<ul>
+<li>模型是 <strong>Inception model on the CIFAR-10</strong>；</li>
+<li>横轴是训练的 <strong>thousand steps</strong>；</li>
+<li>纵轴是 <strong>average loss</strong>。</li>
+</ul>
+<p>五条曲线：</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>曲线</th>
+<th>含义</th>
+<th>结果</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>蓝色 true labels</td>
+<td>正常的 CIFAR-10 标签</td>
+<td>很快下降到 0，没有特别之处</td>
+</tr>
+<tr>
+<td>红色 random labels</td>
+<td>所有图片的 label 随机乱标</td>
+<td>最后也可以走到 loss 为 0，也就是正确率 100%</td>
+</tr>
+<tr>
+<td>绿色 shuffled pixels</td>
+<td>输入像素按一个<strong>固定的方式</strong>打乱</td>
+<td>网络还是学起来了</td>
+</tr>
+<tr>
+<td>粉红色 random pixels</td>
+<td><strong>每一张</strong>图片的像素都随机打乱</td>
+<td>也学起来了</td>
+</tr>
+<tr>
+<td>黑色 gaussian</td>
+<td>输入根本不是图片，而是高斯噪声</td>
+<td>也学起来了</td>
+</tr>
+</tbody></table>
+</div><p>老师的解释：</p>
+<ul>
+<li>随机标签在测试时一定是坏掉的，因为标签和图像完全不相干。</li>
+<li>但网络可以<strong>硬背</strong>下这些训练图像。</li>
+<li>给它什么，它就硬记下来。<strong>这代表它的 capacity 非常巨大。</strong></li>
+</ul>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/08_zhang_random_labels.webp" alt="Zhang 等人的实验：随机标签、打乱像素与高斯噪声都能被拟合到训练损失为 0" /></p>
+<p>从典型的机器学习理论看，这是一个 capacity 很大的模型，<strong>它非常容易 overfitting</strong>。但实际上呢？后面的实验给出相反的现象。</p>
+<h2 id="5-传统理论给出的选模型原则13411419">5. 传统理论给出的选模型原则（13:41–14:19）</h2>
+<p>如果接受这个理论，就会得到一个选模型的原则：</p>
+<ul>
+<li>假设有两个模型，它们的 <strong>training error 都是 0</strong>；</li>
+<li>要选哪一个，才能让测试误差比较小？</li>
+<li><strong>应该选 capacity 比较小的那个模型。</strong></li>
+</ul>
+<p>容量通常和神经网络的参数有关：</p>
+<ul>
+<li><strong>参数量和 capacity 当然不是成正比的</strong>；</li>
+<li>但<strong>参数越多，显然 capacity 就越大</strong>。</li>
+</ul>
+<p>所以两个网络都可以让训练误差等于 0 时，<strong>显然会选参数比较小的那个</strong>，也就是 capacity 比较小的那个，以避免在测试集上 overfitting。</p>
+<p>投影片在原来的上界旁边写着：</p>
+<blockquote>
+<p>If two models have the same <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8333em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0576em;">E</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3117em;"><span style="top:-2.55em;margin-left:-0.0576em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mathnormal mtight">t</span><span class="mord mathnormal mtight" style="margin-right:0.0278em;">r</span><span class="mord mathnormal mtight">ain</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span>，则 <strong>Select the one with smaller capacity</strong></p>
+</blockquote>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/09_select_smaller_capacity.webp" alt="训练误差相同时，传统理论建议选容量较小的模型" /></p>
+<p>接下来看实际上是不是这样。</p>
+<h2 id="6-课堂演示把隐藏单元从-100-加到-100014221809">6. 课堂演示：把隐藏单元从 100 加到 1000（14:22–18:09）</h2>
+<h3 id="61-数据和较小的网络">6.1 数据和较小的网络</h3>
+<p>演示是一个 MNIST 实验，模型是很典型的网络：</p>
+<ul>
+<li><strong>3 个 hidden layer</strong>；</li>
+<li>每个 hidden layer <strong>100 个 unit</strong>；</li>
+<li>优化器是 <strong>Adam</strong>；</li>
+<li>训练数据<strong>故意用少一点，只有 1000 笔</strong>。原因是：训练数据少，比较容易发生 overfitting。</li>
+</ul>
+<p>数据读取代码的要点：</p>
+<ul>
+<li><code>number = 1000</code>，只取前 1000 笔训练数据；</li>
+<li>图片 reshape 成 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.7278em;vertical-align:-0.0833em;"></span><span class="mord">28</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">×</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">28</span></span></span></span>；</li>
+<li>转成 <code>float32</code>；</li>
+<li>标签转成 categorical。</li>
+</ul>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/10_demo_load_data.webp" alt="演示：只取 1000 笔 MNIST 训练数据" /></p>
+<p>较小网络的结构：</p>
+<pre><code class="language-python">model = Sequential()
+model.add(Dense(input_dim=28*28, units=100, activation='relu'))
+model.add(Dense(units=100, activation='relu'))
+model.add(Dense(units=100, activation='relu'))
+model.add(Dense(units=10, activation='softmax'))
+model.compile(loss='categorical_crossentropy', optimizer='adam', metrics=['accuracy'])
+</code></pre>
+<p>训练设置是 <code>batch_size=100</code>、<code>epochs=25</code>。</p>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/11_demo_model_100.webp" alt="较小网络：三个隐藏层各 100 个单元" /></p>
+<p>参数量：</p>
+<ul>
+<li>输出层 <code>dense_4</code> 为 1010 个参数；</li>
+<li><strong>Total params: 99,710</strong>，全部可训练。</li>
+</ul>
+<p>老师说参数有 9 万多个、不到 10 万个，<strong>其实已经比训练数据还要多</strong>。训练数据只有 1000 笔。</p>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/12_demo_summary_99710.webp" alt="较小网络总参数 99,710" /></p>
+<h3 id="62-小网络的结果">6.2 小网络的结果</h3>
+<p>训练结束后：</p>
+<ul>
+<li><strong>Train Acc: 1.0</strong></li>
+<li><strong>Test Acc: 0.887000024319</strong></li>
+</ul>
+<p>老师口播说正确率是 <strong>88.7%</strong>。</p>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/13_demo_result_887.webp" alt="小网络训练正确率 100%，测试正确率 0.887" /></p>
+<h3 id="63-按传统理论下一步应该减小容量">6.3 按传统理论，下一步应该减小容量</h3>
+<p>训练集正确率已经是 100%，训练误差是 0。</p>
+<ul>
+<li>如果要让表现变好，按传统想法，<strong>应该减少模型的 capacity</strong>，希望测试时得到比较好的表现。</li>
+<li>训练误差已经到顶了，没有东西可以再降。</li>
+<li>测试误差小于等于训练误差加上 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord">Ω</span></span></span></span>，所以要做的是选一个 capacity 比较小的模型，让 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord">Ω</span></span></span></span> 比较小。</li>
+</ul>
+<h3 id="64-反其道而行单元改成-1000">6.4 反其道而行：单元改成 1000</h3>
+<p>老师<strong>很无脑地反其道而行</strong>，故意把 unit 变多，改成 <strong>1000</strong>。</p>
+<p>改完之后三个隐藏层都是 1000：</p>
+<pre><code class="language-python">model.add(Dense(input_dim=28*28, units=1000, activation='relu'))
+model.add(Dense(units=1000, activation='relu'))
+model.add(Dense(units=1000, activation='relu'))
+model.add(Dense(units=10, activation='softmax'))
+</code></pre>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/14_demo_units_1000.webp" alt="三个隐藏层都改成 1000 个单元" /></p>
+<p>参数量变成：</p>
+<ul>
+<li><code>dense_3</code> 输出 <code>(None, 1000)</code>，该层 1,001,000 个参数；</li>
+<li><code>dense_4</code> 为 10,010 个参数；</li>
+<li><strong>Total params: 2,797,010</strong>。</li>
+</ul>
+<p>老师口播说参数大概是原来的 100 倍。按屏幕数字：</p>
+<span class="katex-display"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:2.2019em;vertical-align:-0.8804em;"></span><span class="mord"><span class="mopen nulldelimiter"></span><span class="mfrac"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.3214em;"><span style="top:-2.314em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord">99</span><span class="mord"><span class="mpunct">,</span></span><span class="mord">710</span></span></span><span style="top:-3.23em;"><span class="pstrut" style="height:3em;"></span><span class="frac-line" style="border-bottom-width:0.04em;"></span></span><span style="top:-3.677em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord">2</span><span class="mord"><span class="mpunct">,</span></span><span class="mord">797</span><span class="mord"><span class="mpunct">,</span></span><span class="mord">010</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.8804em;"><span></span></span></span></span></span><span class="mclose nulldelimiter"></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">≈</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">28.05</span></span></span></span></span>
+<p>大约是 <strong>28 倍</strong>，不是 100 倍。单元数从 100 变成 1000 是 10 倍，参数量因为层与层之间是平方关系，大约变成 28 倍。详见文末核对。</p>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/15_demo_summary_2797010.webp" alt="大网络总参数 2,797,010" /></p>
+<h3 id="65-课堂提问">6.5 课堂提问</h3>
+<p>训练误差这边不用管，一定还是 100%。问题是测试集：</p>
+<blockquote>
+<p>参数变多以后，测试正确率会比 88.7% <strong>高</strong>，还是比 88.7% <strong>低</strong>？</p>
+</blockquote>
+<p>老师请同学举手：</p>
+<ul>
+<li>觉得会比 88.7% 高的，有一些同学；</li>
+<li><strong>觉得会比 88.7% 低的，多数同学都这么认为。</strong></li>
+</ul>
+<p>按学过机器学习的直觉，训练误差已经是 0 时再增加参数，测试应该变差。所以多数人猜会变低，并不奇怪。</p>
+<h3 id="66-大网络的结果">6.6 大网络的结果</h3>
+<p>第一次训练大网络，屏幕上的结果是：</p>
+<ul>
+<li><strong>Train Acc: 1.0</strong></li>
+<li><strong>Test Acc: 0.901799976826</strong>，约 <strong>90.18%</strong></li>
+</ul>
+<p>老师口播说结果到了 90.3。<strong>参数比较多的时候，结果比较好。</strong></p>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/16_demo_big_result_9018.webp" alt="大网络第一次测试正确率 0.9018" /></p>
+<p>有人可能会怀疑是不是运气好。老师<strong>再跑一次</strong>：</p>
+<ul>
+<li><strong>Train Acc: 1.0</strong></li>
+<li><strong>Test Acc: 0.90340000391</strong>，约 <strong>90.34%</strong></li>
+</ul>
+<p>还是比较好。老师问：神奇不神奇，有没有很意外？</p>
+<blockquote>
+<p>正常学过机器学习的人，都不会觉得在训练误差等于 0 的时候增加模型参数，表现会比较好。<strong>但是 deep learning 就是这么神奇。</strong></p>
+</blockquote>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/17_demo_rerun_9034.webp" alt="大网络再跑一次，测试正确率 0.9034" /></p>
+<h2 id="7-文献中的过参数化现象18092146">7. 文献中的过参数化现象（18:09–21:46）</h2>
+<p>也许有人觉得这是很偶然的意外。<strong>其实不是，已经有非常多人报告过一样的结果。</strong> 老师把来源列在投影片右下角。</p>
+<h3 id="71-mnist-上隐藏单元越多测试误差还下降">7.1 MNIST 上隐藏单元越多，测试误差还下降</h3>
+<p>来源：<a href="https://arxiv.org/abs/1706.08947">https://arxiv.org/abs/1706.08947</a></p>
+<ul>
+<li>在 MNIST 上训练；</li>
+<li>横轴是 <strong>hidden units</strong> 的数目，所以参数量越来越多；</li>
+<li>蓝色是 training，红色是 test。</li>
+</ul>
+<p>观察：</p>
+<ul>
+<li>在训练集上，只要有大约 <strong>32 个 neuron</strong>，就可以得到 100% 正确率，误差压到 0；</li>
+<li>但是在测试集上，<strong>随着 neuron 数目越来越多，误差居然还会下降</strong>，然后趋于平稳，并没有翘起来。</li>
+</ul>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/18_mnist_hidden_units.webp" alt="MNIST：训练误差到 0 之后，测试误差随隐藏单元增加而下降" /></p>
+<h3 id="72-不做-early-stopping一直训练下去测试误差仍然下降">7.2 不做 early stopping、一直训练下去，测试误差仍然下降</h3>
+<p>来源：<a href="https://arxiv.org/pdf/1412.6614.pdf">https://arxiv.org/pdf/1412.6614.pdf</a></p>
+<p>左右两张图分别是 <strong>MNIST</strong> 和 <strong>CIFAR-10</strong>。横轴是隐藏单元数 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.0813em;">H</span></span></span></span>。</p>
+<ul>
+<li>黑色线是 training 上的结果。MNIST 上训练误差大约在 32 个单元之后降到 0；CIFAR-10 上大约在 256 个单元之后降到 0。</li>
+<li>红色和蓝色都是测试集上的结果。</li>
+<li><strong>红色：有做 early stopping。</strong> early stopping 有一点点 regularization 的效果，因为用 validation 决定什么时候停。</li>
+<li><strong>蓝色：不做 regularization，不顾一切硬训练下去</strong>，一直 train 到不能再 train。</li>
+</ul>
+<p>发现：</p>
+<ul>
+<li><strong>就算是蓝色这一条线</strong>，随着参数越来越多，测试误差居然也是下降的，虽然训练误差已经是 0。</li>
+<li>CIFAR-10 上这个现象比较不显著，但还是可以看到一点这样的现象：测试误差没有随着模型变大而明显上升。</li>
+</ul>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/19_mnist_cifar_early_stopping.webp" alt="MNIST 与 CIFAR-10：early stopping 与训练到收敛的测试误差" /></p>
+<h3 id="73-超过可以完全拟合训练集的规模之后测试误差没有变大">7.3 超过可以完全拟合训练集的规模之后，测试误差没有变大</h3>
+<p>来源：<a href="https://arxiv.org/abs/1801.00173">https://arxiv.org/abs/1801.00173</a></p>
+<p>标题仍是 <strong>Overparameterized Network?</strong>，副标题 <strong>Training data size: 50000</strong>。</p>
+<ul>
+<li>横轴是 <strong>Number of Model Params</strong>，从 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8141em;"></span><span class="mord">1</span><span class="mord"><span class="mord">0</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8141em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span></span></span></span></span></span></span></span> 到 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8141em;"></span><span class="mord">1</span><span class="mord"><span class="mord">0</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8141em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">7</span></span></span></span></span></span></span></span></span></span></span>；</li>
+<li>纵轴是 CIFAR-10 上的 error；</li>
+<li>蓝色是 Training Error，红色是 Test Error，黄色是 Test-Training Error Difference；</li>
+<li>绿色虚线标出 <strong>#Training Data</strong>，大约在参数量达到训练样本数附近。</li>
+</ul>
+<p>老师说：这篇的测试表现没有变得更好，只是随着参数越来越多：</p>
+<ul>
+<li>蓝色的训练误差可以压到 0；</li>
+<li><strong>红色的测试误差并没有随着模型越来越大而变大</strong>；</li>
+<li><strong>它并没有发生 overfitting 的状况。</strong></li>
+</ul>
+<p>黄色的差距在训练误差降到 0 之后大致持平。后来的文献常把越过 interpolation threshold 之后测试误差先升后降、或不再恶化的现象叫做 <strong>double descent</strong>。本讲没有使用这个名称，但这一页正是在展示过参数化区域里测试误差不再上升。这里的“有效容量”也不等于参数个数：网络虽然参数很多、足以记住随机标签，训练真正找到的函数却可以并不复杂。</p>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/20_interpolation_threshold.webp" alt="参数量超过训练数据规模后，测试误差没有继续上升" /></p>
+<h3 id="74-会不会是故意挑了一组让大模型好看的超参数">7.4 会不会是故意挑了一组让大模型好看的超参数</h3>
+<p>老师说，已经有三份结果告诉你这件事，所以它很有可能是真的。但仍可能有人怀疑：</p>
+<ul>
+<li>也许是因为调了参数；</li>
+<li>网络有很多超参数可以调；</li>
+<li>刚才 demo 里 100 个 neuron 的设置，会不会是故意千挑万选，挑了一组让大模型比较好的参数来骗大家？</li>
+</ul>
+<h3 id="75-google-的大规模超参数搜索">7.5 Google 的大规模超参数搜索</h3>
+<p>来源：<a href="https://arxiv.org/pdf/1802.08760.pdf">https://arxiv.org/pdf/1802.08760.pdf</a></p>
+<p>这是一篇 Google 的 paper，<strong>暴力搜索所有各种不同的参数组合</strong>。</p>
+<p>做法：</p>
+<ul>
+<li>在每一种不同的网络参数量下，参数从左边由少到多；</li>
+<li>搜索 learning rate 之类的各种超参数；</li>
+<li>训练上千个网络；</li>
+<li>这些网络都在 CIFAR-10 训练集上训练到 <strong>训练正确率 100%</strong>，也就是训练错误率是 0。图左下角写着 <strong>CIFAR-10, 100% training accuracy</strong>。</li>
+<li>然后在测试集上评估。</li>
+</ul>
+<p>纵轴是 <strong>generalization gap</strong>，也就是训练集和测试集之间误差的差值。</p>
+<blockquote>
+<p><strong>这个差值越小，代表越没有 overfitting。</strong></p>
+</blockquote>
+<p>横轴是 <strong>Number of weights</strong>，从 100k 到 1B。</p>
+<p>观察：</p>
+<ul>
+<li>最大的那些网络，本来预期应该是最 overfitting 的；</li>
+<li>最大的这些网络里，也确实有一些超参数会让它 overfitting；</li>
+<li><strong>但整体来说，最大的那些网络反而是最不 overfitting 的。</strong></li>
+</ul>
+<p><strong>为什么呢？这其实是一个谜。</strong></p>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/21_generalization_gap_weights.webp" alt="上千个训练到 100% 训练正确率的网络：参数更多时泛化差距整体更小" /></p>
+<h2 id="8-实际系统里的趋势以及网络会不会自己正则化21462417">8. 实际系统里的趋势，以及网络会不会自己正则化（21:46–24:17）</h2>
+<h3 id="81-imagenet-上模型越大正确率整体越高">8.1 ImageNet 上模型越大，正确率整体越高</h3>
+<p>来源：<a href="https://arxiv.org/abs/1605.07678">https://arxiv.org/abs/1605.07678</a></p>
+<ul>
+<li>纵轴是 <strong>Top-1 accuracy [%]</strong>；</li>
+<li>横轴是 <strong>Operations (G-Ops)</strong>；</li>
+<li><strong>每一个球的大小代表那个网络的参数量</strong>，图例从 5M 到 155M。</li>
+</ul>
+<p>老师说，实践中也看到这样的趋势：</p>
+<ul>
+<li>当然有很多例外；</li>
+<li><strong>但整体来说，球越来越大，正确率就越来越高。</strong></li>
+<li>早年用的网络比较小，例如 GoogleNet；</li>
+<li>后来 Inception v3、Inception v4 越来越大，正确率也越来越高。</li>
+<li>图上还有 AlexNet、BN-AlexNet、BN-NIN、ENet、ResNet-18/34/50/101/152、VGG-16、VGG-19。VGG 的球很大，但 top-1 并不是最高，所以老师强调有很多例外。</li>
+</ul>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/22_imagenet_model_sizes.webp" alt="ImageNet 上不同模型的参数量与 top-1 正确率" /></p>
+<h3 id="82-回归实验网络拟合得很平滑">8.2 回归实验：网络拟合得很平滑</h3>
+<p>来源：<a href="https://arxiv.org/pdf/1706.10239.pdf">https://arxiv.org/pdf/1706.10239.pdf</a></p>
+<p>另一个实验问的是：<strong>neural network 是不是自带 regularization？</strong></p>
+<p>设定：</p>
+<ul>
+<li>给你 <strong>5 个红色的点</strong>；</li>
+<li>这是一个 regression problem，输入是 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mord mathnormal">x</span></span></span></span>，输出是 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.625em;vertical-align:-0.1944em;"></span><span class="mord mathnormal" style="margin-right:0.0359em;">y</span></span></span></span>；</li>
+<li>要把这 5 个点串在一起。</li>
+</ul>
+<p>如果用 polynomial 去 fit 这 5 个点：</p>
+<ul>
+<li>polynomial 的阶数很高时，例如用 <strong>9 次方</strong>去 fit 这 5 个点；</li>
+<li>9 次多项式可能<strong>震动得非常剧烈</strong>。</li>
+<li>这和前面课程里讲高阶多项式过拟合是同一类事情。</li>
+</ul>
+<p>神奇的是，用网络去 fit 这 5 个点时：</p>
+<ul>
+<li>从 <strong>2 层一直到 12 层</strong>；</li>
+<li>网络得到的结果其实<strong>非常平滑</strong>，就好像它自带了 regularization 一样。</li>
+<li>这些网络训练时<strong>并没有做 regularization</strong>，就是直接训练下去，但训练出来的结果好像自带 regularization。</li>
+</ul>
+<p>图标题：<strong>Fully connected network, width=40</strong>。图例包括 data、2-layer、4-layer、6-layer、8-layer、10-layer、12-layer，以及一条蓝色虚线 complex。</p>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/23_network_regularizes_itself.webp" alt="不同深度的全连接网络拟合 5 个点，曲线都很平滑" /></p>
+<h3 id="83-不是因为容量不够">8.3 不是因为容量不够</h3>
+<p>有人说，也许这些网络的 capacity 不够大，没有 9 次多项式那么大，所以才会看起来很平滑，好像自带 regularization。</p>
+<p>但是：</p>
+<ul>
+<li>如果画一条蓝色的折线，也就是图中剧烈震荡的 complex 曲线；</li>
+<li>让网络去 fit 这条蓝色折线，<strong>它完全可以 fit 这条曲线</strong>；</li>
+<li><strong>它只是不想这么做而已。</strong></li>
+</ul>
+<p>也不知道为什么：</p>
+<blockquote>
+<p>它明明有很大的 capacity，力量很大，但那个力量却是被 regularized 起来的，其实是被封印起来的，它并不会把那个力量释放出来。<strong>这其实就是一个谜。</strong></p>
+</blockquote>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/24_complex_function_capacity.webp" alt="网络有能力拟合剧烈震荡的复杂曲线，但训练结果并没有那样做" /></p>
+<p>所以：</p>
+<ul>
+<li>网络的 capacity 很大；</li>
+<li>但在实践上却发现它<strong>没有那么容易 overfitting</strong>；</li>
+<li>老师特别补充：<strong>并不是说它一定不会 overfitting</strong>。永远可以找到一些 case，训练一个很大的网络它就 overfitting；</li>
+<li><strong>但是它没有你想象的那么容易 overfitting。</strong></li>
+</ul>
+<h2 id="9-结论与可能的解释24212538">9. 结论与可能的解释（24:21–25:38）</h2>
+<p>投影片 <strong>Concluding Remarks</strong>：</p>
+<ul>
+<li><strong>The capacity of deep model is large.</strong></li>
+<li><strong>However, it does not overfit!</strong></li>
+<li><strong>The reason is not clear yet.</strong></li>
+</ul>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/25_concluding_remarks.webp" alt="结论：深度模型容量很大，却不容易过拟合，原因尚不清楚" /></p>
+<p>老师说，有一些可能的猜测，但还没有看到特别有趣的答案。</p>
+<h3 id="91-用-validation-挑参数">9.1 用 validation 挑参数</h3>
+<p>有人说，之所以没有 overfitting，是因为用 <strong>validation</strong> 挑了好的参数，挑了一种不会 overfitting 的设定。</p>
+<p>老师觉得<strong>这个答案好像没有特别有趣</strong>。而且前面的图里，不做 early stopping、一直训练下去的蓝色曲线，也仍然可以看到测试误差不随宽度上升的现象，所以“只是因为验证集挑得好”解释不了全部现象。</p>
+<h3 id="92-sgd-自带的隐式正则化">9.2 SGD 自带的隐式正则化</h3>
+<p>另外一个答案是：<strong>因为 SGD 的关系。</strong></p>
+<ul>
+<li>如果用 gradient-based 的方法来训练模型，会有<strong>自带 regularization</strong> 的效果。</li>
+<li>一个很简单的解释：训练网络时，一开始是 <strong>random initialize</strong>。</li>
+<li>随机初始化的参数都很小，<strong>很接近原点</strong>。</li>
+<li>接下来从接近原点的地方开始做 update。</li>
+<li>所以最后训练出来的模型，应该离原点比较近。</li>
+<li>做 regularization 的时候，本来就希望模型的参数<strong>距离原点越近越好</strong>。</li>
+<li>因此用梯度方法训练，也许就有点自带 regularization。</li>
+</ul>
+<p>这就是后来常说的 <strong>implicit regularization（隐式正则化）</strong>：不是在损失函数里显式加上惩罚项，而是优化过程、初始化方式和网络结构本身，让最终解偏向比较简单、比较平滑的函数。相对地，early stopping、显式的参数惩罚属于人为加上去的正则化。本讲把 early stopping 说成“有一点点 regularization 的效果”，把 SGD 说成“自带 regularization”。</p>
+<h3 id="93-还没有最好的答案">9.3 还没有最好的答案</h3>
+<p>老师最后说：<strong>现在还没有一个最好的答案。</strong></p>
+<p>把本讲的矛盾收束起来：</p>
+<ol>
+<li>传统理论：容量大，则泛化差距的上界大，更容易过拟合。</li>
+<li>随机标签实验：深度网络的容量大到可以记住 5 万笔乱标数据，所以 VC 维至少是这个量级。</li>
+<li>真实标签上的实验和演示：参数继续增加、训练误差已经是 0 之后，测试误差常常不升反降，或者至少不上升。</li>
+<li>回归实验：网络明明能拟合剧烈震荡的函数，训练出来却选择平滑的函数。</li>
+<li>原因还不清楚。validation 选参不够有趣；SGD 从接近原点的小初始化出发，可能带来类似正则化的效果，但这还不是定论。</li>
+</ol>
+<h2 id="10-核心直觉与工程经验">10. 核心直觉与工程经验</h2>
+<ul>
+<li><strong>训练集 100% 正确不是终点。</strong> 泛化看的是测试误差，以及测试误差比训练误差大多少。</li>
+<li><strong>泛化上界的方向要记牢：</strong> <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6944em;"></span><span class="mord mathnormal" style="margin-right:0.0379em;">δ</span></span></span></span> 越小、要求越有把握，<span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord">Ω</span></span></span></span> 越大；训练数据 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.0077em;">R</span></span></span></span> 越多，<span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord">Ω</span></span></span></span> 越小；容量 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.109em;">M</span></span></span></span> 越大，<span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord">Ω</span></span></span></span> 越大。</li>
+<li><strong>上界可能松到没有用。</strong> 算出“误差小于 200%”并不能指导模型选择。理论给出的是保证，不是实际差距。</li>
+<li><strong>VC 维的操作定义：</strong> 找到一组点，使所有可能的标签都能被模型零误差拟合，点数的下界就是 VC 维的下界；如果任意这么多个点都存在学不会的标注，就得到上界。三个点说明线性模型 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8444em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal">d</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3283em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mathnormal mtight" style="margin-right:0.2222em;">V</span><span class="mord mathnormal mtight" style="margin-right:0.0715em;">C</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">≥</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">3</span></span></span></span>，四个点说明 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8444em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal">d</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3283em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mathnormal mtight" style="margin-right:0.2222em;">V</span><span class="mord mathnormal mtight" style="margin-right:0.0715em;">C</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">&lt;</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">4</span></span></span></span>。</li>
+<li><strong>随机标签能被拟合，说明容量足以记忆，不等于它会在真实任务上记忆噪声。</strong> Zhang et al. 的实验否定的是“深度网络容量小所以泛化好”这种解释，而不是说随机标签模型能泛化。</li>
+<li><strong>参数量和容量相关，但不是正比。</strong> 选模型时不能只数参数，还要看训练出来的函数实际有多复杂。</li>
+<li><strong>训练误差已经是 0 时，加大网络不一定更差。</strong> 课堂演示里，1000 笔 MNIST、三个隐藏层从 100 加到 1000，参数从 99,710 增到 2,797,010，测试正确率从 88.7% 升到约 90.2%，再跑一次约 90.3%。</li>
+<li><strong>不要把“不容易过拟合”理解成“不会过拟合”。</strong> 老师明确说，总能找到大网络过拟合的例子。</li>
+<li><strong>early stopping 是一种借助验证集的正则化，但它不是全部解释。</strong> 训练到收敛的曲线在加宽网络时，测试误差也可以下降。</li>
+<li><strong>平滑的拟合结果可能来自优化过程的偏好，而不是模型表达不了复杂函数。</strong> 网络能拟合蓝色震荡折线，却在这 5 个点上给出平滑曲线。</li>
+<li><strong>隐式正则化的一个入门图像：</strong> 参数从小的随机初始化出发，梯度下降找到的解往往离原点不远，效果有点像希望参数靠近原点的正则化。这是课堂上的简单解释，不是已经完成的证明。</li>
+<li><strong>工程上可以更大胆地使用过参数化模型，但仍然要用独立测试集或验证集检查泛化差距。</strong> 大模型整体趋势更好，不代表任意超参数、任意数据规模都更好。Google 那张图里，大网络中也有泛化差距很大的点。</li>
+</ul>
+<h2 id="11-公式与数字核对--口播勘误">11. 公式与数字核对 / 口播勘误</h2>
+<ol>
+<li><strong>训练误差与测试误差谁更大。</strong> 00:31 老师先说反了，随即更正为：<strong>测试误差总是会比训练误差大</strong>。以更正后的说法为准。</li>
+<li><strong>上界公式。</strong> 投影片为</li>
+</ol>
+<span class="katex-display"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8333em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0576em;">E</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.2806em;"><span style="top:-2.55em;margin-left:-0.0576em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mathnormal mtight">t</span><span class="mord mathnormal mtight">es</span><span class="mord mathnormal mtight">t</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">≤</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.8333em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0576em;">E</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3117em;"><span style="top:-2.55em;margin-left:-0.0576em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mathnormal mtight">t</span><span class="mord mathnormal mtight" style="margin-right:0.0278em;">r</span><span class="mord mathnormal mtight">ain</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord">Ω</span><span class="mopen">(</span><span class="mord mathnormal" style="margin-right:0.0077em;">R</span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord mathnormal" style="margin-right:0.109em;">M</span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord mathnormal" style="margin-right:0.0379em;">δ</span><span class="mclose">)</span></span></span></span></span>
+<p>   成立条件是：无论数据分布如何，以概率 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.7278em;vertical-align:-0.0833em;"></span><span class="mord">1</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">−</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.6944em;"></span><span class="mord mathnormal" style="margin-right:0.0379em;">δ</span></span></span></span> 成立。
+3. <strong><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.0077em;">R</span></span></span></span> 与 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.109em;">M</span></span></span></span>。</strong> 投影片写明：<strong>R is the number of training data</strong>，<strong>M is the “capacity” of your model (“size” of the function set)</strong>。
+4. <strong>三个点的标注数是 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8141em;"></span><span class="mord"><span class="mord">2</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8141em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">3</span></span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">8</span></span></span></span>，四个点是 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8141em;"></span><span class="mord"><span class="mord">2</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8141em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">4</span></span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">16</span></span></span></span>。</strong> 二元分类。
+5. <strong>线性模型。</strong> 三个点的 8 种标注都能分开，所以 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8444em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal">d</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3283em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mathnormal mtight" style="margin-right:0.2222em;">V</span><span class="mord mathnormal mtight" style="margin-right:0.0715em;">C</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">≥</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">3</span></span></span></span>；四个点存在学不会的标注，所以 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8444em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal">d</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3283em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mathnormal mtight" style="margin-right:0.2222em;">V</span><span class="mord mathnormal mtight" style="margin-right:0.0715em;">C</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">&lt;</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">4</span></span></span></span>。
+6. <strong>随机标签实验的数据集。</strong> 投影片写的是 <strong>Inception model on the CIFAR10</strong>，不是 MNIST。老师举例说如果你有 5 万笔 data，对应 CIFAR-10 的 50,000 张训练图像，于是 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8444em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal">d</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3283em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mathnormal mtight" style="margin-right:0.2222em;">V</span><span class="mord mathnormal mtight" style="margin-right:0.0715em;">C</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">≥</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">50000</span></span></span></span>。
+7. <strong>曲线颜色。</strong> 投影片图例：true labels 蓝、random labels 红、shuffled pixels 绿、random pixels 粉、gaussian 黑。shuffled pixels 是固定的像素置换；random pixels 是每张图各自随机打乱。
+8. <strong>小网络参数量。</strong> 屏幕为 <strong>Total params: 99,710</strong>。结构是 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">784</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">→</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">100</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">→</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">100</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">→</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">100</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">→</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">10</span></span></span></span>：</p>
+<span class="katex-display"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mopen">(</span><span class="mord">784</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">⋅</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.7278em;vertical-align:-0.0833em;"></span><span class="mord">100</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord">100</span><span class="mclose">)</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mopen">(</span><span class="mord">100</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">⋅</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.7278em;vertical-align:-0.0833em;"></span><span class="mord">100</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord">100</span><span class="mclose">)</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mopen">(</span><span class="mord">100</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">⋅</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.7278em;vertical-align:-0.0833em;"></span><span class="mord">100</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord">100</span><span class="mclose">)</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mopen">(</span><span class="mord">100</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">⋅</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.7278em;vertical-align:-0.0833em;"></span><span class="mord">10</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord">10</span><span class="mclose">)</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.7278em;vertical-align:-0.0833em;"></span><span class="mord">78500</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.7278em;vertical-align:-0.0833em;"></span><span class="mord">10100</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.7278em;vertical-align:-0.0833em;"></span><span class="mord">10100</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">1010</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">99710</span></span></span></span></span>
+<ol start="9">
+<li><strong>大网络参数量。</strong> 屏幕为 <strong>Total params: 2,797,010</strong>。结构是 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">784</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">→</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">1000</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">→</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">1000</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">→</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">1000</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">→</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">10</span></span></span></span>：</li>
+</ol>
+<span class="katex-display"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mopen">(</span><span class="mord">784</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">⋅</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.7278em;vertical-align:-0.0833em;"></span><span class="mord">1000</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord">1000</span><span class="mclose">)</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mopen">(</span><span class="mord">1000</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">⋅</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.7278em;vertical-align:-0.0833em;"></span><span class="mord">1000</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord">1000</span><span class="mclose">)</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mopen">(</span><span class="mord">1000</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">⋅</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.7278em;vertical-align:-0.0833em;"></span><span class="mord">1000</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord">1000</span><span class="mclose">)</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mopen">(</span><span class="mord">1000</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">⋅</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.7278em;vertical-align:-0.0833em;"></span><span class="mord">10</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord">10</span><span class="mclose">)</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.7278em;vertical-align:-0.0833em;"></span><span class="mord">785000</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.7278em;vertical-align:-0.0833em;"></span><span class="mord">1001000</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.7278em;vertical-align:-0.0833em;"></span><span class="mord">1001000</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">10010</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">2797010</span></span></span></span></span>
+<ol start="10">
+<li><strong>“参数大概是原来 100 倍”。</strong> 口播在把单元改成 1000 时说参数大概是原来 100 倍。按屏幕数字，倍数约为</li>
+</ol>
+<span class="katex-display"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord">2797010/99710</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">≈</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">28.05</span></span></span></span></span>
+<pre><code>单元数是 10 倍，参数量约 28 倍。笔记以屏幕上的参数量为准。
+</code></pre>
+<ol start="11">
+<li><strong>小网络测试正确率。</strong> 屏幕 <strong>Test Acc: 0.887000024319</strong>，训练正确率 <strong>1.0</strong>。口播 88.7% 与屏幕一致。</li>
+<li><strong>大网络测试正确率。</strong> 第一次屏幕为 <strong>0.901799976826</strong>（约 90.18%），老师口播说 90.3。再跑一次屏幕为 <strong>0.90340000391</strong>（约 90.34%）。两次都高于 88.7%，结论不变：更大的网络测试更好。</li>
+<li><strong>训练数据量。</strong> 演示代码 <code>number = 1000</code>，老师也说只有 1000 笔 training data，故意用少一点以便观察 overfitting。</li>
+<li><strong>演示超参数。</strong> <code>batch_size=100</code>，<code>epochs=25</code>，损失为 categorical crossentropy，优化器为 adam。</li>
+<li><strong>文献链接（投影片右下角）。</strong><ul>
+<li>随机标签：Zhang et al., ICLR 2017，<em>Understanding deep learning requires rethinking generalization</em>。</li>
+<li>MNIST 隐藏单元：<a href="https://arxiv.org/abs/1706.08947">https://arxiv.org/abs/1706.08947</a></li>
+<li>MNIST 与 CIFAR-10、early stopping：<a href="https://arxiv.org/pdf/1412.6614.pdf">https://arxiv.org/pdf/1412.6614.pdf</a></li>
+<li>过参数化后测试误差不上升：<a href="https://arxiv.org/abs/1801.00173">https://arxiv.org/abs/1801.00173</a></li>
+<li>泛化差距与权重数量：<a href="https://arxiv.org/pdf/1802.08760.pdf">https://arxiv.org/pdf/1802.08760.pdf</a></li>
+<li>ImageNet 模型大小：<a href="https://arxiv.org/abs/1605.07678">https://arxiv.org/abs/1605.07678</a></li>
+<li>网络自我正则化：<a href="https://arxiv.org/pdf/1706.10239.pdf">https://arxiv.org/pdf/1706.10239.pdf</a></li>
+</ul>
+</li>
+<li><strong>double descent。</strong> 本讲没有说出这个词。相关投影片展示的是参数量跨过训练数据规模之后，测试误差没有继续上升。笔记只把它作为对这张图的补充说明，不把它写成老师的原话。</li>
+<li><strong>结论页三句话。</strong> The capacity of deep model is large. However, it does not overfit! The reason is not clear yet. 其中 “does not overfit” 要结合老师的口头限定来理解：<strong>不是一定不会过拟合，而是没有想象中那么容易过拟合。</strong></li>
+<li><strong>机器学习基石的讲者。</strong> 口播提到的是林轩田的《机器学习基石》。</li>
+</ol>
+</article>
+ <div class="adjacent"><a href="../08-loss-geometry-empirical/">上一节 <strong>损失曲面的实验证据</strong></a><a href="../10-generalization-indicator/">下一节 <strong>如何衡量泛化能力 →</strong></a></div>
+ </div><aside class="rail"><div><h3><svg aria-hidden="true" class="lucide lucide-list" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M3 5h.01" /> <path d="M3 12h.01" /> <path d="M3 19h.01" /> <path d="M8 5h13" /> <path d="M8 12h13" /> <path d="M8 19h13" /> </svg>本节目录</h3><nav class="toc" aria-label="本节目录"><a href="#目录">目录</a><a href="#1-训练误差不是终点泛化差距00000043">1. 训练误差不是终点：泛化差距（00:00–00:43）</a><a href="#2-泛化上界00450457">2. 泛化上界（00:45–04:57）</a><a href="#3-模型容量与-vc-维04581100">3. 模型容量与 VC 维（04:58–11:00）</a><a href="#4-用随机标签实验衡量深度网络的容量11191330">4. 用随机标签实验衡量深度网络的容量（11:19–13:30）</a><a href="#5-传统理论给出的选模型原则13411419">5. 传统理论给出的选模型原则（13:41–14:19）</a><a href="#6-课堂演示把隐藏单元从-100-加到-100014221809">6. 课堂演示：把隐藏单元从 100 加到 1000（14:22–18:09）</a><a href="#7-文献中的过参数化现象18092146">7. 文献中的过参数化现象（18:09–21:46）</a><a href="#8-实际系统里的趋势以及网络会不会自己正则化21462417">8. 实际系统里的趋势，以及网络会不会自己正则化（21:46–24:17）</a><a href="#9-结论与可能的解释24212538">9. 结论与可能的解释（24:21–25:38）</a><a href="#10-核心直觉与工程经验">10. 核心直觉与工程经验</a><a href="#11-公式与数字核对--口播勘误">11. 公式与数字核对 / 口播勘误</a></nav>
+ <a class="more" href="../"><svg aria-hidden="true" class="lucide lucide-library" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="m16 6 4 14" /> <path d="M12 6v14" /> <path d="M8 8v12" /> <path d="M4 4v16" /> </svg>系列全部课时</a></div></aside></div>
+ <button id="top" aria-label="返回页首" hidden><svg aria-hidden="true" class="lucide lucide-arrow-up" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="m5 12 7-7 7 7" /> <path d="M12 19V5" /> </svg></button>
+ <dialog id="zoom" aria-label="查看大图"><button aria-label="关闭大图"><svg aria-hidden="true" class="lucide lucide-x" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M18 6 6 18" /> <path d="m6 6 12 12" /> </svg></button><img alt=""></dialog></main>
+<footer class="wrap"><div><b>ML Notes</b> · 李宏毅课程学习笔记</div><div><a class="" href="https://speech.ee.ntu.edu.tw/~hylee/" target="_blank" rel="noopener noreferrer">李宏毅主页</a> <a class="" href="https://vangong1999.github.io/ai-inference/" target="_blank" rel="noopener noreferrer">AI Inference</a> <a class="" href="https://github.com/VanGong1999/hung-yi-lee-learning-notes" target="_blank" rel="noopener noreferrer">GitHub <svg aria-hidden="true" class="lucide lucide-arrow-up-right" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M7 7h10v10" /> <path d="M7 17 17 7" /> </svg></a></div></footer>
+<dialog id="searchBox" aria-label="搜索课程"><div class="search-box"><svg aria-hidden="true" class="lucide lucide-search" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="m21 21-4.34-4.34" /> <circle cx="11" cy="11" r="8" /> </svg><input type="search" autocomplete="off" placeholder="搜课程、概念或关键词" aria-label="搜索关键词" autofocus><button aria-label="关闭搜索"><svg aria-hidden="true" class="lucide lucide-x" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M18 6 6 18" /> <path d="m6 6 12 12" /> </svg></button></div><div class="results"></div></dialog>
+</body></html>

@@ -1231,5 +1231,143 @@
         "icon": "clipboard-list"
       }
     ]
+  },
+  {
+    "slug": "deep-learning-theory",
+    "title": "深度学习理论",
+    "en": "Deep Learning Theory",
+    "level": "进阶",
+    "source": "https://www.youtube.com/watch?v=KKT2VkTdFyc",
+    "sourceLabel": "原课第一讲",
+    "blurb": "浅层网络也能逼近复杂函数，为什么还要加深网络？从表达能力、优化和泛化三个角度寻找答案。",
+    "audience": "了解反向传播、微积分与线性代数，希望读懂深度学习理论的读者。",
+    "guide": "第 1 至 3 讲比较深浅网络的表达效率。第 4 至 8 讲从梯度为零的点出发，研究损失曲面的形状。最后两讲讨论如何判断模型在新数据上的表现。",
+    "tags": [
+      "表达能力",
+      "损失曲面",
+      "泛化"
+    ],
+    "lessons": [
+      {
+        "folder": "01-shallow-universal",
+        "number": "01",
+        "title": "浅层网络能逼近任意函数吗",
+        "intro": "用 ReLU 拼出分段直线，看看把逼近误差减半需要增加多少神经元。",
+        "keywords": "通用逼近、Lipschitz 连续",
+        "videos": [
+          "KKT2VkTdFyc"
+        ],
+        "pdfs": [],
+        "resourceNote": "课堂截图已按授课顺序嵌入笔记。"
+      },
+      {
+        "folder": "02-potential-of-deep",
+        "number": "02",
+        "title": "深层网络的表达潜力",
+        "intro": "反复折叠数轴，观察网络每加深一层能多出多少个线性片段。",
+        "keywords": "线性区域、平方函数",
+        "videos": [
+          "FN8jclCrqY0"
+        ],
+        "pdfs": [],
+        "resourceNote": "课堂截图已按授课顺序嵌入笔记。"
+      },
+      {
+        "folder": "03-deep-vs-shallow",
+        "number": "03",
+        "title": "深层网络何时更高效",
+        "intro": "固定逼近精度，比较深浅网络表示同一个函数需要的参数量。",
+        "keywords": "深度分离、逼近误差",
+        "videos": [
+          "qpuLxXrHQB4"
+        ],
+        "pdfs": [],
+        "resourceNote": "课堂截图已按授课顺序嵌入笔记。"
+      },
+      {
+        "folder": "04-gradient-zero",
+        "number": "04",
+        "title": "梯度为零时发生了什么",
+        "intro": "沿不同方向走一小步，用 Hessian 矩阵的特征值区分极小值和鞍点。",
+        "keywords": "临界点、二阶导数",
+        "videos": [
+          "XSdkBG6Vvr0"
+        ],
+        "pdfs": [],
+        "resourceNote": "课堂截图已按授课顺序嵌入笔记。"
+      },
+      {
+        "folder": "05-deep-linear-network",
+        "number": "05",
+        "title": "深层线性网络",
+        "intro": "多层线性变换可以合成一个矩阵，训练时的损失曲面也会相同吗？",
+        "keywords": "矩阵分解、非凸优化",
+        "videos": [
+          "0O6nYRC7GeY"
+        ],
+        "pdfs": [],
+        "resourceNote": "课堂截图已按授课顺序嵌入笔记。"
+      },
+      {
+        "folder": "06-local-minima",
+        "number": "06",
+        "title": "局部极小值与训练",
+        "intro": "哪些条件能保证局部极小值也是全局极小值？逐一检查证明依赖的假设。",
+        "keywords": "局部最优、全局最优",
+        "videos": [
+          "NmelPQkUark"
+        ],
+        "pdfs": [],
+        "resourceNote": "课堂截图已按授课顺序嵌入笔记。"
+      },
+      {
+        "folder": "07-loss-geometry-conjecture",
+        "number": "07",
+        "title": "损失曲面的几何猜想",
+        "intro": "从随机矩阵的角度，推测不同损失高度上会遇到哪些临界点。",
+        "keywords": "随机矩阵、特征值分布",
+        "videos": [
+          "_VuWvQUMQVk"
+        ],
+        "pdfs": [],
+        "resourceNote": "课堂截图已按授课顺序嵌入笔记。"
+      },
+      {
+        "folder": "08-loss-geometry-empirical",
+        "number": "08",
+        "title": "损失曲面的实验证据",
+        "intro": "把高维损失曲面画出来，检查实验结果能支持哪些理论猜想。",
+        "keywords": "损失可视化、曲率",
+        "videos": [
+          "XysGHdNOTbg"
+        ],
+        "pdfs": [],
+        "resourceNote": "课堂截图已按授课顺序嵌入笔记。"
+      },
+      {
+        "folder": "09-generalization",
+        "number": "09",
+        "title": "深度网络为什么能泛化",
+        "intro": "比较真实标签和随机标签上的训练结果，理解记住样本与预测新样本的区别。",
+        "keywords": "模型容量、泛化误差",
+        "videos": [
+          "9dtxv4HLq_8"
+        ],
+        "pdfs": [],
+        "resourceNote": "课堂截图已按授课顺序嵌入笔记。"
+      },
+      {
+        "folder": "10-generalization-indicator",
+        "number": "10",
+        "title": "如何衡量泛化能力",
+        "intro": "当两个模型的训练误差都很低，哪些指标能帮助预测它们的测试表现？",
+        "keywords": "平坦度、泛化指标",
+        "videos": [
+          "pivB5jEBOQw"
+        ],
+        "pdfs": [],
+        "resourceNote": "课堂截图已按授课顺序嵌入笔记。"
+      }
+    ]
   }
 ]

@@ -1,0 +1,667 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>损失曲面的实验证据 · 李宏毅机器学习笔记</title><meta name="description" content="把高维损失曲面画出来，检查实验结果能支持哪些理论猜想。">
+<link rel="canonical" href="https://vangong1999.github.io/hung-yi-lee-learning-notes/courses/deep-learning-theory/08-loss-geometry-empirical/"><link rel="icon" href="../../../assets/book.svg">
+<script>try{if(localStorage.getItem("lee:theme")==="dark")document.documentElement.dataset.theme="dark"}catch{}</script>
+<link rel="stylesheet" href="../../../assets/katex.css">
+<link rel="stylesheet" href="../../../assets/site.css">
+<script defer src="../../../assets/index.js"></script><script defer src="../../../assets/app.js"></script>
+</head>
+<body data-base="../../../" data-path="courses/deep-learning-theory/08-loss-geometry-empirical/">
+<a class="skip" href="#main">跳至正文</a>
+<header class="top"><div class="wrap bar">
+<a href="../../../" class="brand"><img src="../../../assets/book.svg" width="36" height="36" alt="">ML Notes</a>
+<nav><a href="../../../" >课程总览</a><a href="../../../lessons/" aria-current="page">课时索引</a><a href="../../../history/" >学习记录</a><a href="../../../about/" >关于</a></nav>
+<div class="actions"><button type="button" data-search aria-label="搜索课时"><svg aria-hidden="true" class="lucide lucide-search" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="m21 21-4.34-4.34" /> <circle cx="11" cy="11" r="8" /> </svg></button><button id="theme" aria-label="切换深浅模式"><svg aria-hidden="true" class="lucide lucide-moon" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401" /> </svg><svg aria-hidden="true" class="lucide lucide-sun" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <circle cx="12" cy="12" r="4" /> <path d="M12 2v2" /> <path d="M12 20v2" /> <path d="m4.93 4.93 1.41 1.41" /> <path d="m17.66 17.66 1.41 1.41" /> <path d="M2 12h2" /> <path d="M20 12h2" /> <path d="m6.34 17.66-1.41 1.41" /> <path d="m19.07 4.93-1.41 1.41" /> </svg></button><a class="github" href="https://github.com/VanGong1999/hung-yi-lee-learning-notes" target="_blank" rel="noopener noreferrer"><svg aria-hidden="true" class="lucide lucide-github" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M15 22v-4a4.8 4.8 0 0 0-1-3.5c3 0 6-2 6-5.5.08-1.25-.27-2.48-1-3.5.28-1.15.28-2.35 0-3.5 0 0-1 0-3 1.5-2.64-.5-5.36-.5-8 0C6 2 5 2 5 2c-.3 1.15-.3 2.35 0 3.5A5.403 5.403 0 0 0 4 9c0 3.5 3 5.5 6 5.5-.39.49-.68 1.05-.85 1.65-.17.6-.22 1.23-.15 1.85v4" /> <path d="M9 18c-4.51 2-5-2-7-2" /> </svg><span>GitHub</span></a></div>
+</div></header>
+<main id="main" class="wrap"><div class="progress"></div><div class="crumb"><a href="../../../">课程总览</a><svg aria-hidden="true" class="lucide lucide-chevron-right" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="m9 18 6-6-6-6" /> </svg><a href="../">深度学习理论</a></div>
+ <div class="reading"><div class="column">
+ <section class="lesson-head"><small class="eyebrow">第 08 讲 <i></i> 23 张配图</small><h1>损失曲面的实验证据</h1><p>把高维损失曲面画出来，检查实验结果能支持哪些理论猜想。</p>
+ <div class="buttons"><a href="#notes" class="btn primary"><svg aria-hidden="true" class="lucide lucide-book-open" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M12 7v14" /> <path d="M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z" /> </svg>阅读笔记</a>
+ <a class="btn" href="https://www.youtube.com/watch?v=XysGHdNOTbg" target="_blank" rel="noopener noreferrer"><svg aria-hidden="true" class="lucide lucide-youtube" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M2.5 17a24.12 24.12 0 0 1 0-10 2 2 0 0 1 1.4-1.4 49.56 49.56 0 0 1 16.2 0A2 2 0 0 1 21.5 7a24.12 24.12 0 0 1 0 10 2 2 0 0 1-1.4 1.4 49.55 49.55 0 0 1-16.2 0A2 2 0 0 1 2.5 17" /> <path d="m10 15 5-3-5-3z" /> </svg>YouTube 原课<svg aria-hidden="true" class="lucide lucide-arrow-up-right" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M7 7h10v10" /> <path d="M7 17 17 7" /> </svg></a>
+ </div><p class="resource">课堂截图已按授课顺序嵌入笔记。</p>
+ 
+ </section>
+ <details class="mobile-toc"><summary>本节目录</summary><nav class="toc" aria-label="本节目录"><a href="#目录">目录</a><a href="#1-开场从理论转向实验观察">1. 开场：从理论转向实验观察</a><a href="#2-goodfellow-的一维线性插值profile">2. Goodfellow 的一维线性插值（Profile）</a><a href="#3-卷积网络解析度问题与更多一维实验">3. 卷积网络、解析度问题与更多一维实验</a><a href="#4-二维观察projection-与-residual">4. 二维观察：Projection 与 Residual</a><a href="#5-随机方向为什么画不出有用的图">5. 随机方向为什么画不出有用的图</a><a href="#6-lstm-上的结果">6. LSTM 上的结果</a><a href="#7-用-pca-观察训练过程">7. 用 PCA 观察训练过程</a><a href="#8-不同优化算法落在不同的流域">8. 不同优化算法落在不同的流域</a><a href="#9-参数不同是不是同一个网络8-disagreement">9. 参数不同，是不是同一个网络：8% disagreement</a><a href="#10-什么时候分道扬镳训练中途切换算法">10. 什么时候分道扬镳：训练中途切换算法</a><a href="#11-离初始参数的距离以及-adam-的较大-basin">11. 离初始参数的距离，以及 Adam 的较大 basin</a><a href="#12-batch-normalization-对曲面的影响">12. Batch Normalization 对曲面的影响</a><a href="#13-skip-connection-与-filter-normalization">13. Skip Connection 与 Filter Normalization</a><a href="#14-参考文献">14. 参考文献</a><a href="#15-优化部分的总结">15. 优化部分的总结</a><a href="#16-核心直觉与工程经验">16. 核心直觉与工程经验</a><a href="#17-公式与数字核对--口播勘误">17. 公式与数字核对 / 口播勘误</a></nav></details>
+ <div id="notes" class="tools"><b>课堂笔记</b><button id="mark" aria-pressed="false"><svg aria-hidden="true" class="lucide lucide-circle-check" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <circle cx="12" cy="12" r="10" /> <path d="m9 12 2 2 4-4" /> </svg><span>标为已读</span></button><button data-font="-1" aria-label="缩小字号">A−</button><button data-font="1" aria-label="放大字号">A+</button><button id="print" aria-label="打印或另存为 PDF" title="打印或另存为 PDF"><svg aria-hidden="true" class="lucide lucide-printer" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2" /> <path d="M6 9V3a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v6" /> <rect x="6" y="14" width="12" height="8" rx="1" /> </svg></button></div>
+ <article><ul>
+<li><strong>课程</strong>：李宏毅《Deep Learning Theory（深度学习理论）》第 08 讲</li>
+<li><strong>视频</strong>：<a href="https://www.youtube.com/watch?v=XysGHdNOTbg">Deep Learning Theory 2-5: Geometry of Loss Surfaces (Empirical)</a>（38:46）</li>
+<li><strong>主题</strong>：用实验方法观察深度网络的 <strong>error surface（损失曲面）</strong> 和 <strong>training process（训练过程）</strong> 到底长什么样，以及不同优化算法、Batch Normalization、Skip Connection 会怎样改变它们。</li>
+</ul>
+<blockquote>
+<p>阅读说明：本文按课堂顺序整理老师讲的全部内容。公式用 LaTeX 写出，<strong>重点用黑色加粗</strong>。投影片截图都放在对应讲解的下面。</p>
+</blockquote>
+<hr />
+<h2 id="目录">目录</h2>
+<ol>
+<li>开场：从理论转向实验观察</li>
+<li>Goodfellow 的一维线性插值（Profile）</li>
+<li>卷积网络、解析度问题与更多一维实验</li>
+<li>二维观察：Projection 与 Residual</li>
+<li>随机方向为什么画不出有用的图</li>
+<li>LSTM 上的结果</li>
+<li>用 PCA 观察训练过程</li>
+<li>不同优化算法落在不同的流域</li>
+<li>参数不同，是不是同一个网络：8% disagreement</li>
+<li>什么时候分道扬镳：训练中途切换算法</li>
+<li>离初始参数的距离，以及 Adam 的较大 basin</li>
+<li>Batch Normalization 对曲面的影响</li>
+<li>Skip Connection 与 Filter Normalization</li>
+<li>参考文献</li>
+<li>优化部分的总结</li>
+<li>核心直觉与工程经验</li>
+<li>公式与数字核对 / 口播勘误</li>
+</ol>
+<hr />
+<h2 id="1-开场从理论转向实验观察">1. 开场：从理论转向实验观察</h2>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/01_title.webp" alt="课程标题页 What does the Error Surface look like" /></p>
+<p>老师先说明：<strong>上一讲讲的是比较偏理论的部分，这一讲要讲的是实验上真正观察到的现象。</strong></p>
+<ul>
+<li>这部分也是<strong>作业 1-2 的其中一题</strong>：试着用一些你想得到的方法，去 <strong>visualize</strong> 训练时的 <strong>loss surface</strong> 长什么样子，以及 <strong>training process</strong> 长什么样子。</li>
+</ul>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/02_error_surface_schematic.webp" alt="Error Surface 示意图，参数为 w1 和 w2，曲面上有多条下降路径" /></p>
+<ul>
+<li>投影片上的这张图<strong>不是某个网络真正的 error surface，只是一个示意图</strong>。</li>
+<li>老师希望大家想办法，看能不能把 <strong>network 的参数</strong>和它的 <strong>loss</strong> 之间的关系画出来。</li>
+<li>难点在于：<strong>network 的参数有成千上万个</strong>，参数空间不是二维的，并不只有两个参数。那么要怎样 visualize 参数和 loss 之间的关系呢？</li>
+</ul>
+<hr />
+<h2 id="2-goodfellow-的一维线性插值profile">2. Goodfellow 的一维线性插值（Profile）</h2>
+<h3 id="21-基本想法只看某一个方向">2.1 基本想法：只看某一个方向</h3>
+<p>老师介绍的第一个方法来自 <strong>Ian Goodfellow</strong>。这是老师看到的比较早的一篇和 network error surface visualization 有关的文章，大约在 <strong>2014 或 2015 年</strong>发表。</p>
+<ul>
+<li>我们没有办法 visualize network <strong>所有参数</strong>和 loss 之间的关系。</li>
+<li>但是可以 visualize <strong>参数沿某一个方向变化</strong>时，loss 怎样变化：把参数往某一个方向改变，观察它对 loss 的影响。</li>
+<li>问题是：<strong>选哪一个方向？</strong> 在网络参数组成的空间里，可以选择的方向有<strong>无穷多个</strong>。</li>
+</ul>
+<h3 id="22-方向的选择从初始参数到最终-solution">2.2 方向的选择：从初始参数到最终 solution</h3>
+<p>Goodfellow 选择的方向是：<strong>从 training 的初始参数，到训练停止时找到的那组参数</strong>。</p>
+<ul>
+<li>一开始有一组 initialize 的参数，记作 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8141em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0278em;">θ</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8141em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">0</span></span></span></span></span></span></span></span></span></span></span>。</li>
+<li>训练停止后，得到 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6944em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0278em;">θ</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.6887em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mbin mtight">∗</span></span></span></span></span></span></span></span></span></span></span>。</li>
+<li>在 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8141em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0278em;">θ</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8141em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">0</span></span></span></span></span></span></span></span></span></span></span> 和 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6944em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0278em;">θ</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.6887em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mbin mtight">∗</span></span></span></span></span></span></span></span></span></span></span> 之间<strong>连一条线</strong>。</li>
+</ul>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/03_profile_1d_mnist.webp" alt="Profile：MNIST 上 maxout、ReLU、sigmoid 的一维线性插值，下方标出 θ0、θ* 与 θ0+2(θ*−θ0)" /></p>
+<p>老师特别提醒：</p>
+<ul>
+<li>实际训练时，network <strong>并不是从 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8141em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0278em;">θ</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8141em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">0</span></span></span></span></span></span></span></span></span></span></span> 直接跑到 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6944em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0278em;">θ</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.6887em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mbin mtight">∗</span></span></span></span></span></span></span></span></span></span></span></strong>，中间可能有一大堆<strong>曲曲折折</strong>的路径。</li>
+<li>这件事发生在<strong>非常高维</strong>的空间里，投影片下方只是把它画在二维平面上。<span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8141em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0278em;">θ</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8141em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">0</span></span></span></span></span></span></span></span></span></span></span> 和 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6944em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0278em;">θ</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.6887em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mbin mtight">∗</span></span></span></span></span></span></span></span></span></span></span> 都是高维空间中的一个 point。</li>
+</ul>
+<p>有了高维空间中的两个点，就把它们连起来，然后 <strong>visualize 这条连线上面 loss 的变化</strong>，得到右上角的图。</p>
+<h3 id="23-插值公式与横轴含义">2.3 插值公式与横轴含义</h3>
+<p>沿这条线的参数可以写成线性插值：</p>
+<span class="katex-display"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.0278em;">θ</span><span class="mopen">(</span><span class="mord mathnormal" style="margin-right:0.0037em;">α</span><span class="mclose">)</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.9474em;vertical-align:-0.0833em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0278em;">θ</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8641em;"><span style="top:-3.113em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">0</span></span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.0037em;">α</span><span class="mopen">(</span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0278em;">θ</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.7387em;"><span style="top:-3.113em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mbin mtight">∗</span></span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">−</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:1.1141em;vertical-align:-0.25em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0278em;">θ</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8641em;"><span style="top:-3.113em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">0</span></span></span></span></span></span></span></span><span class="mclose">)</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mopen">(</span><span class="mord">1</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">−</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:1.1141em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.0037em;">α</span><span class="mclose">)</span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0278em;">θ</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8641em;"><span style="top:-3.113em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">0</span></span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.7387em;"></span><span class="mord mathnormal" style="margin-right:0.0037em;">α</span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0278em;">θ</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.7387em;"><span style="top:-3.113em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mbin mtight">∗</span></span></span></span></span></span></span></span></span></span></span></span>
+<p>投影片上的对应关系是：</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>横轴 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mord mathnormal" style="margin-right:0.0037em;">α</span></span></span></span></th>
+<th>参数</th>
+<th>含义</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">0</span></span></span></span></td>
+<td><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8141em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0278em;">θ</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8141em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">0</span></span></span></span></span></span></span></span></span></span></span></td>
+<td>初始化参数的 loss</td>
+</tr>
+<tr>
+<td><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">1.0</span></span></span></span></td>
+<td><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6944em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0278em;">θ</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.6887em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mbin mtight">∗</span></span></span></span></span></span></span></span></span></span></span></td>
+<td>最后训练出来的 solution 的 loss</td>
+</tr>
+<tr>
+<td><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">2.0</span></span></span></span></td>
+<td><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8974em;vertical-align:-0.0833em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0278em;">θ</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8141em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">0</span></span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord">2</span><span class="mopen">(</span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0278em;">θ</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.6887em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mbin mtight">∗</span></span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">−</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:1.0641em;vertical-align:-0.25em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0278em;">θ</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8141em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">0</span></span></span></span></span></span></span></span><span class="mclose">)</span></span></span></span></td>
+<td>越过 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6944em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0278em;">θ</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.6887em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mbin mtight">∗</span></span></span></span></span></span></span></span></span></span></span> 后，沿同一方向继续往右走</td>
+</tr>
+</tbody></table>
+</div><ul>
+<li>把连线上每一个点的 loss 都算出来，就得到曲线。</li>
+<li>从 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6944em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0278em;">θ</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.6887em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mbin mtight">∗</span></span></span></span></span></span></span></span></span></span></span> 再沿这个方向继续往右，走到 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8974em;vertical-align:-0.0833em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0278em;">θ</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8141em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">0</span></span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord">2</span><span class="mopen">(</span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0278em;">θ</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.6887em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mbin mtight">∗</span></span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">−</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:1.0641em;vertical-align:-0.25em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0278em;">θ</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8141em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">0</span></span></span></span></span></span></span></span><span class="mclose">)</span></span></span></span>，就得到图的右半部分。</li>
+<li>图上有<strong>三条曲线</strong>，分别是三种不同的 network：<strong>maxout network、ReLU、sigmoid</strong>。图例写作 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.0962em;">J</span><span class="mopen">(</span><span class="mord mathnormal" style="margin-right:0.0278em;">θ</span><span class="mclose">)</span></span></span></span> train (maxout)、<span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.0962em;">J</span><span class="mopen">(</span><span class="mord mathnormal" style="margin-right:0.0278em;">θ</span><span class="mclose">)</span></span></span></span> train (ReLU)、<span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.0962em;">J</span><span class="mopen">(</span><span class="mord mathnormal" style="margin-right:0.0278em;">θ</span><span class="mclose">)</span></span></span></span> train (sigmoid)。纵轴是对数刻度，标题为 <em>Comparison of activation functions on MNIST</em>。</li>
+</ul>
+<h3 id="24-这张图告诉我们什么">2.4 这张图告诉我们什么</h3>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/04_local_minima_is_rare.webp" alt="Profile：左侧标注 local minima is rare，红圈落在 α 约为 1 附近" /></p>
+<ul>
+<li>从 training 的起始一直到 training 的结束，<strong>error surface 看起来颇为平坦，只有非常少的例外</strong>。</li>
+<li>以<strong>蓝色线（maxout network）<strong>为例：训练停在 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mord mathnormal" style="margin-right:0.0037em;">α</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">1</span></span></span></span> 附近，但实际上</strong>更低的地方在它右边一点</strong>。所以用 gradient descent 训练时，<strong>并没有真的找到一个 local minima</strong>，因为旁边那个点的 loss 更低，更像 local minima。</li>
+<li>老师补充一个限制：<strong>光看这张图，并不能确定那里是不是 local minima</strong>。因为它只是<strong>某一个方向上</strong> loss 的变化。在这个方向上看起来像 local minima，但也许在垂直于这个方向的地方，loss 还可以再下降，它其实是一个 <strong>saddle point</strong>。我们不知道，因为只看了一个方向。</li>
+</ul>
+<p><strong>核心观察：</strong></p>
+<ul>
+<li><strong>local minima 好像没有我们想象的那么容易出现。</strong></li>
+<li>从 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8141em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0278em;">θ</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8141em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">0</span></span></span></span></span></span></span></span></span></span></span> 到 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6944em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0278em;">θ</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.6887em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mbin mtight">∗</span></span></span></span></span></span></span></span></span></span></span>，我们本来预期中间有很多坑坑洞洞，network 走到某些坑洞后就陷进去；<strong>事实并不是这样</strong>。</li>
+<li>从 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8141em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0278em;">θ</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8141em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">0</span></span></span></span></span></span></span></span></span></span></span> 到 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6944em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0278em;">θ</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.6887em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mbin mtight">∗</span></span></span></span></span></span></span></span></span></span></span> 中间<strong>非常平坦</strong>。如果用 gradient descent 从起始处往下滑，甚至可以从起始的地方直接滑到终点。</li>
+<li>训练时也许根本不需要像想象的那样绕远路，顺着 gradient 的方向才从 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8141em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0278em;">θ</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8141em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">0</span></span></span></span></span></span></span></span></span></span></span> 走到 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6944em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0278em;">θ</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.6887em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mbin mtight">∗</span></span></span></span></span></span></span></span></span></span></span>。</li>
+</ul>
+<hr />
+<h2 id="3-卷积网络解析度问题与更多一维实验">3. 卷积网络、解析度问题与更多一维实验</h2>
+<h3 id="31-cnn-在-cifar-10-上的-profile">3.1 CNN 在 CIFAR-10 上的 Profile</h3>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/05_cnn_cifar_profile.webp" alt="Profile：Linear interpolation of convolutional maxout on CIFAR" /></p>
+<p>刚才看的是一般的 fully connected network，老师说如果没记错，实验做在 <strong>MNIST</strong> 上。另外一个实验看的是 <strong>CNN</strong>，做在 <strong>CIFAR-10</strong> 上。</p>
+<ul>
+<li>左边是 training 起始的地方，中间是 training 停止时得到的 network 参数。</li>
+</ul>
+<p><strong>“solution”这个说法为什么要小心：</strong></p>
+<ul>
+<li>最后训练停止时得到的参数，<strong>不见得是 local minima，甚至不见得是 critical point</strong>。</li>
+<li>如果读 Goodfellow 的 paper，会发现他写得很小心：他没有说这个地方叫 local minima 或 critical point，<strong>只说那是 algorithm 的 solution</strong>。</li>
+<li>要确定它是不是 local minima，<strong>要检查 Hessian 才知道</strong>；不检查，就不能说它是 local minima。</li>
+<li>要确认它是不是 critical point，至少要确定<strong>微分是 0</strong>，也就是 gradient 是 0；不确定的话，也不能说它是 critical point。</li>
+</ul>
+<p><strong>观察结果：</strong></p>
+<ul>
+<li>从 initial 到最后 algorithm 的 solution，中间的变化也<strong>颇为平坦</strong>。</li>
+<li>再往更右边，<strong>loss 急剧上升</strong>。</li>
+<li>所以最后找到的 solution <strong>看起来有点像一个 local minima</strong>，虽然不能百分之百保证，但看起来有点像。</li>
+</ul>
+<h3 id="32-会不会是解析度不够">3.2 会不会是解析度不够</h3>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/06_cnn_cifar_zoom.webp" alt="Profile：CIFAR 卷积 maxout 的线性插值，右侧为左图红框区域的放大" /></p>
+<p>有人会问：<strong>会不会是因为解析度不够？</strong> 如果解析度高一点，也许就会看到很多 local minima。</p>
+<ul>
+<li>Goodfellow 提供了一张解析度比较高的图，把左图红框的位置放大来观察。右图横轴只覆盖 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mord mathnormal" style="margin-right:0.0037em;">α</span></span></span></span> 从 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">0.00</span></span></span></span> 到 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">0.30</span></span></span></span>，纵轴大约从 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">2.22</span></span></span></span> 到 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">2.34</span></span></span></span>。</li>
+<li>结果确实有<strong>一点点高低起伏</strong>：某一个点好像比旁边还要低。</li>
+<li>如果用 gradient descent，因为这个地方稍微高一点，而 gradient descent 是<strong>顺着坡度走</strong>的，所以<strong>除非有 momentum，否则没有办法逆势走过这个地方</strong>。</li>
+<li>因此，训练时 network <strong>应该还是有绕路</strong>：它并不是完全顺着这条直线走，而是绕开了这个小山坡，才能走到 solution。</li>
+</ul>
+<p>老师还提到：</p>
+<ul>
+<li><strong>助教上周讲过</strong>，如果把解析度放得非常非常大，其实是有看到一些高低起伏的。这留给大家在作业里观察，看看 Goodfellow 是不是也在“骗我们”。</li>
+<li>也有可能是 network <strong>太 shallow</strong>，所以没有观察到那些高低起伏；也许 network <strong>非常深</strong>的时候，就能观察到一些崎岖的变化。</li>
+</ul>
+<h3 id="33-两个随机起点以及两个-solution-之间">3.3 两个随机起点，以及两个 solution 之间</h3>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/07_random_starts_and_two_solutions.webp" alt="左图为两个随机起点之间的线性插值，右图为两个 solution 之间的线性插值" /></p>
+<p>因为前面发现很难找到 local minima，Goodfellow 又做了更多实验。</p>
+<p><strong>左图：two random starting points</strong></p>
+<ul>
+<li>标题为 <em>Linear interpolation of maxout on MNIST from random starting point</em>。</li>
+<li>随便找两个点，把它们连在一起，曲线看起来<strong>非常平坦</strong>，很难找到高低起伏。</li>
+<li>纵轴最高到约 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">14000</span></span></span></span>，两端高、中间接近 0，train 与 validation 两条线几乎重合。</li>
+</ul>
+<p><strong>右图：two “solutions”</strong></p>
+<ul>
+<li>标题为 <em>Linear interpolation of maxout on MNIST between two solutions</em>。</li>
+<li>横轴的 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">0.0</span></span></span></span> 和 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">1.0</span></span></span></span> <strong>分别是两个 solution</strong>：从两个不同的 initialization 训练下去，得到两个不同的最终参数。</li>
+<li>在这两个 solution 中间连线，可以看到<strong>一个高起来的地方</strong>。</li>
+<li>所以看起来，这个 solution 有点像一个 local minima，另一个 solution 也有点像一个 local minima，<strong>中间有一个高起来的小山丘把它们分开在两边</strong>。</li>
+</ul>
+<hr />
+<h2 id="4-二维观察projection-与-residual">4. 二维观察：Projection 与 Residual</h2>
+<p>刚才观察的只有一个维度。如果观察两个维度呢？</p>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/08_2d_projection_residual.webp" alt="二维 error surface：横轴为 Projection，纵轴为 Residual，蓝色曲线为训练轨迹" /></p>
+<h3 id="41-两个坐标轴">4.1 两个坐标轴</h3>
+<ul>
+<li><strong>第一个维度</strong>：从 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8141em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0278em;">θ</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8141em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">0</span></span></span></span></span></span></span></span></span></span></span> 到 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6944em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0278em;">θ</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.6887em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mbin mtight">∗</span></span></span></span></span></span></span></span></span></span></span> 的方向，这一维叫 <strong>projection</strong>。</li>
+<li><strong>第二个维度</strong>：当前参数与这条 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8141em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0278em;">θ</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8141em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">0</span></span></span></span></span></span></span></span></span></span></span> 到 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6944em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0278em;">θ</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.6887em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mbin mtight">∗</span></span></span></span></span></span></span></span></span></span></span> 的连线之间的<strong>距离</strong>，这一维叫 <strong>residual</strong>。</li>
+</ul>
+<p>实际训练时，参数从 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8141em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0278em;">θ</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8141em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">0</span></span></span></span></span></span></span></span></span></span></span> 走到 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6944em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0278em;">θ</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.6887em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mbin mtight">∗</span></span></span></span></span></span></span></span></span></span></span>。图上蓝色曲线就是训练轨迹：</p>
+<ul>
+<li>它在 projection 这一维的坐标，是沿 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8141em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0278em;">θ</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8141em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">0</span></span></span></span></span></span></span></span></span></span></span> 到 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6944em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0278em;">θ</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.6887em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mbin mtight">∗</span></span></span></span></span></span></span></span></span></span></span> 连线方向的位置。</li>
+<li>它在 residual 这一维的坐标，是当前参数偏离这条连线的距离。</li>
+</ul>
+<h3 id="42-residual-方向不是固定方向">4.2 residual 方向不是固定方向</h3>
+<p>老师特别强调：</p>
+<ul>
+<li>轨迹上不同的点，偏离连线的<strong>方向不一样</strong>，但 residual <strong>都是正的值</strong>。</li>
+<li>所以 residual 这个方向<strong>并不是高维空间中某一个固定的方向，它其实不断在旋转</strong>。</li>
+</ul>
+<p>直觉解释：</p>
+<ul>
+<li>在高维空间里，参数从起点走到终点，<strong>不是走直线过去的，而是歪歪曲曲地走</strong>：有时往上偏一点再下来，有时往右偏一点再回来，有时往左偏一点。</li>
+<li>residual 算的是当前参数偏离连线的距离。如果在某个地方往上偏，偏离的方向就是往上；如果往右偏，就是往右；如果往左偏，就是往左。</li>
+<li>所以 residual <strong>不是一个固定的方向</strong>。</li>
+</ul>
+<p>有人可能会问：<strong>为什么不设一个固定的方向？</strong> 老师说等一下会讲，而且 paper 里不是这么做的，它的 residual 方向是不断改变的。</p>
+<h3 id="43-二维图上的训练轨迹">4.3 二维图上的训练轨迹</h3>
+<ul>
+<li>把一维上的观察拓展到二维：一开始在较高的地方，然后慢慢滑下来，<strong>很快滑到一个比较像谷地的地方</strong>，最后走到终点。</li>
+<li>如果只看 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8141em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0278em;">θ</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8141em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">0</span></span></span></span></span></span></span></span></span></span></span> 到 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6944em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0278em;">θ</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.6887em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mbin mtight">∗</span></span></span></span></span></span></span></span></span></span></span> 这一个方向，看不出绕路；观察另一个方向后会发现，参数<strong>并不是从起点直接走直线下来</strong>，中间<strong>绕了一些远路</strong>，偏离了两点之间的连线，才慢慢从起点走到终点。</li>
+<li>这个 surface 和这条轨迹看起来<strong>非常平滑</strong>。但老师提醒：<strong>也有可能是这种 visualization 方法造成的，不见得真实情况就是如此。</strong></li>
+</ul>
+<h3 id="44-课堂问答residual-为什么总是正的">4.4 课堂问答：residual 为什么总是正的</h3>
+<p>课堂上有同学提问，老师回答：</p>
+<ul>
+<li>假设一开始往上走，这个方向算正的，<strong>反方向就是负的</strong>。</li>
+<li>但图上蓝色曲线的 residual 值<strong>总是正的</strong>。</li>
+<li>原因是 residual 的值其实就是<strong>当前参数与中间连线之间的距离</strong>，距离不会是负的。</li>
+<li>如果沿某个偏离方向的反方向走，那个方向才对应负的 residual。paper 就是这样画的，这是它的 visualization 方式。</li>
+</ul>
+<hr />
+<h2 id="5-随机方向为什么画不出有用的图">5. 随机方向为什么画不出有用的图</h2>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/09_random_directions_flat.webp" alt="两种随机方向的二维可视化，曲面都很平坦，右侧轨迹几乎竖直" /></p>
+<p>有人会觉得 residual 这种画法不太自然，有没有比较自然一点的方法？</p>
+<p><strong>做法一：固定一个与连线正交的方向</strong></p>
+<ul>
+<li>现在有一个方向是 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8141em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0278em;">θ</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8141em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">0</span></span></span></span></span></span></span></span></span></span></span> 与 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6944em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0278em;">θ</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.6887em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mbin mtight">∗</span></span></span></span></span></span></span></span></span></span></span> 之间的连线。与这条连线正交的方向有<strong>无穷多个</strong>，随便选一个。</li>
+<li>结果是：<strong>那个方向对 loss 几乎没有影响</strong>。原来沿连线方向能看到 loss 的变化，但随便选一个与连线正交的方向后，loss 几乎不变，<strong>观察不到任何有用的东西</strong>。</li>
+</ul>
+<p><strong>做法二：在参数空间里随便选两个坐标</strong></p>
+<ul>
+<li>不选连线和与它正交的方向，而是在参数 space 上<strong>随便选两个坐标</strong>。参数空间是非常高维的。</li>
+<li>把 loss 画出来后，这两个坐标的变化对 loss <strong>几乎没有影响</strong>，同样观察不到任何有趣的东西。</li>
+</ul>
+<p><strong>为什么合理：</strong></p>
+<ul>
+<li>假设参数是 <strong>1 万维</strong>，参数空间就是 1 万维的 space。</li>
+<li>选一个坐标就是改变某一个参数，选另一个坐标就是改变另一个参数。</li>
+<li><strong>通常只改变一个参数，对结果几乎没有影响。</strong> 要改变一大堆参数，而且改变的方向正好是对的，才会对结果有影响。</li>
+<li>所以随便在参数 space 上选两个坐标来画，看不到什么有趣的结果。</li>
+</ul>
+<p>老师在这里问：<strong>大家有针对这个有问题想要问吗？</strong> 没有提问，课程继续。</p>
+<hr />
+<h2 id="6-lstm-上的结果">6. LSTM 上的结果</h2>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/10_lstm_profile.webp" alt="Profile - LSTM：左图为一维线性插值，右图为 projection 与 residual 的二维曲面" /></p>
+<p>有人会问：刚才只看了 fully connected network 和 CNN，<strong>也许更复杂的 network 会观察到更复杂的 error surface</strong>。</p>
+<ul>
+<li>Goodfellow 也 visualize 了 <strong>LSTM</strong>，看起来和刚才的 CNN 或 fully connected network <strong>差不多</strong>。</li>
+<li>这个 LSTM 做的是 <strong>language model</strong>，具体数据集老师说不太重要。</li>
+<li>左图是一维线性插值：初始的地方和 solution 之间的连线看起来也<strong>颇为平滑</strong>。横轴从 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">0.0</span></span></span></span> 到 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">1.0</span></span></span></span>，train 和 validation 两条线在后段略有分开。</li>
+<li>右图用二维方法看 residual 和 projection，这个 surface <strong>也颇为平滑</strong>，没有看到特别的现象。</li>
+</ul>
+<p><strong>这一组实验想说明的是：deep learning 的 optimization 也许比我们想象的还要简单。</strong></p>
+<hr />
+<h2 id="7-用-pca-观察训练过程">7. 用 PCA 观察训练过程</h2>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/11_pca_training_process.webp" alt="Training Processing：6-layer CNN on CIFAR-10，不同颜色和数字表示不同初始化下训练过程中的参数" /></p>
+<p>老师接着介绍<strong>另外一种 visualization 方式</strong>。作业里大家可以选自己想要的 visualization 方式，例如用 t-SNE 也可以。</p>
+<h3 id="71-做法">7.1 做法</h3>
+<ol>
+<li><strong>把 network 训练很多次</strong>，每次都用不同的值做 initialization。</li>
+<li>在训练过程中，<strong>每次 update 参数时，都把 network 的参数记录下来</strong>，收集到一大把 network。</li>
+<li>每一个 network 的参数就是一个 vector。</li>
+<li>把这一大把参数用 <strong>PCA 或其他降维方法降到二维</strong>。这样每一个 network 的参数都可以在二维平面上 visualize。</li>
+</ol>
+<h3 id="72-观察到的现象">7.2 观察到的现象</h3>
+<ul>
+<li>这是在 <strong>CIFAR-10</strong> 上训练 <strong>6 层 CNN</strong> 得到的结果。</li>
+<li>图上<strong>每一个数字代表一个 network</strong>，也就是一组 network 参数。它本来可能是<strong>一百万维、甚至上百万维</strong>的 vector，降维到二维后才能画在平面上。</li>
+<li><strong>每一种颜色代表一个 training process。</strong></li>
+</ul>
+<p><strong>发现：每一次 training process 最后得到的 solution 其实非常不一样。</strong></p>
+<p>这和传统的想象不太一样：</p>
+<ul>
+<li>传统想象是，用不同方法做 optimization，最后可能收敛在差不多的地方，只是速度有差别。</li>
+<li>老师说，他记得曾经在某一年上课时讲过：用 Adam、SGD 等不同 algorithm 训练 network，可能只是速度有差，最后走到的 local minima、critical point 或找到的 solution 可能差不多。</li>
+<li>老师当场修正：<strong>这样讲并没有非常精确。</strong> 之所以会这样想象，是因为不管 SGD 还是 Adam，训练出来的 network 最后的 performance 往往差不多，所以觉得好像是同一个 network。<strong>但事实上未必如此。</strong></li>
+</ul>
+<p><strong>这个实验说明：</strong></p>
+<ul>
+<li>不同的 training process 得到的参数其实非常不一样。</li>
+<li>参数实际上是高维空间中的点，投影到二维后，<strong>仍然保留了高维空间中的某些特性</strong>：在二维上距离越远，代表它们在高维空间中差别越大。</li>
+<li>所以，<strong>不同的 initialization、不同的训练，最后虽然正确率、model performance 可能差不多，但那些 model 可能是非常不一样的 model。</strong></li>
+</ul>
+<hr />
+<h2 id="8-不同优化算法落在不同的流域">8. 不同优化算法落在不同的流域</h2>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/12_different_strategies_basins.webp" alt="Training Processing：同一初始化下，SGD、Adam、RK2、Adam&amp;RK2 的 solution 分布在不同区域，(a) NIN 与 (b) VGG，CIFAR10" /></p>
+<p>另一个例子说明这些 model 其实是不一样的。相关 reference 老师说都列在最后一页。</p>
+<ul>
+<li>实验用了 <strong>4 个不同的 optimization algorithm</strong>：<strong>SGD</strong>、大家熟悉的 <strong>Adam</strong>，以及比较少人知道的 <strong>RK2</strong> 和 <strong>Adam&amp;RK2</strong>。这些 algorithm 的细节对这门课不重要，当作另外的 algorithm 即可。</li>
+<li>问题是：用 4 个不同的 algorithm 找到 4 个 solution，它们到底是非常像、只是收敛之类的差别，还是非常不一样？</li>
+<li><strong>答案是：这四个 algorithm 给出的 solution 其实非常不同。</strong></li>
+</ul>
+<p><strong>画法：</strong></p>
+<ul>
+<li>把四个 algorithm 得到的 solution 拿出来。</li>
+<li>做<strong>两个 solution 之间的 interpolation</strong>，画出 loss 的变化。</li>
+<li>两两之间的 interpolation 放在周围，四个 solution 相关的区域放在中间。</li>
+<li>图中四个角分别标着 ADAM、ADAM&amp;RK2、SGD、RK2。</li>
+</ul>
+<p><strong>解释：</strong></p>
+<ul>
+<li>根据这种 visualization，不同的 algorithm <strong>好像各自有一个不同的流域</strong>。</li>
+<li>好像中间是一个山丘，雨下下来时，用不同的 algorithm，就进入了<strong>不同河川的流域</strong>，也就是不同的<strong>集水区</strong>。</li>
+<li>所以不同的 algorithm 最后给出的 solution 其实不太一样。</li>
+<li>在<strong>不同的 network 架构</strong>上都得到了非常类似的结果：图中是 (a) NIN, CIFAR10 和 (b) VGG, CIFAR10。</li>
+</ul>
+<h3 id="81-更多-algorithm-的两两比较">8.1 更多 algorithm 的两两比较</h3>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/13_pairwise_interpolation_matrix.webp" alt="VGG CIFAR10 上六种优化算法的成对插值矩阵" /></p>
+<p>作者做了比较多的实验：把各种 training algorithm 都拿出来，每次拿几个来做 visualization。</p>
+<ul>
+<li>矩阵的行列是 <strong>SGD、RMSprop、Adadelta、Adam、RK2、Adam&amp;RK2</strong>，标题为 (c) VGG, CIFAR10。</li>
+<li>对角线是彩色方块；非对角线上有 solution 之间的曲面，以及 distance 曲线。</li>
+<li>老师说这个图有点小，细节可以自己回去看 paper。</li>
+</ul>
+<p><strong>结论：拿某几个 algorithm 出来做 visualization，会发现这些 algorithm 给出的 solution 都非常不同。</strong></p>
+<hr />
+<h2 id="9-参数不同是不是同一个网络8-disagreement">9. 参数不同，是不是同一个网络：8% disagreement</h2>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/14_distance_along_interpolation.webp" alt="放大的 distance 图：横轴 α 从 Adam 到 SGD，蓝线为到 Adam 的距离，红线为到 SGD 的距离" /></p>
+<p>这时会有同学问：<strong>所谓的不同，是看起来参数非常不同；但有没有可能参数看起来非常不同，却是同一个 network？</strong></p>
+<ul>
+<li>老师回顾课程开头讲过的现象：把 hidden layer 里两个 neuron 的参数<strong>调换</strong>，其实还是同一个 network，只是参数非常不一样。</li>
+<li>把这些参数排成 vector，显然是两个不同的 vector，但从参数上不容易看出它们其实是同一个 network。</li>
+<li>所以问题是：这里看起来不同的 solution，会不会其实是同样的 network，只是 neuron 的顺序被调换了？</li>
+</ul>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/15_disagreement.webp" alt="成对比较图上标注 8% disagreement" /></p>
+<p>作者做了另一个实验来检测这件事：</p>
+<ul>
+<li>把<strong>同样的 data</strong> 喂给不同 algorithm 训练出来的 network，看它们有<strong>百分之多少的预测不一样</strong>。</li>
+<li>比较 Adam 和 SGD 时，就比较 Adam 训练出的 network 的结果和 SGD 训练出的结果之间的差异。</li>
+<li>图中横轴 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mord mathnormal" style="margin-right:0.0037em;">α</span></span></span></span> 从 Adam 一端走到 SGD 一端，蓝线是 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord"><span class="mord mathrm">dist</span></span><span class="mopen">(</span><span class="mord text"><span class="mord">Adam</span></span><span class="mpunct">,</span><span class="mspace"> </span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord mathnormal" style="margin-right:0.0037em;">α</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord text"><span class="mord">SGD</span></span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mopen">(</span><span class="mord">1</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">−</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.0037em;">α</span><span class="mclose">)</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord text"><span class="mord">Adam</span></span><span class="mclose">)</span></span></span></span>，红线是 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord"><span class="mord mathrm">dist</span></span><span class="mopen">(</span><span class="mord text"><span class="mord">SGD</span></span><span class="mpunct">,</span><span class="mspace"> </span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord mathnormal" style="margin-right:0.0037em;">α</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord text"><span class="mord">SGD</span></span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mopen">(</span><span class="mord">1</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">−</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.0037em;">α</span><span class="mclose">)</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord text"><span class="mord">Adam</span></span><span class="mclose">)</span></span></span></span>。老师说这张图不必详加解释。</li>
+</ul>
+<p><strong>结果：大约有 8% 左右的 disagreement。</strong></p>
+<ul>
+<li>8% 听起来好像很小。</li>
+<li>但这个实验做在 <strong>CIFAR-10</strong> 上，CIFAR-10 随便做一做，错误率都在 <strong>10% 左右</strong>，所以 <strong>8% 的不一样其实是非常大的不同</strong>。</li>
+<li>这说明不同的 algorithm 找到了不同的参数，而这些参数<strong>不是等价的</strong>。我们找到的不是看起来不一样、其实一样的 network，而是<strong>本质上做的事情不太一样</strong>的 network，所以它们之间的 disagreement 相当大。</li>
+</ul>
+<hr />
+<h2 id="10-什么时候分道扬镳训练中途切换算法">10. 什么时候分道扬镳：训练中途切换算法</h2>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/16_when_paths_diverge.webp" alt="Training Processing：左侧鞍面标注何时分道扬镳，右侧分水岭与流域，Different training strategies 指向 Different basins" /></p>
+<p>接下来的问题是：不同的 algorithm 会带来不同的训练结果，<strong>为什么会不同？</strong></p>
+<p><strong>一种想象：</strong></p>
+<ul>
+<li>不同的 algorithm 走到某个 <strong>saddle point</strong> 时，会选择不同的岔路，从此走上不同的路。</li>
+<li>在这个点，假设某一个 algorithm 选择往一边走，另一个 algorithm 选择往另一个方向走（往屏幕内部走过去），最后就可能找到非常不一样的 solution。</li>
+</ul>
+<p><strong>什么时候开始分道扬镳？</strong></p>
+<p>过去人们的想象是，分道扬镳来自<strong>训练的起始</strong>：</p>
+<ul>
+<li>一开始 initialize 在某一个<strong>分水岭</strong>上。</li>
+<li>不同的 algorithm 会把你带到不同河川的流域。</li>
+<li>所以分别发生在起始的时候、在分水岭上。也就是说，<strong>训练一开始使用不同的 algorithm，决定了最后会走到哪一个流域</strong>。</li>
+<li>一旦流域已经决定，不同的 algorithm 也许就没有什么影响了。SGD 还是 Adam，差别也许就不大。</li>
+</ul>
+<p><strong>这是过去的想象，但可以做实验来验证。</strong></p>
+<h3 id="101-中途从-sgd-切换到-adam">10.1 中途从 SGD 切换到 Adam</h3>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/17_switching_sgd_adam.webp" alt="Training strategies make difference at all stages of training：左图为 solution 之间的 loss 插值，右图为 accuracy 随 epoch 的变化" /></p>
+<p>实验做法：<strong>先拿某一个 algorithm 训练，训练一阵子以后，再换成新的 algorithm。</strong></p>
+<p>投影片标题是 <strong>Training strategies make difference at all stages of training</strong>。图注为：</p>
+<blockquote>
+<p>(b) NIN: Switching from SGD (S, <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.625em;vertical-align:-0.1944em;"></span><span class="mord mathnormal" style="margin-right:0.0359em;">η</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">.1</span></span></span></span>) to Adam (A, <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.625em;vertical-align:-0.1944em;"></span><span class="mord mathnormal" style="margin-right:0.0359em;">η</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">.0001</span></span></span></span>).</p>
+</blockquote>
+<p>老师按右图的图例说明：</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>曲线</th>
+<th>训练安排</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>S200</td>
+<td>200 个 epoch 全部用 SGD</td>
+</tr>
+<tr>
+<td>S150-A50</td>
+<td>前 150 个 epoch 用 SGD，最后 50 个 epoch 用 Adam</td>
+</tr>
+<tr>
+<td>S100-A100</td>
+<td>前 100 个 epoch 用 SGD，后 100 个 epoch 用 Adam</td>
+</tr>
+<tr>
+<td>S50-A150</td>
+<td>前 50 个 epoch 用 SGD，后 150 个 epoch 用 Adam</td>
+</tr>
+</tbody></table>
+</div><p>右图纵轴是 <strong>Accuracy</strong>，横轴是 Epoch。</p>
+<p><strong>结果：</strong></p>
+<ul>
+<li><strong>不管在什么时候转换成 Adam，最后得到的正确率其实差不多。</strong></li>
+<li>这和过去的直觉不太一样。过去觉得一开始决定用哪个 algorithm 才有差别，训练一阵子以后再选哪个 algorithm 也许就没差了。</li>
+<li>这篇 paper 不只做了这一个实验，做了很多实验，结果显示都是这个样子。</li>
+</ul>
+<p><strong>老师的解读：</strong></p>
+<ul>
+<li>神奇的地方是：<strong>就算在训练的末尾选择了不同的 algorithm，最后得到的结果仍然有可能非常不同。</strong></li>
+<li>每个 algorithm 好像有自己非常特别的特性，虽然现在还不清楚那是什么。</li>
+<li>例如把 SGD 换成 Adam，它就很执着地会往上跳一下，<strong>不管在训练的哪一个 stage 都会发生</strong>。</li>
+</ul>
+<h3 id="102-左图切换前后的-solution-是否在不同流域">10.2 左图：切换前后的 solution 是否在不同流域</h3>
+<p>左图横轴是 alpha，纵轴是 Loss，比较的是不同切换方案得到的 solution 之间的插值。图例包括：</p>
+<ul>
+<li>S200 &lt;-&gt; S50-A150</li>
+<li>S200 &lt;-&gt; S100-A100</li>
+<li>S200 &lt;-&gt; S150-A50</li>
+<li>S50-A150 &lt;-&gt; S100-A100</li>
+<li>S50-A150 &lt;-&gt; S150-A50</li>
+<li>S100-A100 &lt;-&gt; S150-A50</li>
+</ul>
+<p>老师说明：</p>
+<ul>
+<li>这张图要说的是：<strong>不同的 algorithm 最后走到的区域其实仍然非常不同。</strong></li>
+<li>例如比较“200 个 epoch 都用 SGD”和“前 150 个 epoch 用 SGD、后 50 个 epoch 换成 Adam”这两个 solution。</li>
+<li>从 loss 曲线看，它们非常不一样。实际上，<strong>这两个 solution 中间有一个非常高的山丘</strong>。</li>
+<li>这代表两个 solution <strong>在两个不同的集水区</strong>，中间有山丘把它们隔开。不同的 algorithm 会带我们走到不同的集水区。</li>
+<li>即使是在<strong>非常接近结束的时候</strong>才换 algorithm，最后的结果还是变了。</li>
+</ul>
+<hr />
+<h2 id="11-离初始参数的距离以及-adam-的较大-basin">11. 离初始参数的距离，以及 Adam 的较大 basin</h2>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/18_distance_from_initial.webp" alt="Figure 7：训练中切换优化方法时，当前权重与初始权重的距离" /></p>
+<p>这个实验讲的是非常类似的事情。</p>
+<ul>
+<li>例如本来用 Adam，训练到一半突然换成 SGD。</li>
+<li>这里的<strong>纵轴不是 accuracy，而是当前参数与出发点（initial 参数）之间的距离</strong>。</li>
+<li>训练过程中，这个距离越来越大。</li>
+<li><strong>一旦换成 SGD，不知道怎么回事，它非常执着地要往回走</strong>；而且不管在什么地方换成 SGD，它都想往回走。</li>
+<li>这个 algorithm 就有这样的特性。虽然不知道它是什么，但观察到了这样的现象。</li>
+</ul>
+<p>投影片图注写明：</p>
+<blockquote>
+<p>Figure 7: Distance from initial to current weights during training in which we switch from one optimization method to another at epochs 50 and 100 and 150, or never. Different plots correspond to different networks and pairs of algorithms, following Fig. 3. Different optimization algorithms have a characteristic distance. After switching, this distance quickly approaches the new characteristic distance.</p>
+</blockquote>
+<p>四张子图分别是：</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>子图</th>
+<th>设置</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>(a)</td>
+<td>NIN：从 Adam（A，<span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.625em;vertical-align:-0.1944em;"></span><span class="mord mathnormal" style="margin-right:0.0359em;">η</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">.001</span></span></span></span>）切换到 SGD（S，<span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.625em;vertical-align:-0.1944em;"></span><span class="mord mathnormal" style="margin-right:0.0359em;">η</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">.01</span></span></span></span>）</td>
+</tr>
+<tr>
+<td>(b)</td>
+<td>NIN：从 SGD（S，<span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.625em;vertical-align:-0.1944em;"></span><span class="mord mathnormal" style="margin-right:0.0359em;">η</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">.1</span></span></span></span>）切换到 Adam（A，<span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.625em;vertical-align:-0.1944em;"></span><span class="mord mathnormal" style="margin-right:0.0359em;">η</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">.0001</span></span></span></span>）</td>
+</tr>
+<tr>
+<td>(c)</td>
+<td>VGG：从 Adam（A，<span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.625em;vertical-align:-0.1944em;"></span><span class="mord mathnormal" style="margin-right:0.0359em;">η</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">.001</span></span></span></span>）切换到 Adadelta（ADE）</td>
+</tr>
+<tr>
+<td>(d)</td>
+<td>VGG：从 Adadelta（ADE）切换到 Adam（A，<span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.625em;vertical-align:-0.1944em;"></span><span class="mord mathnormal" style="margin-right:0.0359em;">η</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">.001</span></span></span></span>）</td>
+</tr>
+</tbody></table>
+</div><p>这些实验要告诉你：<strong>不同的 algorithm、不同的 optimization，本身有不同的特性。</strong> 老师说目前还不确定那个特性到底是什么。</p>
+<h3 id="111-adam-找到的-solution-在比较平坦的谷地">11.1 Adam 找到的 solution 在比较平坦的谷地</h3>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/19_larger_basin_for_adam.webp" alt="上方为距离曲线，下方为初始点到 solution 的 loss 插值，右侧标注 Larger basin for Adam" /></p>
+<p>另一个 algorithm 特性：</p>
+<ul>
+<li>下方两张图有四种颜色，<strong>每一种颜色代表使用某一个 algorithm 得到的结果</strong>。</li>
+<li>蓝色是用 <strong>Adam</strong> 得到的结果；浅蓝色也是 Adam 的结果，只是加了 RK2，可以当作 Adam 的变形。图例为 Init-SGD、Init-RK2、Init-Adam、Init-Adam&amp;RK2。</li>
+<li>横轴 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">0</span></span></span></span> 是初始位置，<span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">1.0</span></span></span></span> 是 solution。把这两点连线，再继续往右走，就可以知道找到的 solution <strong>周遭看起来像什么样子</strong>。</li>
+</ul>
+<p><strong>观察：</strong></p>
+<ul>
+<li>用 <strong>Adam</strong> 时，找到的 solution 感觉是在一个<strong>比较平坦的谷地</strong>里。</li>
+<li>不用 Adam、改用 <strong>SGD</strong> 时，找到的 solution 感觉是在一个<strong>比较尖锐的峡谷</strong>里。</li>
+<li>这代表它们找到的 solution 的特性不太一样。</li>
+<li>老师说这件事等一下还会再提到，它<strong>对 generalization 可能有很大的影响</strong>。</li>
+<li>图上画了很多条线，代表同样的实验用不同 initialization 做了很多次，得到的结果都一样：<strong>SGD 就是有这个特性。</strong></li>
+</ul>
+<hr />
+<h2 id="12-batch-normalization-对曲面的影响">12. Batch Normalization 对曲面的影响</h2>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/20_batch_normalization.webp" alt="Batch Normalization：上排 With Batch Normalization，下排 Without Batch Normalization" /></p>
+<p>这个实验想讲 <strong>Batch Normalization</strong> 对结果的影响。老师说 Batch Normalization 之后会讲；如果现在不知道它是什么，没有关系，先知道它是一个很厉害的方法即可。这里用这个结果来呈现它厉害在哪里。</p>
+<p>老师先说错了上下排，随后改正：</p>
+<ul>
+<li><strong>上面一排是有用 Batch Normalization 的结果。</strong> 前面看到的也都是有用 Batch Normalization 的结果。</li>
+<li>有 Batch Normalization 时，<strong>不同的 solution 之间有一个很尖锐的分水岭</strong>。</li>
+<li><strong>下面一排是没有用 Batch Normalization 的结果。</strong> 这时不同的 solution 之间有一个<strong>非常平坦的高原</strong>。</li>
+</ul>
+<p><strong>高原意味着什么：</strong></p>
+<ul>
+<li>如果 initialize 在这个高原上，<strong>可能会逃不出去</strong>。因为高原很平，在这里找不到往下走的路。</li>
+<li>如果是在分水岭的地方，总是找得到一条路下去。</li>
+<li>没有 Batch Normalization 时可能出现高原；有 Batch Normalization 时就不会。</li>
+</ul>
+<p><strong>换一个角度看：</strong></p>
+<ul>
+<li>高原这种很平的地方，意味着 <strong>gradient 很小</strong>。</li>
+<li>gradient 很小，其实就是 <strong>gradient vanish</strong>。</li>
+<li>如果熟悉 Batch Normalization，会知道它可以对抗 gradient vanish。训练时有时走到某个地方 gradient 很小，就无法再 update 参数。</li>
+<li>中间的高原就意味着那里 gradient 很小，如果落在那里，就无法 update 参数，逃不出去。</li>
+<li><strong>Batch Normalization 可以解决这个问题。</strong></li>
+</ul>
+<hr />
+<h2 id="13-skip-connection-与-filter-normalization">13. Skip Connection 与 Filter Normalization</h2>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/21_skip_connection.webp" alt="Skip Connection：ResNet-56 没有 skip connections 时曲面崎岖，有 skip connections 时曲面平滑" /></p>
+<p>接下来 visualize 的是有没有做 <strong>skip connection</strong> 的 network。</p>
+<ul>
+<li>skip connection 就是像 <strong>residual network</strong> 那样的连接。老师说如果不知道它是什么也没关系，它是一种比较强的 network 架构，以后会讲到。</li>
+</ul>
+<p>投影片图注：</p>
+<blockquote>
+<p>Figure 1: The loss surfaces of ResNet-56 with/without skip connections. The vertical axis is logarithmic to show dynamic range. The proposed <strong>filter normalization</strong> scheme is used to enable comparisons of sharpness/flatness between the two figures.</p>
+</blockquote>
+<p><strong>Filter Normalization：</strong></p>
+<ul>
+<li>这篇 paper 在 visualize 时会做一个特别的 normalization，对不同的参数做不一样的 normalization。</li>
+<li>老师说，<strong>没做这个 normalization 是看不到这个结果的，要做它的 normalization 才看得到。</strong></li>
+</ul>
+<p><strong>结果非常惊人：</strong></p>
+<ul>
+<li>一般的 network，如果<strong>没有 skip connection</strong>，到了 <strong>56 层</strong>，试图在二维空间中 visualize 它的参数。这里是选两个 dimension，看参数在这两个 dimension 上变化时 loss 的变化。</li>
+<li>结果高低起伏<strong>非常剧烈</strong>。这和前面 Goodfellow 的实验看起来不一样，因为前面的实验结果好像都非常平坦。</li>
+</ul>
+<p><strong>为什么不一样？老师给出两个可能，并说没有人做实验去比较，有兴趣可以自己做：</strong></p>
+<ol>
+<li>这篇 paper 做了特别的 normalization，是这个特别的 normalization 导致这种高低起伏。</li>
+<li>前面 visualization 的 network <strong>不够深</strong>，要到很深的层数才看得出这种结果。</li>
+</ol>
+<p>老师认为<strong>第二个理由比较有可能</strong>，因为后面这篇 paper 比较了不同的深度：</p>
+<ul>
+<li>当 network 很浅，例如 <strong>10 层</strong>时，也看不到这种非常惊人的、像山水画一样的感觉。</li>
+<li><strong>到了 50 多层，才有这种山水画的感觉。</strong></li>
+</ul>
+<p><strong>加上 residual 架构之后：</strong></p>
+<ul>
+<li>没有用 residual 架构时曲面很崎岖；<strong>一用 residual 架构，曲面马上就变得很平</strong>，中间是一个坑洞。</li>
+<li>掉到中间这个坑洞就没事了，外面都很平。</li>
+</ul>
+<h3 id="131-课堂问答这张图是怎么画的">13.1 课堂问答：这张图是怎么画的</h3>
+<p>有同学问这张图是怎么画的。老师回答：</p>
+<ul>
+<li>如果问的是用什么软件画的，老师说不知道。</li>
+<li>就实际画法而言，据老师所知，可能是把找到的 optimal solution 当作<strong>原点</strong>。</li>
+<li>然后找<strong>两个 dimension、两个方向</strong>。</li>
+<li>老师提醒：<strong>方向要好好选</strong>，不然画不出不同的高低起伏。</li>
+<li>如果没记错，这篇 paper 的两个方向是<strong>随机选的</strong>；随便随机选两个方向，就会看到这样的结果。老师说如果弄错了，之后可以纠正他。</li>
+<li>也有可能是它特别的 normalization 方法造成的影响。</li>
+</ul>
+<hr />
+<h2 id="14-参考文献">14. 参考文献</h2>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/22_reference.webp" alt="Reference：四篇关于 error surface visualization 的论文" /></p>
+<p>投影片列出四篇论文：</p>
+<ol>
+<li>Ian J. Goodfellow, Oriol Vinyals, Andrew M. Saxe, “Qualitatively characterizing neural network optimization problems”, <strong>ICLR 2015</strong></li>
+<li>Daniel Jiwoong Im, Michael Tao, Kristin Branson, “An Empirical Analysis of Deep Network Loss Surfaces”, <strong>arXiv 2016</strong></li>
+<li>Qianli Liao, Tomaso Poggio, “Theory II: Landscape of the Empirical Risk in Deep Learning”, <strong>arXiv 2017</strong></li>
+<li>Hao Li, Zheng Xu, Gavin Taylor, Christoph Studer, Tom Goldstein, “Visualizing the Loss Landscape of Neural Nets”, <strong>arXiv 2017</strong></li>
+</ol>
+<p>老师的对应说明：</p>
+<ul>
+<li><strong>第一篇</strong>是做 visualization 的 Goodfellow 这篇，发表于 ICLR 2015。</li>
+<li><strong>第二篇</strong>是比较不同 algorithm 的那篇。</li>
+<li><strong>第三篇</strong>是用 PCA 把参数 project 到二维的那篇。</li>
+<li><strong>第四篇</strong>是刚才讲的看 skip connection 的那篇。</li>
+</ul>
+<hr />
+<h2 id="15-优化部分的总结">15. 优化部分的总结</h2>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/23_concluding_remarks.webp" alt="Concluding Remarks：Hessian、deep linear network、local minima 与 conjecture" /></p>
+<p>最后是 optimization 方面的总结。投影片内容如下：</p>
+<ul>
+<li><strong>We learn Hessian.</strong></li>
+<li><strong>Deep linear network is not convex, but all the local minima are global minima.</strong><ul>
+<li>There are saddle points that are hard to escape.</li>
+</ul>
+</li>
+<li><strong>Deep network has local minima.</strong><ul>
+<li>We need more theory in the future.</li>
+</ul>
+</li>
+<li><strong>Conjecture:</strong><ul>
+<li>When training a larger network, it is rare to meet local minima.</li>
+<li>All local minima are almost as good as global.</li>
+</ul>
+</li>
+</ul>
+<p>老师的讲解：</p>
+<ul>
+<li>首先，我们学到了什么是 <strong>Hessian</strong>。</li>
+<li><strong>deep linear network 虽然不是 convex，但它所有的 local minima 都是 global minima。</strong></li>
+<li>我们有点期待 nonlinear 的 network 也是这个样子，<strong>但看起来好像不是</strong>。一般的 nonlinear deep network <strong>终究是有 local minima 的</strong>。</li>
+<li>但是有一些推论告诉我们：也许在一个<strong>很大的 network</strong> 里面，虽然有 local minima，但 <strong>local minima 非常罕见</strong>；而且<strong>所有的 local minima，它的 loss 都比较低</strong>。loss 比较高的 critical point，通通都是 <strong>saddle point</strong>。</li>
+<li>假设这个猜想是真的，那么只要能够找到任何一个 local minima，只要能够<strong>避开那些 saddle point</strong>，找到的任何一个 local minima，它的 loss 在使用上可能都是足够低的。</li>
+<li><strong>这是一个推测。</strong></li>
+</ul>
+<hr />
+<h2 id="16-核心直觉与工程经验">16. 核心直觉与工程经验</h2>
+<ul>
+<li><strong>高维损失曲面画不出来，只能看切片。</strong> 参数有成千上万个，实验上的做法是选方向、选平面，或者把训练过程中的参数降到二维。看到的平坦或崎岖，都依赖于所选的方向和 normalization。</li>
+<li><strong>Goodfellow 的一维 Profile 选的是从 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8141em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0278em;">θ</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8141em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">0</span></span></span></span></span></span></span></span></span></span></span> 到 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6944em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0278em;">θ</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.6887em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mbin mtight">∗</span></span></span></span></span></span></span></span></span></span></span> 的方向。</strong> 沿 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.0278em;">θ</span><span class="mopen">(</span><span class="mord mathnormal" style="margin-right:0.0037em;">α</span><span class="mclose">)</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.8974em;vertical-align:-0.0833em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0278em;">θ</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8141em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">0</span></span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.0037em;">α</span><span class="mopen">(</span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0278em;">θ</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.6887em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mbin mtight">∗</span></span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">−</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:1.0641em;vertical-align:-0.25em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0278em;">θ</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8141em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">0</span></span></span></span></span></span></span></span><span class="mclose">)</span></span></span></span> 从 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mord mathnormal" style="margin-right:0.0037em;">α</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">0</span></span></span></span> 画到 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mord mathnormal" style="margin-right:0.0037em;">α</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">2</span></span></span></span>。从初始化到 solution 之间通常很平坦，越过 solution 后 loss 急剧上升。</li>
+<li><strong>一维切片不能证明 local minima。</strong> 某个方向上像谷底，垂直方向上仍可能下降，因此可能是 saddle point。训练停止点应称为 <strong>algorithm 的 solution</strong>，要确认 local minima 需要检查 Hessian，要确认 critical point 需要确认 gradient 为 0。</li>
+<li><strong>放大解析度后，CIFAR 的 CNN Profile 上能看到小起伏。</strong> 没有 momentum 的 gradient descent 不能逆着坡走，所以真实训练路径会绕开这些小山坡，而不是沿着 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8141em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0278em;">θ</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8141em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">0</span></span></span></span></span></span></span></span></span></span></span> 到 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6944em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0278em;">θ</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.6887em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mbin mtight">∗</span></span></span></span></span></span></span></span></span></span></span> 的直线走。</li>
+<li><strong>两个随机点之间通常很平；两个 solution 之间可能隔着一个小山丘。</strong> 这说明不同 solution 可以落在被障碍分开的区域里。</li>
+<li><strong>二维图用 projection 和 residual。</strong> residual 是到 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8141em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0278em;">θ</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8141em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">0</span></span></span></span></span></span></span></span></span></span></span>–<span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6944em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0278em;">θ</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.6887em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mbin mtight">∗</span></span></span></span></span></span></span></span></span></span></span> 连线的距离，方向随轨迹旋转，并且取正值。轨迹会偏离直线，说明训练确实绕了路。</li>
+<li><strong>随机方向或单个坐标轴往往看不出结构。</strong> 在上万维的参数空间里，只改一个参数通常几乎不影响 loss；要同时改变很多参数，并且方向选对，loss 才会明显变化。</li>
+<li><strong>fully connected、CNN、LSTM 上的 Profile 都比较平滑。</strong> 这支持“deep optimization 也许比想象中简单”的观察，但仍可能受 visualization 方法和网络深度影响。</li>
+<li><strong>performance 差不多，不代表参数差不多。</strong> PCA 显示不同 initialization 的训练终点在参数空间中可以离得很远。</li>
+<li><strong>不同优化算法会进入不同的流域。</strong> SGD、Adam、RK2、Adam&amp;RK2 等找到的 solution 之间常有山丘隔开。Adam 与 SGD 在 CIFAR-10 上约有 <strong>8% disagreement</strong>，相对于约 10% 的错误率，这是很大的差异，不能用 neuron 置换这种参数对称性来解释。</li>
+<li><strong>算法的影响不只发生在训练开始。</strong> 即使在训练后期才从 SGD 换成 Adam，最终 solution 也可能落到不同的流域。每个算法还有自己的特性，例如换成 SGD 后，参数到初始点的距离会往回走。</li>
+<li><strong>Adam 的 solution 周围更平坦，SGD 的 solution 周围更尖锐。</strong> 老师指出，solution 所在 basin 的平坦或尖锐，可能对 generalization 有很大影响。</li>
+<li><strong>Batch Normalization 会改变 solution 之间的地形。</strong> 有 BN 时，不同 solution 之间是尖锐的分水岭；没有 BN 时，可能出现平坦的高原。高原上 gradient 很小，接近 gradient vanish，初始化落在那里可能逃不出去。</li>
+<li><strong>很深且没有 skip connection 的网络，损失曲面可以非常崎岖。</strong> ResNet-56 没有 skip connection 时像山水画，加上 skip connection 后明显变平。浅层网络看不到这种崎岖。Filter Normalization 是看到这种对比的前提。</li>
+<li><strong>优化部分的落点是一个 conjecture。</strong> 一般的 nonlinear deep network 有 local minima；但在较大的网络里，local minima 可能很罕见，而且 loss 都比较低，loss 较高的 critical point 多是 saddle point。若能避开 saddle point 并找到任意一个 local minima，它的 loss 在使用上可能已经足够低。</li>
+</ul>
+<hr />
+<h2 id="17-公式与数字核对--口播勘误">17. 公式与数字核对 / 口播勘误</h2>
+<ol>
+<li><strong>线性插值。</strong> 投影片横轴标为 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mord mathnormal" style="margin-right:0.0037em;">α</span></span></span></span>，端点为 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">0.0</span></span></span></span>、<span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">1.0</span></span></span></span>、<span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">2.0</span></span></span></span>，并标出 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8141em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0278em;">θ</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8141em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">0</span></span></span></span></span></span></span></span></span></span></span>、<span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6944em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0278em;">θ</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.6887em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mbin mtight">∗</span></span></span></span></span></span></span></span></span></span></span>、<span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8974em;vertical-align:-0.0833em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0278em;">θ</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8141em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">0</span></span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord">2</span><span class="mopen">(</span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0278em;">θ</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.6887em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mbin mtight">∗</span></span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">−</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:1.0641em;vertical-align:-0.25em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0278em;">θ</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8141em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">0</span></span></span></span></span></span></span></span><span class="mclose">)</span></span></span></span>。对应公式为</li>
+</ol>
+<span class="katex-display"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.0278em;">θ</span><span class="mopen">(</span><span class="mord mathnormal" style="margin-right:0.0037em;">α</span><span class="mclose">)</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.9474em;vertical-align:-0.0833em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0278em;">θ</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8641em;"><span style="top:-3.113em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">0</span></span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.0037em;">α</span><span class="mopen">(</span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0278em;">θ</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.7387em;"><span style="top:-3.113em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mbin mtight">∗</span></span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">−</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:1.1141em;vertical-align:-0.25em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0278em;">θ</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8641em;"><span style="top:-3.113em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">0</span></span></span></span></span></span></span></span><span class="mclose">)</span><span class="mord">.</span></span></span></span></span>
+<p><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mord mathnormal" style="margin-right:0.0037em;">α</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">0</span></span></span></span> 是 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8141em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0278em;">θ</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8141em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">0</span></span></span></span></span></span></span></span></span></span></span>，<span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mord mathnormal" style="margin-right:0.0037em;">α</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">1</span></span></span></span> 是 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6944em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0278em;">θ</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.6887em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mbin mtight">∗</span></span></span></span></span></span></span></span></span></span></span>，<span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mord mathnormal" style="margin-right:0.0037em;">α</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">2</span></span></span></span> 是 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8974em;vertical-align:-0.0833em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0278em;">θ</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8141em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">0</span></span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord">2</span><span class="mopen">(</span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0278em;">θ</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.6887em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mbin mtight">∗</span></span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">−</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:1.0641em;vertical-align:-0.25em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0278em;">θ</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8141em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">0</span></span></span></span></span></span></span></span><span class="mclose">)</span></span></span></span>。</p>
+<ol start="2">
+<li><p><strong>Goodfellow 论文年份。</strong> 老师口播说大约是 14 年还是 15 年。参考文献页写的是 <strong>ICLR 2015</strong>，论文为 <em>Qualitatively characterizing neural network optimization problems</em>。</p>
+</li>
+<li><p><strong>saddle point 的口播。</strong> 官方字幕在一处写成 “settle point”。结合上下文，老师说的是 <strong>saddle point</strong>：沿所看的方向像最低点，但其他方向仍可能下降。</p>
+</li>
+<li><p><strong>MNIST 与 CIFAR-10。</strong> 老师说 fully connected 的实验如果没记错是做在 MNIST 上。投影片标题分别是 <em>Comparison of activation functions on MNIST</em> 和 <em>Linear interpolation of convolutional maxout on CIFAR</em>。两个随机起点、两个 solution 的图标题都写明 <strong>maxout on MNIST</strong>。</p>
+</li>
+<li><p><strong>放大图的范围。</strong> 放大图横轴约为 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">0.00</span></span></span></span> 到 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">0.30</span></span></span></span>，纵轴约为 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">2.22</span></span></span></span> 到 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">2.34</span></span></span></span>，对应左图起点附近红框区域。老师说的“一点点高低起伏”指的是这一段。</p>
+</li>
+<li><p><strong>residual 的正负。</strong> 口播确认图上的 residual 是距离，所以总是正的。它不是高维空间中的固定方向。</p>
+</li>
+<li><p><strong>PCA 图上的数字。</strong> 老师说明每个数字代表一个 network 的参数，每种颜色代表一个 training process，并说参数本来可能是一百万维或上百万维。老师没有解释这些数字本身的数值含义，笔记不额外指定它们是 epoch 还是正确率。</p>
+</li>
+<li><p><strong>切换实验的 epoch。</strong> 老师说总共训练 200 个 epoch，并分别说明 S200、前 150 个 SGD 加最后 50 个 Adam、前 100 个 SGD 加后 100 个 Adam、前 50 个 SGD 加后 150 个 Adam。图注给出 SGD 的 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.625em;vertical-align:-0.1944em;"></span><span class="mord mathnormal" style="margin-right:0.0359em;">η</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">.1</span></span></span></span>，Adam 的 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.625em;vertical-align:-0.1944em;"></span><span class="mord mathnormal" style="margin-right:0.0359em;">η</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">.0001</span></span></span></span>，网络是 NIN。</p>
+</li>
+<li><p><strong>距离图的学习率。</strong> Figure 7 图注为：(a) NIN，Adam <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.625em;vertical-align:-0.1944em;"></span><span class="mord mathnormal" style="margin-right:0.0359em;">η</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">.001</span></span></span></span> 切换到 SGD <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.625em;vertical-align:-0.1944em;"></span><span class="mord mathnormal" style="margin-right:0.0359em;">η</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">.01</span></span></span></span>；(b) NIN，SGD <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.625em;vertical-align:-0.1944em;"></span><span class="mord mathnormal" style="margin-right:0.0359em;">η</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">.1</span></span></span></span> 切换到 Adam <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.625em;vertical-align:-0.1944em;"></span><span class="mord mathnormal" style="margin-right:0.0359em;">η</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">.0001</span></span></span></span>；(c) VGG，Adam <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.625em;vertical-align:-0.1944em;"></span><span class="mord mathnormal" style="margin-right:0.0359em;">η</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">.001</span></span></span></span> 切换到 Adadelta；(d) VGG，Adadelta 切换到 Adam <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.625em;vertical-align:-0.1944em;"></span><span class="mord mathnormal" style="margin-right:0.0359em;">η</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">.001</span></span></span></span>。切换发生在 epoch 50、100、150，或者从不切换。</p>
+</li>
+<li><p><strong>8% 与 10%。</strong> 口播说 Adam 与 SGD 大约有 <strong>8%</strong> disagreement，并说 CIFAR-10 随便做一做错误率都在 <strong>10%</strong> 左右。这两个数字按口播记录。</p>
+</li>
+<li><p><strong>Batch Normalization 的上下排。</strong> 老师先把上下排说反，随后改正：<strong>上面是 With Batch Normalization，下面是 Without Batch Normalization。</strong> 以改正后的说法和投影片标注为准。</p>
+</li>
+<li><p><strong>ResNet 的层数。</strong> 投影片图注写的是 <strong>ResNet-56</strong>。老师口播先说 56 层，后面比较深度时说十层看不到山水画、五十层才有。笔记按投影片记为 ResNet-56，并保留老师关于浅层与深层的对比。</p>
+</li>
+<li><p><strong>随机方向的说法。</strong> 老师说如果没记错，skip connection 那张图的两个方向是随机选的，并表示如果弄错可以之后纠正。这是老师带保留的说法。</p>
+</li>
+<li><p><strong>本讲没有单独展开的名词。</strong> 课堂用的是一维线性插值、projection/residual 二维图、PCA 降维、不同 algorithm 之间的插值和 disagreement、Batch Normalization、skip connection 与 filter normalization。老师没有使用 “mode connectivity” 或 “minimum ratio” 这些名称，也没有在本讲画 Hessian 特征值分布；Hessian 只在说明如何确认 local minima，以及总结页 “We learn Hessian” 中出现。两个 solution 之间隔着山丘，是本讲对 solution 之间直线路径的实证观察。</p>
+</li>
+<li><p><strong>画面比例。</strong> 源视频是 <strong>640×480（4:3）</strong>，这是该视频可下载到的最高分辨率，没有讲者摄像头画面。笔记中的截图保留完整原始画面，左右居中补对称黑边，输出为 1920×1080，没有裁切。标题页底部能看到播放器控件，这是录屏画面本身的一部分。</p>
+</li>
+</ol>
+</article>
+ <div class="adjacent"><a href="../07-loss-geometry-conjecture/">上一节 <strong>损失曲面的几何猜想</strong></a><a href="../09-generalization/">下一节 <strong>深度网络为什么能泛化 →</strong></a></div>
+ </div><aside class="rail"><div><h3><svg aria-hidden="true" class="lucide lucide-list" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M3 5h.01" /> <path d="M3 12h.01" /> <path d="M3 19h.01" /> <path d="M8 5h13" /> <path d="M8 12h13" /> <path d="M8 19h13" /> </svg>本节目录</h3><nav class="toc" aria-label="本节目录"><a href="#目录">目录</a><a href="#1-开场从理论转向实验观察">1. 开场：从理论转向实验观察</a><a href="#2-goodfellow-的一维线性插值profile">2. Goodfellow 的一维线性插值（Profile）</a><a href="#3-卷积网络解析度问题与更多一维实验">3. 卷积网络、解析度问题与更多一维实验</a><a href="#4-二维观察projection-与-residual">4. 二维观察：Projection 与 Residual</a><a href="#5-随机方向为什么画不出有用的图">5. 随机方向为什么画不出有用的图</a><a href="#6-lstm-上的结果">6. LSTM 上的结果</a><a href="#7-用-pca-观察训练过程">7. 用 PCA 观察训练过程</a><a href="#8-不同优化算法落在不同的流域">8. 不同优化算法落在不同的流域</a><a href="#9-参数不同是不是同一个网络8-disagreement">9. 参数不同，是不是同一个网络：8% disagreement</a><a href="#10-什么时候分道扬镳训练中途切换算法">10. 什么时候分道扬镳：训练中途切换算法</a><a href="#11-离初始参数的距离以及-adam-的较大-basin">11. 离初始参数的距离，以及 Adam 的较大 basin</a><a href="#12-batch-normalization-对曲面的影响">12. Batch Normalization 对曲面的影响</a><a href="#13-skip-connection-与-filter-normalization">13. Skip Connection 与 Filter Normalization</a><a href="#14-参考文献">14. 参考文献</a><a href="#15-优化部分的总结">15. 优化部分的总结</a><a href="#16-核心直觉与工程经验">16. 核心直觉与工程经验</a><a href="#17-公式与数字核对--口播勘误">17. 公式与数字核对 / 口播勘误</a></nav>
+ <a class="more" href="../"><svg aria-hidden="true" class="lucide lucide-library" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="m16 6 4 14" /> <path d="M12 6v14" /> <path d="M8 8v12" /> <path d="M4 4v16" /> </svg>系列全部课时</a></div></aside></div>
+ <button id="top" aria-label="返回页首" hidden><svg aria-hidden="true" class="lucide lucide-arrow-up" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="m5 12 7-7 7 7" /> <path d="M12 19V5" /> </svg></button>
+ <dialog id="zoom" aria-label="查看大图"><button aria-label="关闭大图"><svg aria-hidden="true" class="lucide lucide-x" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M18 6 6 18" /> <path d="m6 6 12 12" /> </svg></button><img alt=""></dialog></main>
+<footer class="wrap"><div><b>ML Notes</b> · 李宏毅课程学习笔记</div><div><a class="" href="https://speech.ee.ntu.edu.tw/~hylee/" target="_blank" rel="noopener noreferrer">李宏毅主页</a> <a class="" href="https://vangong1999.github.io/ai-inference/" target="_blank" rel="noopener noreferrer">AI Inference</a> <a class="" href="https://github.com/VanGong1999/hung-yi-lee-learning-notes" target="_blank" rel="noopener noreferrer">GitHub <svg aria-hidden="true" class="lucide lucide-arrow-up-right" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M7 7h10v10" /> <path d="M7 17 17 7" /> </svg></a></div></footer>
+<dialog id="searchBox" aria-label="搜索课程"><div class="search-box"><svg aria-hidden="true" class="lucide lucide-search" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="m21 21-4.34-4.34" /> <circle cx="11" cy="11" r="8" /> </svg><input type="search" autocomplete="off" placeholder="搜课程、概念或关键词" aria-label="搜索关键词" autofocus><button aria-label="关闭搜索"><svg aria-hidden="true" class="lucide lucide-x" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M18 6 6 18" /> <path d="m6 6 12 12" /> </svg></button></div><div class="results"></div></dialog>
+</body></html>

@@ -275,6 +275,17 @@ export function illustration(i) {
       range(7, (k) =>
         node([108 + k * 32, 127], 4, k === 3 ? yellow : ink),
       );
+  } else if (i === 6) {
+    // Piecewise linear approximations at increasing resolution.
+    g = range(3, (k) => {
+      const x = 32 + 120 * k;
+      const curve = (t) => [x + t * 104, 38 + 80 * (2 * t - 1) ** 2];
+      const n = 2 ** (k + 1);
+      return line([x, 24], [x, 128]) + line([x, 128], [x + 110, 128]) +
+        path("M" + x + " 118q52 -160 104 0", 'fill="none" stroke-dasharray="3 3"') +
+        range(n, (j) => line(curve(j / n), curve((j + 1) / n), 'stroke-width="2"')) +
+        range(n + 1, (j) => node(curve(j / n), 3.5, yellow));
+    });
   }
   return svg(
     410,

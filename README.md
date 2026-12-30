@@ -179,11 +179,35 @@
 
 </details>
 
+### [07　深度学习理论](https://vangong1999.github.io/hung-yi-lee-learning-notes/courses/deep-learning-theory/)
+
+第 1 至 3 讲比较深浅网络的表达效率。第 4 至 8 讲从梯度为零的点出发，研究损失曲面的形状。最后两讲讨论如何判断模型在新数据上的表现。
+
+<details>
+<summary><b>深度学习理论</b>　·　10 节</summary>
+
+浅层网络也能逼近复杂函数，为什么还要加深网络？从表达能力、优化和泛化三个角度寻找答案。 [原课第一讲](<https://www.youtube.com/watch?v=KKT2VkTdFyc>) · [在线学习](<https://vangong1999.github.io/hung-yi-lee-learning-notes/courses/deep-learning-theory/>)
+
+| 课时 | 介绍与笔记 | 原始视频 | 课件 |
+| :--: | :-- | :-- | :-- |
+| 01 | [浅层网络能逼近任意函数吗](<https://vangong1999.github.io/hung-yi-lee-learning-notes/courses/deep-learning-theory/01-shallow-universal/>) · [Markdown](<courses/deep-learning-theory/01-shallow-universal/notes.md>) | [YouTube](https://www.youtube.com/watch?v=KKT2VkTdFyc) | 见笔记截图 |
+| 02 | [深层网络的表达潜力](<https://vangong1999.github.io/hung-yi-lee-learning-notes/courses/deep-learning-theory/02-potential-of-deep/>) · [Markdown](<courses/deep-learning-theory/02-potential-of-deep/notes.md>) | [YouTube](https://www.youtube.com/watch?v=FN8jclCrqY0) | 见笔记截图 |
+| 03 | [深层网络何时更高效](<https://vangong1999.github.io/hung-yi-lee-learning-notes/courses/deep-learning-theory/03-deep-vs-shallow/>) · [Markdown](<courses/deep-learning-theory/03-deep-vs-shallow/notes.md>) | [YouTube](https://www.youtube.com/watch?v=qpuLxXrHQB4) | 见笔记截图 |
+| 04 | [梯度为零时发生了什么](<https://vangong1999.github.io/hung-yi-lee-learning-notes/courses/deep-learning-theory/04-gradient-zero/>) · [Markdown](<courses/deep-learning-theory/04-gradient-zero/notes.md>) | [YouTube](https://www.youtube.com/watch?v=XSdkBG6Vvr0) | 见笔记截图 |
+| 05 | [深层线性网络](<https://vangong1999.github.io/hung-yi-lee-learning-notes/courses/deep-learning-theory/05-deep-linear-network/>) · [Markdown](<courses/deep-learning-theory/05-deep-linear-network/notes.md>) | [YouTube](https://www.youtube.com/watch?v=0O6nYRC7GeY) | 见笔记截图 |
+| 06 | [局部极小值与训练](<https://vangong1999.github.io/hung-yi-lee-learning-notes/courses/deep-learning-theory/06-local-minima/>) · [Markdown](<courses/deep-learning-theory/06-local-minima/notes.md>) | [YouTube](https://www.youtube.com/watch?v=NmelPQkUark) | 见笔记截图 |
+| 07 | [损失曲面的几何猜想](<https://vangong1999.github.io/hung-yi-lee-learning-notes/courses/deep-learning-theory/07-loss-geometry-conjecture/>) · [Markdown](<courses/deep-learning-theory/07-loss-geometry-conjecture/notes.md>) | [YouTube](https://www.youtube.com/watch?v=_VuWvQUMQVk) | 见笔记截图 |
+| 08 | [损失曲面的实验证据](<https://vangong1999.github.io/hung-yi-lee-learning-notes/courses/deep-learning-theory/08-loss-geometry-empirical/>) · [Markdown](<courses/deep-learning-theory/08-loss-geometry-empirical/notes.md>) | [YouTube](https://www.youtube.com/watch?v=XysGHdNOTbg) | 见笔记截图 |
+| 09 | [深度网络为什么能泛化](<https://vangong1999.github.io/hung-yi-lee-learning-notes/courses/deep-learning-theory/09-generalization/>) · [Markdown](<courses/deep-learning-theory/09-generalization/notes.md>) | [YouTube](https://www.youtube.com/watch?v=9dtxv4HLq_8) | 见笔记截图 |
+| 10 | [如何衡量泛化能力](<https://vangong1999.github.io/hung-yi-lee-learning-notes/courses/deep-learning-theory/10-generalization-indicator/>) · [Markdown](<courses/deep-learning-theory/10-generalization-indicator/notes.md>) | [YouTube](https://www.youtube.com/watch?v=pivB5jEBOQw) | 见笔记截图 |
+
+</details>
+
 ## 阅读提示
 
 - 按 **/** 搜索术语。课时页可以跳转小节、放大图片、调整字号和切换深色模式。
 - [学习记录](https://vangong1999.github.io/hung-yi-lee-learning-notes/history/)保存在当前浏览器。点击「标为已读」记录完成状态，继续阅读可回到上次的位置。
-- 共 120 段授课视频、59 份不同的官方 PDF。部分讲次共用一份讲义。GAN 快速复习附三份相关专题讲义。使用打印按钮可以另存当前笔记为 PDF。
+- 共 130 段授课视频、59 份不同的官方 PDF。部分讲次共用一份讲义。GAN 快速复习附三份相关专题讲义。使用打印按钮可以另存当前笔记为 PDF。
 
 ## 添加新课
 

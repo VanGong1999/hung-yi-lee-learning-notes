@@ -156,7 +156,7 @@ for (const c of courses) {
  <section class="course-heading tint-${c.order}"><div><small class="eyebrow">SERIES ${c.order}<i></i>${esc(c.en)}</small>
  <h1>${c.title}</h1><p>${c.blurb}</p>
  <div class="buttons"><a id="start" class="btn primary" href="${first.folder}/">${icon("book-open")}开始学习</a>
- ${ext(c.source, "台大课程页 " + icon("arrow-up-right"), "btn")}</div></div>
+ ${ext(c.source, (c.sourceLabel ?? "台大课程页") + " " + icon("arrow-up-right"), "btn")}</div></div>
  <img src="../../${c.art}" alt=""></section>
  <div class="course-grid"><section><div class="section-head"><h2>课时目录</h2><span>${c.lessons.length} 节 · ${c.lessons.flatMap((l) => l.videos).length} 段视频</span></div>
  <div class="rows">${c.lessons.map((l) => row(l)).join("")}</div></section>
@@ -281,11 +281,11 @@ function pdfLinks(l) {
 const directory = (c) => `<details>
 <summary><b>${c.title}</b>　·　${c.lessons.length} 节</summary>
 
-${c.blurb} [台大课程页](<${c.source}>) · [在线学习](<${site + c.url}>)
+${c.blurb} [${c.sourceLabel ?? "台大课程页"}](<${c.source}>) · [在线学习](<${site + c.url}>)
 
 | 课时 | 介绍与笔记 | 原始视频 | 课件 |
 | :--: | :-- | :-- | :-- |
-${c.lessons.map((l) => `| ${l.number} | [${l.title}](<${site + l.url}>) · [Markdown](<${l.url}notes.md>) | ${l.videos.map((v, k) => `[${l.videos.length > 1 ? num(k + 1) : "YouTube"}](${yt(v)})`).join(" · ")} | ${pdfLinks(l)} |`).join("\n")}
+${c.lessons.map((l) => `| ${l.number} | [${l.title}](<${site + l.url}>) · [Markdown](<${l.url}notes.md>) | ${l.videos.map((v, k) => `[${l.videos.length > 1 ? num(k + 1) : "YouTube"}](${yt(v)})`).join(" · ")} | ${pdfLinks(l) || "见笔记截图"} |`).join("\n")}
 
 </details>`;
 const pick = (i, j, label) => `[${label}](${site + courses[i].lessons[j].url})`;

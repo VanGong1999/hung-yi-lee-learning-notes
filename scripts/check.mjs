@@ -43,7 +43,11 @@ for (const course of courses) {
         readme.includes(folder + "/notes.md"),
       folder,
     );
-    assert(l.videos.length && l.pdfs.length);
+    assert(l.videos.length);
+    if (!l.pdfs.length) {
+      assert(l.resourceNote?.trim() && html.includes(l.resourceNote), folder);
+      assert(md.includes("](slides/"), folder + " missing slides");
+    }
     for (const id of l.videos) {
       assert(
         /^[\w-]{11}$/.test(id) &&
