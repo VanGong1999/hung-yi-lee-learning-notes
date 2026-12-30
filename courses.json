@@ -742,7 +742,7 @@
     "source": "https://speech.ee.ntu.edu.tw/~hylee/dlhlp/2020-spring.php",
     "blurb": "从语音识别、合成与分离，读到 BERT 家族与各类自然语言处理任务。",
     "audience": "了解深度学习基础，希望系统学习语音处理和自然语言处理的读者。",
-    "guide": "先看第 1 讲建立全课地图。第 2 至 8 讲走完语音识别，再进入声音转换、分离、合成与语者验证。第 17 讲之后转向文字任务与 BERT。第 20 至 32 讲将在后续补齐。",
+    "guide": "先看第 1 讲建立全课地图。第 2 至 8 讲走完语音识别，再进入声音转换、分离、合成与语者验证。第 17 讲之后转向文字任务、BERT 家族，以及问答、解析和对话。",
     "tags": [
       "语音识别",
       "语音合成",
@@ -1033,6 +1033,202 @@
         ],
         "resourceNote": "第 18、19 讲共用这份 BERT 讲义。",
         "icon": "sparkles"
+      },
+      {
+        "folder": "20-gpt3",
+        "number": "20",
+        "title": "GPT-3",
+        "intro": "一个大到像从暗黑大陆走出来的模型，到底强在哪里？从 GPT-3 的规模、上下文学习和少样本表现入手，看它怎样在不改参数的情况下完成新任务。",
+        "keywords": "GPT-3、上下文学习与少样本能力",
+        "videos": [
+          "DOG1L9lvsDY"
+        ],
+        "pdfs": [
+          "https://speech.ee.ntu.edu.tw/~tlkagk/courses/DLHLP20/GPT3%20(v6).pdf"
+        ],
+        "resourceNote": "",
+        "icon": "brain-circuit"
+      },
+      {
+        "folder": "21-multilingual-bert",
+        "number": "21",
+        "title": "多语言 BERT",
+        "intro": "只用英文标注训练，模型为什么也能做中文任务？看 Multilingual BERT 如何共享多语言表示，以及零样本跨语言迁移为什么会发生。",
+        "keywords": "Multilingual BERT 与跨语言迁移",
+        "videos": [
+          "8rDN1jUI82g"
+        ],
+        "pdfs": [
+          "https://speech.ee.ntu.edu.tw/~tlkagk/courses/DLHLP20/Multi%20(v2).pdf"
+        ],
+        "resourceNote": "",
+        "icon": "languages"
+      },
+      {
+        "folder": "22-audio-bert-1",
+        "number": "22",
+        "title": "Audio BERT（上）",
+        "intro": "BERT 的掩码预测能不能搬到语音上？从语音自监督出发，看 Mockingjay 如何重建被遮住的频谱，以及它和文本 BERT 的差别。",
+        "keywords": "Mockingjay、语音自监督与 Audio BERT",
+        "videos": [
+          "NN9Q9Jhtvvg"
+        ],
+        "pdfs": [
+          "https://docs.google.com/presentation/d/1nToP2wYYTWG7b70CRZdaXfygADm-btSeMKWZkS4y7c0/export/pdf"
+        ],
+        "resourceNote": "本讲由助教刘廷纬讲授。官网未列独立 PDF，以下为课程使用的讲义幻灯片。",
+        "icon": "audio-lines"
+      },
+      {
+        "folder": "23-audio-bert-2",
+        "number": "23",
+        "title": "Audio BERT（下）",
+        "intro": "语音版 BERT 还能怎样变小、变清楚？前半看 AALBERT 如何压缩参数，后半拆开重建损失下的自注意力，分辨哪些头在看音素、哪些头在看说话人。",
+        "keywords": "AALBERT 与语音自注意力分析",
+        "videos": [
+          "0KNvAYb1emQ"
+        ],
+        "pdfs": [
+          "https://docs.google.com/presentation/d/1peS8IOo7kabESZwiWJLJFCsEXhjXFi8G0ep098DCd5c/export/pdf",
+          "https://docs.google.com/presentation/d/13OnBS148PHkjv9qh9NzFcIUvGVMFeDzJ_gow3x4Ql5A/export/pdf"
+        ],
+        "resourceNote": "本讲由助教纪伯翰、杨书文讲授。官网未列独立 PDF，以下为课程使用的两份讲义幻灯片。",
+        "icon": "audio-waveform"
+      },
+      {
+        "folder": "24-nar-seq-gen",
+        "number": "24",
+        "title": "非自回归序列生成",
+        "intro": "如果一次生成整句，速度会快很多，为什么还这么难？从多模态问题出发，看 Fertility、知识蒸馏、迭代精炼和插入式模型怎样补上非自回归的缺口。",
+        "keywords": "NAT、多模态问题与迭代精炼",
+        "videos": [
+          "jvyKmU4OM3c"
+        ],
+        "pdfs": [
+          "https://docs.google.com/presentation/d/1lnXSxPL3hZQ_OHyV_Lksz3UcOmPyiDqC1eg29Q5IAr0/export/pdf"
+        ],
+        "resourceNote": "本讲由助教庄永松讲授。官网未列独立 PDF，以下为课程使用的讲义幻灯片。",
+        "icon": "zap"
+      },
+      {
+        "folder": "25-style-transfer-unsupervised",
+        "number": "25",
+        "title": "文本风格迁移与无监督任务",
+        "intro": "没有成对数据时，怎样改写句子风格？从文本风格迁移出发，看同一套思路如何推广到无监督摘要、翻译和语音识别。",
+        "keywords": "风格迁移与无监督摘要、翻译、识别",
+        "videos": [
+          "WROBoprE0js"
+        ],
+        "pdfs": [
+          "https://speech.ee.ntu.edu.tw/~tlkagk/courses/DLHLP20/UnsupervisedNLP%20(v2).pdf"
+        ],
+        "resourceNote": "",
+        "icon": "pen-line"
+      },
+      {
+        "folder": "26-coreference-resolution",
+        "number": "26",
+        "title": "指代消解",
+        "intro": "句子里的“他”“这家公司”到底指向谁？把指代消解拆成提及检测和聚类，看端到端模型如何给每个提及找到先行词。",
+        "keywords": "Coreference Resolution 与提及聚类",
+        "videos": [
+          "2BemmceHKOU"
+        ],
+        "pdfs": [
+          "https://speech.ee.ntu.edu.tw/~tlkagk/courses/DLHLP20/Coref%20(v2).pdf"
+        ],
+        "resourceNote": "",
+        "icon": "link"
+      },
+      {
+        "folder": "27-constituency-parsing",
+        "number": "27",
+        "title": "成分句法分析",
+        "intro": "一句话里哪些连续片段能组成一个单位？对照图表方法和转移方法，看分类器、CKY 和栈操作如何长出一棵句法树。",
+        "keywords": "Constituency Parsing、CKY 与转移系统",
+        "videos": [
+          "pHQ2lcDgoFs"
+        ],
+        "pdfs": [
+          "https://speech.ee.ntu.edu.tw/~tlkagk/courses/DLHLP20/ParsingC%20(v2).pdf"
+        ],
+        "resourceNote": "",
+        "icon": "git-fork"
+      },
+      {
+        "folder": "28-dependency-parsing",
+        "number": "28",
+        "title": "依存句法分析",
+        "intro": "如果不画短语树，怎样表示词和词之间的依存关系？从有向弧和树约束出发，看分类打分、图算法和转移系统如何找出依存树。",
+        "keywords": "Dependency Parsing 与依存树",
+        "videos": [
+          "9erBrs-VIqc"
+        ],
+        "pdfs": [
+          "https://speech.ee.ntu.edu.tw/~tlkagk/courses/DLHLP20/ParsingD%20(v2).pdf"
+        ],
+        "resourceNote": "",
+        "icon": "share-2"
+      },
+      {
+        "folder": "29-qa-1",
+        "number": "29",
+        "title": "问答系统（上）",
+        "intro": "问答系统到底在回答什么？先按答案形态和知识来源给任务分类，再看抽取式、生成式和知识库问答各自需要怎样的模型。",
+        "keywords": "问答任务分类、答案形态与知识来源",
+        "videos": [
+          "gRfTfXCe3LA"
+        ],
+        "pdfs": [
+          "https://speech.ee.ntu.edu.tw/~tlkagk/courses/DLHLP20/QA%20(v12).pdf"
+        ],
+        "resourceNote": "第 29、30 讲共用这份问答讲义。",
+        "icon": "circle-help"
+      },
+      {
+        "folder": "30-qa-2",
+        "number": "30",
+        "title": "问答系统（下）",
+        "intro": "简单匹配、多跳推理和对话式问答，难点分别在哪？沿着问题难度往下走，再判断榜单超过人类是否等于模型真的会答题。",
+        "keywords": "Match and Extract、多跳推理与对话问答",
+        "videos": [
+          "h_Lptoq8spQ"
+        ],
+        "pdfs": [
+          "https://speech.ee.ntu.edu.tw/~tlkagk/courses/DLHLP20/QA%20(v12).pdf"
+        ],
+        "resourceNote": "第 29、30 讲共用这份问答讲义。",
+        "icon": "message-circle-question"
+      },
+      {
+        "folder": "31-controllable-chatbot",
+        "number": "31",
+        "title": "可控聊天机器人",
+        "intro": "聊天机器人为什么会说出无趣或不合身份的话？从回复生成的常见问题入手，看如何用额外条件控制语气、个性和内容。",
+        "keywords": "可控回复生成与聊天机器人",
+        "videos": [
+          "mk6v2raVGfk"
+        ],
+        "pdfs": [
+          "https://speech.ee.ntu.edu.tw/~tlkagk/courses/DLHLP20/Chatbot%20(v6).pdf"
+        ],
+        "resourceNote": "",
+        "icon": "bot"
+      },
+      {
+        "folder": "32-dialogue-state-tracking",
+        "number": "32",
+        "title": "对话状态追踪",
+        "intro": "订餐厅时，系统怎样记住人数、时间和地点？把对话状态追踪看成问答，看模型如何从多轮对话里抽出每个槽位的当前值。",
+        "keywords": "Dialogue State Tracking 与槽位问答",
+        "videos": [
+          "tRDF_w700Uw"
+        ],
+        "pdfs": [
+          "https://speech.ee.ntu.edu.tw/~tlkagk/courses/DLHLP20/DSTQA%20(v6).pdf"
+        ],
+        "resourceNote": "",
+        "icon": "clipboard-list"
       }
     ]
   }

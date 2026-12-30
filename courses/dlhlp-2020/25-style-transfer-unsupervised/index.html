@@ -1,0 +1,1225 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>文本风格迁移与无监督任务 · 李宏毅机器学习笔记</title><meta name="description" content="没有成对数据时，怎样改写句子风格？从文本风格迁移出发，看同一套思路如何推广到无监督摘要、翻译和语音识别。">
+<link rel="canonical" href="https://vangong1999.github.io/hung-yi-lee-learning-notes/courses/dlhlp-2020/25-style-transfer-unsupervised/"><link rel="icon" href="../../../assets/book.svg">
+<script>try{if(localStorage.getItem("lee:theme")==="dark")document.documentElement.dataset.theme="dark"}catch{}</script>
+<link rel="stylesheet" href="../../../assets/katex.css">
+<link rel="stylesheet" href="../../../assets/site.css">
+<script defer src="../../../assets/index.js"></script><script defer src="../../../assets/app.js"></script>
+</head>
+<body data-base="../../../" data-path="courses/dlhlp-2020/25-style-transfer-unsupervised/">
+<a class="skip" href="#main">跳至正文</a>
+<header class="top"><div class="wrap bar">
+<a href="../../../" class="brand"><img src="../../../assets/book.svg" width="36" height="36" alt="">ML Notes</a>
+<nav><a href="../../../" >课程总览</a><a href="../../../lessons/" aria-current="page">课时索引</a><a href="../../../history/" >学习记录</a><a href="../../../about/" >关于</a></nav>
+<div class="actions"><button type="button" data-search aria-label="搜索课时"><svg aria-hidden="true" class="lucide lucide-search" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="m21 21-4.34-4.34" /> <circle cx="11" cy="11" r="8" /> </svg></button><button id="theme" aria-label="切换深浅模式"><svg aria-hidden="true" class="lucide lucide-moon" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401" /> </svg><svg aria-hidden="true" class="lucide lucide-sun" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <circle cx="12" cy="12" r="4" /> <path d="M12 2v2" /> <path d="M12 20v2" /> <path d="m4.93 4.93 1.41 1.41" /> <path d="m17.66 17.66 1.41 1.41" /> <path d="M2 12h2" /> <path d="M20 12h2" /> <path d="m6.34 17.66-1.41 1.41" /> <path d="m19.07 4.93-1.41 1.41" /> </svg></button><a class="github" href="https://github.com/VanGong1999/hung-yi-lee-learning-notes" target="_blank" rel="noopener noreferrer"><svg aria-hidden="true" class="lucide lucide-github" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M15 22v-4a4.8 4.8 0 0 0-1-3.5c3 0 6-2 6-5.5.08-1.25-.27-2.48-1-3.5.28-1.15.28-2.35 0-3.5 0 0-1 0-3 1.5-2.64-.5-5.36-.5-8 0C6 2 5 2 5 2c-.3 1.15-.3 2.35 0 3.5A5.403 5.403 0 0 0 4 9c0 3.5 3 5.5 6 5.5-.39.49-.68 1.05-.85 1.65-.17.6-.22 1.23-.15 1.85v4" /> <path d="M9 18c-4.51 2-5-2-7-2" /> </svg><span>GitHub</span></a></div>
+</div></header>
+<main id="main" class="wrap"><div class="progress"></div><div class="crumb"><a href="../../../">课程总览</a><svg aria-hidden="true" class="lucide lucide-chevron-right" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="m9 18 6-6-6-6" /> </svg><a href="../">人类语言处理深度学习</a></div>
+ <div class="reading"><div class="column">
+ <section class="lesson-head"><small class="eyebrow">第 25 讲 <i></i> 65 张配图</small><h1>文本风格迁移与无监督任务</h1><p>没有成对数据时，怎样改写句子风格？从文本风格迁移出发，看同一套思路如何推广到无监督摘要、翻译和语音识别。</p>
+ <div class="buttons"><a href="#notes" class="btn primary"><svg aria-hidden="true" class="lucide lucide-book-open" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M12 7v14" /> <path d="M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z" /> </svg>阅读笔记</a>
+ <a class="btn" href="https://www.youtube.com/watch?v=WROBoprE0js" target="_blank" rel="noopener noreferrer"><svg aria-hidden="true" class="lucide lucide-youtube" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M2.5 17a24.12 24.12 0 0 1 0-10 2 2 0 0 1 1.4-1.4 49.56 49.56 0 0 1 16.2 0A2 2 0 0 1 21.5 7a24.12 24.12 0 0 1 0 10 2 2 0 0 1-1.4 1.4 49.55 49.55 0 0 1-16.2 0A2 2 0 0 1 2.5 17" /> <path d="m10 15 5-3-5-3z" /> </svg>YouTube 原课<svg aria-hidden="true" class="lucide lucide-arrow-up-right" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M7 7h10v10" /> <path d="M7 17 17 7" /> </svg></a>
+ <a class="btn" href="https://speech.ee.ntu.edu.tw/~tlkagk/courses/DLHLP20/UnsupervisedNLP%20(v2).pdf" target="_blank" rel="noopener noreferrer"><svg aria-hidden="true" class="lucide lucide-file-text" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z" /> <path d="M14 2v5a1 1 0 0 0 1 1h5" /> <path d="M10 9H8" /> <path d="M16 13H8" /> <path d="M16 17H8" /> </svg>讲义 PDF<svg aria-hidden="true" class="lucide lucide-arrow-up-right" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M7 7h10v10" /> <path d="M7 17 17 7" /> </svg></a></div>
+ 
+ </section>
+ <details class="mobile-toc"><summary>本节目录</summary><nav class="toc" aria-label="本节目录"><a href="#本讲路线">本讲路线</a><a href="#1-什么是文本风格迁移">1. 什么是文本风格迁移</a><a href="#2-用-cyclegan-做文本风格迁移">2. 用 CycleGAN 做文本风格迁移</a><a href="#3-文字生成里的采样不可微">3. 文字生成里的采样不可微</a><a href="#4-cyclegan-做文本风格迁移的实际结果">4. CycleGAN 做文本风格迁移的实际结果</a><a href="#5-多种风格stargan-与-style-transformer">5. 多种风格：StarGAN 与 Style Transformer</a><a href="#6-另一大类特征解耦">6. 另一大类：特征解耦</a><a href="#7-风格可以比文风更广无监督摘要">7. 风格可以比“文风”更广：无监督摘要</a><a href="#8-无监督机器翻译">8. 无监督机器翻译</a><a href="#9-无监督语音识别">9. 无监督语音识别</a><a href="#10-本讲总结">10. 本讲总结</a><a href="#11-核心直觉与工程经验">11. 核心直觉与工程经验</a><a href="#12-公式与数字核对--口播勘误">12. 公式与数字核对 / 口播勘误</a></nav></details>
+ <div id="notes" class="tools"><b>课堂笔记</b><button id="mark" aria-pressed="false"><svg aria-hidden="true" class="lucide lucide-circle-check" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <circle cx="12" cy="12" r="10" /> <path d="m9 12 2 2 4-4" /> </svg><span>标为已读</span></button><button data-font="-1" aria-label="缩小字号">A−</button><button data-font="1" aria-label="放大字号">A+</button><button id="print" aria-label="打印或另存为 PDF" title="打印或另存为 PDF"><svg aria-hidden="true" class="lucide lucide-printer" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2" /> <path d="M6 9V3a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v6" /> <rect x="6" y="14" width="12" height="8" rx="1" /> </svg></button></div>
+ <article><ul>
+<li><strong>课程</strong>：李宏毅《[DLHLP 2020] Deep Learning for Human Language Processing》</li>
+<li><strong>讲者</strong>：Hung-yi Lee 李宏毅</li>
+<li><strong>视频</strong>：<a href="https://www.youtube.com/watch?v=WROBoprE0js">https://www.youtube.com/watch?v=WROBoprE0js</a></li>
+<li><strong>时长</strong>：1:34:25</li>
+<li><strong>本讲主题</strong>：文本风格迁移，以及它如何被推广到<strong>无监督摘要、无监督机器翻译、无监督语音识别</strong></li>
+</ul>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_01.webp" alt="课程标题页 Text Style Transfer" /></p>
+<h2 id="本讲路线">本讲路线</h2>
+<ol>
+<li><strong>文本风格迁移</strong>：两堆不成对的文本，如何在没有平行语料的情况下互相转换。</li>
+<li><strong>CycleGAN 用在文字上的特殊困难</strong>：生成器与判别器之间的<strong>采样不可微</strong>，以及三类解法（Gumbel-softmax、给判别器连续输入、强化学习）。</li>
+<li><strong>强化学习训练文本 GAN 的技巧</strong>：reward 稀疏、每一步都给 reward、Monte Carlo search、step-wise evaluation。</li>
+<li><strong>多风格与特征解耦</strong>：StarGAN / Style Transformer，以及 content encoder 与 style encoder。</li>
+<li><strong>把“风格”推广成更广义的差异</strong>：文章与摘要、两种语言、语音与文字。</li>
+<li><strong>无监督摘要、无监督翻译（词向量对齐到句子翻译）、无监督语音识别</strong>，以及少量标注时的半监督语音识别。</li>
+</ol>
+<hr />
+<h2 id="1-什么是文本风格迁移">1. 什么是文本风格迁移</h2>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_02.webp" alt="两堆不同风格的文本，以及负面句转正面句" /></p>
+<p>影像风格转换大家已经很熟悉；这门课前面也讲过语音的风格转换，也就是 <strong>voice conversion</strong>。本讲要讲的是<strong>文字的风格转换</strong>。</p>
+<p>所谓“书写风格”可以指非常广泛的面向：</p>
+<ul>
+<li>一堆是<strong>负面、悲观</strong>的句子，另一堆是<strong>正面</strong>的句子。</li>
+<li>也可以是<strong>八卦版</strong>的书写风格与<strong>靠北版</strong>的书写风格。</li>
+<li>后面还会看到：放松与烦躁、男性与女性的发文、年轻人与老年人的发文。</li>
+</ul>
+<p>目标是训练一个模型，把左边这一堆文字转成右边这一堆，或者反过来。若两种风格分别是负面与正面，模型就要吃进一句负面句子，输出一句正面句子。</p>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_03.webp" alt="没有成对资料时，不知道负面句应对应哪一句正面句" /></p>
+<p><strong>如果有成对资料（paired data）</strong>，也就是知道一句负面句子对应哪一句正面句子，问题就结束了：直接训练一个 <strong>sequence-to-sequence</strong> 模型，把负面句转成正面句即可。</p>
+<p><strong>但文本风格迁移通常没有成对资料。</strong> 我们根本不知道一句负面句子应该对应哪一句正面句子，因此很难用监督学习直接训练。必须用<strong>无监督学习</strong>，从两堆<strong>没有成对关系</strong>的文字里学会风格转换。</p>
+<p>影像风格转换、语音风格转换也是这样做的。<strong>文字风格迁移用的技术，与 voice conversion 几乎大同小异</strong>；本讲后面的技术，大多能在 voice conversion 那一讲找到对应。</p>
+<h3 id="11-问答无监督学习和自监督学习是不是一回事">1.1 问答：无监督学习和自监督学习是不是一回事</h3>
+<p>有同学问：现在听到 unsupervised，都会想到 self-supervised，两者是不是一样。</p>
+<p>老师的回答是：<strong>这首先是定义问题</strong>，但有些无监督技术并不算自监督。例如本讲要讲的 <strong>CycleGAN</strong> 也是无监督的，没有用标注资料，但<strong>它并没有做“自己预测自己”这件事</strong>。<strong>要有自己预测自己，才叫自监督学习；没有的话，它属于更广义的无监督学习。</strong></p>
+<hr />
+<h2 id="2-用-cyclegan-做文本风格迁移">2. 用 CycleGAN 做文本风格迁移</h2>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_04.webp" alt="判别器判断生成句是否具有目标风格" /></p>
+<p>做法可以这样想：</p>
+<ol>
+<li>训练一个 <strong>discriminator</strong>。它看过很多正面句子，知道正面句子长什么样，于是判断一个句子是正面还是负面。</li>
+<li><strong>generator</strong> 把负面句子转成正面句子。</li>
+<li>转出来的句子交给 discriminator，希望 discriminator 觉得它是正面的。</li>
+</ol>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_05.webp" alt="加上重构器，把正面句转回原来的负面句" /></p>
+<p>讲 CycleGAN 时已经强调过很多次：<strong>光有一个 generator 和一个 discriminator 不够。</strong> 还需要另一个网络，这里叫 <strong>reconstructor</strong>（重构器），负责把正面句子<strong>转回原来的负面句子</strong>。</p>
+<p>对第一个 sequence-to-sequence 模型，也就是 generator，有两个目标：</p>
+<ul>
+<li><strong>风格要对</strong>：它把负面句转成正面句，discriminator 认为这个输出是正面的。</li>
+<li><strong>内容不能跑掉</strong>：这个正面句再交给另一个 sequence-to-sequence 模型后，要能转回<strong>原来那一句</strong>负面句。</li>
+</ul>
+<p><strong>能转回去，才能保证改变的只是风格，句子的内容与架构仍然非常类似。</strong> 这就是 CycleGAN。它与影像的 CycleGAN、voice conversion 的 CycleGAN 没有太大不同。</p>
+<p>但把 CycleGAN 直接用在文字上，有一点和语音不一样，值得单独拿出来讲。</p>
+<hr />
+<h2 id="3-文字生成里的采样不可微">3. 文字生成里的采样不可微</h2>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_06.webp" alt="生成器是 sequence-to-sequence，橙色向量来自 attention" /></p>
+<p>训练 GAN 时，会把 generator 和 discriminator 接起来，当成一个比较大的网络。generator 的目标是骗过 discriminator：调整自己的输出，使输出丢进 discriminator 之后得到想要的结果。然后用梯度下降、反向传播训练 generator。</p>
+<p><strong>在影像和语音上，这件事没有问题。</strong> 做 voice conversion 时，往往只是接一个 CNN，把一段声音转成另一段<strong>长度一样</strong>的声音。</p>
+<p><strong>文字不一样。</strong> 文字风格迁移是输入一个句子、输出另一个句子，而且<strong>输出长度可以和输入不同</strong>，所以 generator 通常是 <strong>sequence-to-sequence</strong> 模型。</p>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_07.webp" alt="解码器逐步采样 token" /></p>
+<p>sequence-to-sequence 的运作过程：</p>
+<ol>
+<li>橙色向量是从 <strong>attention</strong> 得到的 context vector。</li>
+<li>它进入 RNN，产生一个 <strong>token distribution</strong>。</li>
+<li>根据这个分布<strong>采样</strong>出一个 token。</li>
+<li>采样结果在下一个时间步再送进 RNN，得到下一个分布，再采样，如此反复。</li>
+</ol>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_08.webp" alt="采样出的 token 序列送进判别器，判别器输出一个标量" /></p>
+<p>采样出来的结果交给 discriminator。discriminator 读入这个句子，输出一个分数，判断它是否具有某种风格，例如是不是正面的。</p>
+<p>一般做 GAN 时，接下来就是调整 generator 的参数，希望 discriminator 的输出越大越好：把两者合成一个网络，用反向传播把误差信号从输出一路传回输入。</p>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_09.webp" alt="问题：能不能用梯度上升" /></p>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_10.webp" alt="答案是不能，因为中间有不可微的采样" /></p>
+<p><strong>文字上不能直接这样做。</strong> 原因是 generator 和 discriminator 中间有一个<strong>随机采样</strong>。采样是<strong>不可微</strong>的，所以把两者看成一个网络时，整个网络不可微，不能单纯用熟悉的梯度方法去训练 generator，让 discriminator 的输出变大。</p>
+<p>这是一个很大的主题，本讲不细讲，只列出文献，并说明这些研究大致分成三类。</p>
+<h3 id="31-三类解法">3.1 三类解法</h3>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_11.webp" alt="三类解法及其文献" /></p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>类别</th>
+<th>核心想法</th>
+<th>课件列出的文献</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>Gumbel-softmax</strong></td>
+<td>用重参数化技巧，把采样变成可微</td>
+<td>Matt J. Kusner et al., arXiv 2016；Weili Nie et al., ICLR 2019</td>
+</tr>
+<tr>
+<td><strong>Continuous Input for Discriminator</strong></td>
+<td>不把采样后的离散 token 给判别器，而给连续分布</td>
+<td>Sai Rajeswar et al., arXiv 2017；Ofir Press et al., ICML workshop 2017；Zhen Xu et al., EMNLP 2017；Alex Lamb et al., NIPS 2016；Yizhe Zhang et al., ICML 2017</td>
+</tr>
+<tr>
+<td><strong>Reinforcement Learning</strong></td>
+<td>不可微就改用强化学习</td>
+<td>Yu et al., AAAI 2017；Li et al., EMNLP 2017；Tong Che et al., arXiv 2017；Jiaxian Guo et al., AAAI 2018；Kevin Lin et al., NIPS 2017；William Fedus et al., ICLR 2018</td>
+</tr>
+</tbody></table>
+</div><p><strong>哪一招比较强，不好说。</strong> 老师认为第二类（连续输入）和第三类（强化学习）比较流行，但两者谁更强没有定论：</p>
+<ul>
+<li>有人说强化学习训练不稳定，所以改用连续输入。</li>
+<li>也有人说连续输入的结果不好，所以改用强化学习。</li>
+<li>强化学习又很吃技巧：参数要调好，还要一大堆小秘诀，结果才会好。</li>
+</ul>
+<p><strong>如何处理采样不可微，当时仍是未解问题。</strong></p>
+<h3 id="32-gumbel-softmax">3.2 Gumbel-softmax</h3>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_12.webp" alt="Gumbel-softmax 借用 VAE 的重参数化技巧" /></p>
+<p>Gumbel-softmax 本讲不细讲，只留下关键字。它的想法和训练 <strong>VAE</strong> 时用的 <strong>reparameterization trick（重参数化技巧）</strong> 很像。</p>
+<p>课件把三种计算图画在一起：</p>
+<ul>
+<li><strong>(a)</strong> 普通的确定性、可微节点：梯度可以一路反传。</li>
+<li><strong>(b)</strong> 中间有随机节点：随机采样挡住了反向传播。</li>
+<li><strong>(c)</strong> 用重参数化：把随机性挪到外部噪声 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.625em;vertical-align:-0.1944em;"></span><span class="mord mathnormal" style="margin-right:0.0359em;">g</span></span></span></span>，再由 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mop">lo<span style="margin-right:0.0139em;">g</span></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.1389em;">P</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3361em;"><span style="top:-2.55em;margin-left:-0.1389em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight" style="margin-right:0.0278em;">θ</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mopen">(</span><span class="mord mathnormal" style="margin-right:0.2222em;">Y</span><span class="mclose">)</span></span></span></span> 与 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.625em;vertical-align:-0.1944em;"></span><span class="mord mathnormal" style="margin-right:0.0359em;">g</span></span></span></span> 组合成可微的 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.625em;vertical-align:-0.1944em;"></span><span class="mord mathnormal" style="margin-right:0.0359em;">y</span></span></span></span>，梯度就能传回参数 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6944em;"></span><span class="mord mathnormal" style="margin-right:0.0278em;">θ</span></span></span></span>。</li>
+</ul>
+<p><strong>结论：本来采样不可微；用了这个技巧之后，采样这件事变成可微的。</strong></p>
+<h3 id="33-给判别器连续输入">3.3 给判别器连续输入</h3>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_13.webp" alt="把 token 分布直接交给判别器，避开采样" /></p>
+<p>既然采样不可微，那就<strong>避开采样</strong>。不要让 discriminator 看采样结果，而是直接把 <strong>token distribution</strong> 交给它。</p>
+<p>token distribution 是连续的，可以看成一个向量。这样从 generator 到 discriminator 中间就没有采样，两者可以合成一个网络，直接训练 generator 去最大化 discriminator 的输出。<strong>想法非常单纯，却能避开采样问题。</strong></p>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_14.webp" alt="真实句子是 one-hot，生成分布永远不是 one-hot" /></p>
+<p>为什么这个办法没有被全面采用？因为它有一个很严重的问题。</p>
+<p>discriminator 要判断看到的东西是真是假。真实的、人写的句子，对机器来说是一串向量；每个 token 通常表示成 <strong>one-hot vector</strong>：只有一维是 1，其余都是 0。</p>
+<p>generator 若直接输出一串 distribution，这些向量是连续的，不会刚好是全 0 或全 1。即使某一维特别高，其他维仍会有一点值。</p>
+<p>于是 discriminator <strong>太容易分辨两者</strong>：看这串向量是不是 one-hot 就够了。是 one-hot 就说是真的，不是 one-hot 就说是假的。generator 为了骗过它，第一件想做的事就是让分布越来越 <strong>sharp</strong>、越来越接近 one-hot。<strong>结果是什么都学不到。</strong></p>
+<p>课件上的对照：</p>
+<ul>
+<li>真实句子：每一列都是标准 one-hot，例如某一维为 1、其余为 0。</li>
+<li>生成结果：例如 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8389em;vertical-align:-0.1944em;"></span><span class="mord">0.9</span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord">0.1</span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord">0.1</span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="minner">…</span></span></span></span>，<strong>永远不可能是 one-hot</strong>。</li>
+<li>因此 discriminator 可以立刻找出差别。</li>
+</ul>
+<p><strong>补救：给 discriminator 更强的约束，把它变弱。</strong> 例如使用 <strong>WGAN</strong>。WGAN 要求 discriminator 近似一个 <strong>1-Lipschitz</strong> 函数，也就是要足够平滑。约束变强、判别能力被削弱之后，它也许就不能那么轻易地区分真实句子和生成句子，连续输入这一招仍然可以用。</p>
+<p><strong>课件上没有写、但老师口头补充的一招：改用词向量。</strong> 真实句子不必用 one-hot，可以把每个 token 换成它的连续表示，也就是 <strong>word embedding</strong>。但若真实侧是 embedding，生成侧仍是 token distribution，两边还是太不像。</p>
+<p>正确做法是：真实句子用 embedding 表示；生成侧则按 token distribution 对 embedding 做<strong>加权和</strong>，也就是用分布对 embedding 做插值：</p>
+<span class="katex-display"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8179em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord accent"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.6679em;"><span style="top:-3em;"><span class="pstrut" style="height:3em;"></span><span class="mord mathnormal">e</span></span><span style="top:-3.35em;"><span class="pstrut" style="height:3em;"></span><span class="accent-body" style="left:-0.1944em;"><span class="mord">~</span></span></span></span></span></span></span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.2806em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">t</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:2.3717em;vertical-align:-1.3217em;"></span><span class="mop op-limits"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.05em;"><span style="top:-1.8557em;margin-left:0em;"><span class="pstrut" style="height:3.05em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mathnormal mtight" style="margin-right:0.0359em;">v</span><span class="mrel mtight">∈</span><span class="mord mathnormal mtight" style="margin-right:0.2222em;">V</span></span></span></span><span style="top:-3.05em;"><span class="pstrut" style="height:3.05em;"></span><span><span class="mop op-symbol large-op">∑</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:1.3217em;"><span></span></span></span></span></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord"><span class="mord mathnormal">p</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.2806em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">t</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mopen">(</span><span class="mord mathnormal" style="margin-right:0.0359em;">v</span><span class="mclose">)</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord"><span class="mord mathnormal">e</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.1514em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight" style="margin-right:0.0359em;">v</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span></span>
+<p>这样得到的两组向量序列，本质上就不那么容易被表面形状区分开。discriminator 不能只看向量是不是 one-hot，而必须看更深层、和语义有关的东西。<strong>连续输入加上 word embedding，往往会带来不错的结果，仍然大有可为。</strong></p>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_15.webp" alt="三类解法中的强化学习一类被框出" /></p>
+<h3 id="34-强化学习">3.4 强化学习</h3>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_16.webp" alt="生成器是智能体，采样 token 是动作，判别器是环境，分数是奖励" /></p>
+<p>机器学习课里讲过一个口诀：<strong>什么东西不能微分，就用强化学习，用 policy gradient。</strong> 放到文字 GAN 里也一样。</p>
+<p>对应关系：</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>强化学习</th>
+<th>文字 GAN</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>agent</td>
+<td>generator</td>
+</tr>
+<tr>
+<td>action</td>
+<td>采样出来的 token。打电玩时动作是上下左右、开火；这里每个 token 都是一个动作，动作数可能上万</td>
+</tr>
+<tr>
+<td>environment</td>
+<td>discriminator</td>
+</tr>
+<tr>
+<td>reward</td>
+<td>discriminator 输出的分数</td>
+</tr>
+</tbody></table>
+</div><p>然后用 RL 算法，例如 <strong>policy gradient</strong>，也可以用更进阶的方法，训练 agent，让 reward 越高越好，也就是让 discriminator 的输出越高越好。</p>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_17.webp" alt="奖励函数会随判别器一起改变" /></p>
+<p>和一般 RL 有一个关键不同。<strong>一般 RL 的环境是固定的</strong>：下围棋时怎样算输赢是固定的，打电玩时打死一只怪得多少分也是固定的。</p>
+<p>这里的环境是 discriminator。discriminator 也是一个网络，参数会随着训练改变。于是<strong>整个训练过程中，reward function 和环境都在不断改变</strong>。就像下围棋时规则一直在变，或者打死一只怪有时 5 分、有时 1000 分。</p>
+<p>规则不变时 RL 已经很难训练；规则还会变，就更难。</p>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_18.webp" alt="RL 难训练加上 GAN 难训练，合在一起是灾难" /></p>
+<p><strong>RL 以难训练、训练不稳定闻名，GAN 也以训练不稳定闻名。两个加起来就像灾难。</strong> 表面上可行，实际做起来千难万难，所以若要用 RL 训练 generator 去骗过 discriminator，<strong>需要一些技巧（tips）</strong>。</p>
+<h3 id="35-scratchgan哪些技巧有用">3.5 ScratchGAN：哪些技巧有用</h3>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_19.webp" alt="ScratchGAN 对各技巧的消融，指标是 FED，越小越好" /></p>
+<p>Cyprien de Masson d'Autume 等人的论文 <strong>ScratchGAN</strong>（arXiv 2019）把各种用 RL 训练 generator 的技巧试了一轮。</p>
+<p>评量指标是 <strong>FED</strong>。本讲不细讲 FED 的定义，只要记住：<strong>FED 越小越好</strong>。FED 越小，代表 generator 产生的文字越好，训练越成功。</p>
+<p>课件上的瀑布图从 baseline 往下走到 ScratchGAN：</p>
+<ul>
+<li><strong>SeqGAN-step</strong>：非常重要。<strong>不用这个技巧，根本训练不起来。</strong> baseline 本身已经用了它。</li>
+<li><strong>large batch</strong>：大的 batch size 非常有效，FED 明显下降。但老师提醒“只能听听就好”，因为那么大的 batch 自己往往开不起来。</li>
+<li><strong>discriminator regularization</strong>：给 discriminator 加一些正则化，有用。</li>
+<li><strong>pretrained embeddings</strong>：预训练词向量，帮助较小。</li>
+<li><strong>REINFORCE value baseline</strong>：一些强化学习技巧也有用。</li>
+<li>最后得到 <strong>ScratchGAN</strong>，FED 最低。</li>
+</ul>
+<h3 id="36-每一步都给-reward">3.6 每一步都给 reward</h3>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_20.webp" alt="You、You is、You is good 分别得到不同分数" /></p>
+<p>为什么 RL 放进 GAN 会这么难？因为 <strong>discriminator 要等 generator 产生完整的一段文字之后，才给整段文字一个分数</strong>。</p>
+<p>例如 generator 产生 “you is good”。这是很烂的句子，discriminator 知道它不像人写的，于是给很低的分数。但从 generator 的角度看，它只知道产生这一串 token 之后得到了低分，<strong>不知道到底是哪一个 token 导致分数这么低</strong>。</p>
+<p>所以这里的 <strong>reward 非常稀疏（sparse）</strong>。它比较像下围棋：一整盘下完才知道输赢。打电玩则不同，很多时刻都能得到 reward，例如打死一只怪就有分数。</p>
+<p>因此需要前面说的技巧：<strong>Reward for Every Generation Step</strong>。不只给整个句子分数，还要让系统给句子的<strong>每一个子序列</strong>一个分数。</p>
+<p>课件例子：</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>子序列</th>
+<th>分数</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>You</td>
+<td>0.9</td>
+</tr>
+<tr>
+<td>You is</td>
+<td>0.1</td>
+</tr>
+<tr>
+<td>You is good</td>
+<td>0.1</td>
+</tr>
+</tbody></table>
+</div><p>discriminator 告诉 generator：“You” 其实是好的，到了 “You is” 才变差。于是 generator 比较快发现 <strong>“is” 这个 token 生成错了</strong>，比较快修正参数，比较容易训练起来。</p>
+<p>怎么做到给每个子序列打分？文献上大致有三种方法：</p>
+<ol>
+<li><strong>Monte Carlo (MC) Search</strong>（Yu et al., AAAI 2017）。和 AlphaGo 的做法很像：从当前子序列（例如 “You”）出发，继续采样出更多完整句子，全部交给 discriminator 打分，再把分数平均，就知道这个子序列有多好。<strong>目前看来有效，但运算量太大。</strong></li>
+<li><strong>Discriminator For Partially Decoded Sequences</strong>（Li et al., EMNLP 2017）。另外训练一个特别的 discriminator，专门判断一个子序列好不好。<strong>这个方法往往比较差。</strong></li>
+<li><strong>Step-wise evaluation</strong>（Tual, Lee, TASLP 2019；Xu et al., EMNLP 2018；William Fedus et al., ICLR 2018）。训练一个特殊的 discriminator：它读完整句时，<strong>每看一个 token 就给一个分数</strong>，判断看到这个 token 为止，这个序列好不好。</li>
+</ol>
+<p>老师的经验：<strong>step-wise evaluation 往往可以得到和 Monte Carlo search 差不多的效果，而且运算量小很多</strong>，是值得尝试的做法。第二种方法往往较差。</p>
+<hr />
+<h2 id="4-cyclegan-做文本风格迁移的实际结果">4. CycleGAN 做文本风格迁移的实际结果</h2>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_21.webp" alt="负面句转正面句的课堂结果" /></p>
+<p>来源：Lee et al., ICASSP 2018。实验结果由张琼之同学提供。任务是把负面句子转成正面句子，也是下一个作业要做的事情。</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>负面输入</th>
+<th>模型输出</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>胃疼，没睡醒，各种不舒服</td>
+<td>生日快乐，睡醒，超级舒服</td>
+</tr>
+<tr>
+<td>我都想去上班了，真够贱的！</td>
+<td>我都想去睡了，真帅的！</td>
+</tr>
+<tr>
+<td>晕死了，吃烧烤、竟然遇到个变态狂</td>
+<td>哈哈哈～，吃烧烤～竟然遇到帅狂</td>
+</tr>
+<tr>
+<td>我肚子痛的厉害</td>
+<td>我生日快乐厉害</td>
+</tr>
+</tbody></table>
+</div><p>观察：</p>
+<ul>
+<li>机器知道“上班”的相反是“去睡”。</li>
+<li>“变态狂”被改成“帅狂”，机器自己发明了奇怪的词，它觉得变态狂的相反是帅狂。</li>
+<li>“胃疼”和“肚子痛”的相反都被换成“生日快乐”。机器似乎学到：肚子有毛病，相反就是生日快乐。</li>
+<li>有些输出并不通顺，例如“我生日快乐厉害”，说明转换规则被学到了一部分，但句子质量仍不稳定。</li>
+</ul>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_22.webp" alt="放松与烦躁、男性与女性、年轻人与老年人的风格转换" /></p>
+<p>除了正负面，还可以做更广泛的转换。Lample 等人（ICLR 2018）的例子：</p>
+<p><strong>Relaxed 与 Annoyed</strong></p>
+<ul>
+<li>Relaxed：Sitting by the Christmas tree and watching Star Wars after cooking dinner. What a nice night</li>
+<li>Annoyed：Sitting by the computer and watching The Voice for the second time tonight. What a horrible way to start the weekend</li>
+<li>Annoyed：Getting a speeding ticket 50 feet in front of work is not how I wanted to start this month</li>
+<li>Relaxed：Getting a haircut followed by a cold foot massage in the morning is how I wanted to start this month</li>
+</ul>
+<p>机器自动觉得看 <em>The Voice</em> 会让人烦躁。老师说自己看不太懂为什么连看两次 <em>The Voice</em> 会烦躁，但模型就是这样转的。它知道什么样的句子人会觉得放松，什么样的句子人会觉得烦躁。</p>
+<p><strong>Male 与 Female</strong></p>
+<p>作者在 Twitter 等社交媒体上收集男性发文和女性发文，再让它们互转。</p>
+<ul>
+<li>Male：Gotta say that beard makes you look like a Viking.</li>
+<li>Female：Gotta say that hair makes you look like a Mermaid...</li>
+<li>Female：Awww he's so gorgeous, can't wait for a cuddle. Well done</li>
+<li>Male：Bro he's so f***ing dope, can't wait for a cuddle. Well done bro</li>
+</ul>
+<p>机器自动觉得男生会讲 Viking，女生会讲 Mermaid；男生版本更容易出现 bro。</p>
+<p>这类两性话题很敏感。作者特别加了一段很长的注释，说明使用 gender 或其他属性作为区分时，数据里可能有性别刻板印象，并表示他们不认同这些刻板印象，希望模型能帮助研究公平与偏见，而不是强化偏见。</p>
+<p><strong>Age 18–24 与 65+</strong></p>
+<ul>
+<li>18–24：You cheated on me but now I know nothing about loyalty</li>
+<li>65+：You cheated on America but now I know nothing about patriotism. So ok.</li>
+<li>65+：Ah! Sweet photo of the sisters. So happy to see them together today.</li>
+<li>18–24：Ah 😊 Thankyou 💕 #sisters 💕 happy to see them together today.</li>
+</ul>
+<p>老师说自己看不太出来为什么上面那句算年轻人、下面那句算老年人，但有一个很明显的差异：<strong>年轻人的句子里比较多表情符号，老年人的句子比较少表情符号。</strong></p>
+<hr />
+<h2 id="5-多种风格stargan-与-style-transformer">5. 多种风格：StarGAN 与 Style Transformer</h2>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_23.webp" alt="两两风格都要一个生成器，对比 StarGAN" /></p>
+<p>前面讲的是 CycleGAN。在影像风格转换里，如果有很多种风格，通常不会选 CycleGAN，因为<strong>每两种风格之间都要训练一个 generator，太麻烦</strong>。这时会采用 <strong>StarGAN</strong>。</p>
+<p>voice conversion 里也讲过：若要让多个人的声音互换，也可能选择 StarGAN。课件写明：</p>
+<blockquote>
+<p>For CycleGAN: If there are N speakers, you need N × (N − 1) generators.</p>
+</blockquote>
+<p>也就是 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.109em;">N</span></span></span></span> 个说话人需要 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.109em;">N</span><span class="mopen">(</span><span class="mord mathnormal" style="margin-right:0.109em;">N</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">−</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord">1</span><span class="mclose">)</span></span></span></span> 个生成器。StarGAN 则用一个模型处理多个域之间的转换。</p>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_24.webp" alt="Style Transformer 是文字版的 StarGAN" /></p>
+<p>文字上也有对应做法，叫 <strong>Style Transformer</strong>（Ning Dai et al., ACL 2019），也就是<strong>文字版的 StarGAN</strong>。老师说作业讲解时助教会给更详细的说明，这里只放论文截图，说明 StarGAN 的想法也可以用在文字上。</p>
+<p>课件结构：</p>
+<ul>
+<li>上方是自重构：输入 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mord mathnormal">x</span></span></span></span> 与风格 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mord mathnormal">s</span></span></span></span>，经过 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.1076em;">f</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3361em;"><span style="top:-2.55em;margin-left:-0.1076em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight" style="margin-right:0.0278em;">θ</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mopen">(</span><span class="mord mathnormal">x</span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord mathnormal">s</span><span class="mclose">)</span></span></span></span> 得到 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.625em;vertical-align:-0.1944em;"></span><span class="mord mathnormal" style="margin-right:0.0359em;">y</span></span></span></span>，并用 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.9694em;vertical-align:-0.2861em;"></span><span class="mord"><span class="mord mathcal">L</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3361em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mathnormal mtight">se</span><span class="mord mathnormal mtight" style="margin-right:0.0197em;">l</span><span class="mord mathnormal mtight" style="margin-right:0.1076em;">f</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.2861em;"><span></span></span></span></span></span></span></span></span></span> 要求还原自己。</li>
+<li>中间把风格换成 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6944em;"></span><span class="mord accent"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.6944em;"><span style="top:-3em;"><span class="pstrut" style="height:3em;"></span><span class="mord mathnormal">s</span></span><span style="top:-3em;"><span class="pstrut" style="height:3em;"></span><span class="accent-body" style="left:-0.1944em;"><span class="mord">^</span></span></span></span></span></span></span></span></span></span>，得到 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8889em;vertical-align:-0.1944em;"></span><span class="mord accent"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.6944em;"><span style="top:-3em;"><span class="pstrut" style="height:3em;"></span><span class="mord mathnormal" style="margin-right:0.0359em;">y</span></span><span style="top:-3em;"><span class="pstrut" style="height:3em;"></span><span class="accent-body" style="left:-0.1944em;"><span class="mord">^</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.1944em;"><span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.1076em;">f</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3361em;"><span style="top:-2.55em;margin-left:-0.1076em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight" style="margin-right:0.0278em;">θ</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mopen">(</span><span class="mord mathnormal">x</span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord accent"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.6944em;"><span style="top:-3em;"><span class="pstrut" style="height:3em;"></span><span class="mord mathnormal">s</span></span><span style="top:-3em;"><span class="pstrut" style="height:3em;"></span><span class="accent-body" style="left:-0.1944em;"><span class="mord">^</span></span></span></span></span></span></span><span class="mclose">)</span></span></span></span>。</li>
+<li>再把 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8889em;vertical-align:-0.1944em;"></span><span class="mord accent"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.6944em;"><span style="top:-3em;"><span class="pstrut" style="height:3em;"></span><span class="mord mathnormal" style="margin-right:0.0359em;">y</span></span><span style="top:-3em;"><span class="pstrut" style="height:3em;"></span><span class="accent-body" style="left:-0.1944em;"><span class="mord">^</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.1944em;"><span></span></span></span></span></span></span></span></span> 和原风格 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mord mathnormal">s</span></span></span></span> 送回同一个模型，用 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.9694em;vertical-align:-0.2861em;"></span><span class="mord"><span class="mord mathcal">L</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3361em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mathnormal mtight" style="margin-right:0.0359em;">cy</span><span class="mord mathnormal mtight">c</span><span class="mord mathnormal mtight" style="margin-right:0.0197em;">l</span><span class="mord mathnormal mtight">e</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.2861em;"><span></span></span></span></span></span></span></span></span></span> 要求转回 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mord mathnormal">x</span></span></span></span>。</li>
+<li>判别器 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1.0361em;vertical-align:-0.2861em;"></span><span class="mord"><span class="mord mathnormal">d</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3361em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">ϕ</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.2861em;"><span></span></span></span></span></span></span><span class="mopen">(</span><span class="mord accent"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.6944em;"><span style="top:-3em;"><span class="pstrut" style="height:3em;"></span><span class="mord mathnormal" style="margin-right:0.0359em;">y</span></span><span style="top:-3em;"><span class="pstrut" style="height:3em;"></span><span class="accent-body" style="left:-0.1944em;"><span class="mord">^</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.1944em;"><span></span></span></span></span></span><span class="mclose">)</span></span></span></span> 提供 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.9694em;vertical-align:-0.2861em;"></span><span class="mord"><span class="mord mathcal">L</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3361em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mathnormal mtight">s</span><span class="mord mathnormal mtight">t</span><span class="mord mathnormal mtight" style="margin-right:0.0359em;">y</span><span class="mord mathnormal mtight" style="margin-right:0.0197em;">l</span><span class="mord mathnormal mtight">e</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.2861em;"><span></span></span></span></span></span></span></span></span></span>，判断转换后的句子是否具有目标风格。</li>
+</ul>
+<hr />
+<h2 id="6-另一大类特征解耦">6. 另一大类：特征解耦</h2>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_25.webp" alt="语音转换与文本风格迁移的内容编码器和风格编码器" /></p>
+<p>讲 voice conversion 时说过，语音风格转换有两大类：</p>
+<ol>
+<li><strong>CycleGAN</strong></li>
+<li><strong>特征解耦（feature disentanglement）</strong></li>
+</ol>
+<p>文字风格迁移也可以做特征解耦。</p>
+<p>在 voice conversion 里，一个 encoder 抽出 <strong>content</strong>，另一个 encoder 抽出 <strong>speaker</strong> 信息。只要把 speaker 那一部分换掉，就能做声音转换。训练时要求重构结果和输入尽可能接近，也就是当成 <strong>autoencoder</strong> 来训练。</p>
+<p>文字上也一样：</p>
+<ul>
+<li>一个 <strong>Content Encoder</strong> 抽出文字内容。</li>
+<li>一个 <strong>Style Encoder</strong> 抽出文字风格。</li>
+<li><strong>Decoder</strong> 同时读入内容和风格，还原原来的句子。</li>
+</ul>
+<p>要做风格转换时，<strong>只要把 style encoder 的输出换掉</strong>，decoder 就应产生不同风格的文字。原理与 voice conversion 一模一样。</p>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_26.webp" alt="用 GAN 做解耦的几篇较早论文" /></p>
+<p>文献上确实有这一系列方法。课件列出：</p>
+<ul>
+<li>Fu et al., AAAI 2017：Encoder GRU 得到 content <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mord mathnormal">c</span></span></span></span> 与 style <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mord mathnormal">s</span></span></span></span>，Decoder GRU 重构；另有一个 classifier 看 style，用来约束风格信息。</li>
+<li>Hu et al., ICML 2017：encoder 把 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mord mathnormal">x</span></span></span></span> 分成 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mord mathnormal" style="margin-right:0.044em;">z</span></span></span></span> 与 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mord mathnormal">c</span></span></span></span>，generator 再生成 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6944em;"></span><span class="mord accent"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.6944em;"><span style="top:-3em;"><span class="pstrut" style="height:3em;"></span><span class="mord mathnormal">x</span></span><span style="top:-3em;"><span class="pstrut" style="height:3em;"></span><span class="accent-body" style="left:-0.2222em;"><span class="mord">^</span></span></span></span></span></span></span></span></span></span>，discriminators 约束生成结果。</li>
+<li>Shen et al., NIPS 2017：两种风格的句子分别编码，并用判别器区分。</li>
+</ul>
+<p>最早的一系列方法采用类似 GAN 的技术：加一个 discriminator，要求 <strong>content 的输出让 discriminator 没办法看出它是什么 style</strong>。</p>
+<p>这些用 GAN 做解耦的论文大多是 <strong>2017 年</strong>的，对当时来说已经偏早。近年来这一招比较少被采用。做文本风格迁移时，<strong>往往是 CycleGAN 那一系列表现比较好</strong>。</p>
+<p>可能的原因：<strong>把一个句子压缩成 embedding，实际上并不容易。</strong></p>
+<p>2016、2017 年很流行用 <strong>VAE</strong> 训练文字的 sequence-to-sequence。VAE 很早就用在影像上：把影像压到 latent space，在 latent space 里移动，就能产生不同影像。于是有人想把句子也投影到 embedding space，再在里面移动，产生不同风格的句子。<strong>结果发现这相当困难。</strong> 很难把句子压到 latent space 之后，再移动并产生出正确、合乎文法的句子。</p>
+<p>原因之一是<strong>文字本身是离散的</strong>。把离散的句子硬压到连续的 latent space 之后，空间里可能有非常多<strong>空洞</strong>。句子只占 latent space 里很小的一块；很多位置采样出来，根本产生不了合理的句子。因此这个想法在文本风格迁移里逐渐显得没那么有效，CycleGAN 系列往往更好。</p>
+<h3 id="61-用另一段离散文字来表示内容">6.1 用另一段离散文字来表示内容</h3>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_27.webp" alt="删掉风格相关词，再按目标风格补回去" /></p>
+<p>文本风格迁移里有一个值得分享的想法。既然把句子压成连续向量有困难，能不能<strong>把内容也用离散的东西来表示</strong>？离散的东西，就可以是<strong>另一段文字</strong>。</p>
+<p>例子：content encoder 读入 “The food is delicious.”。若风格是正面或负面，<strong>delicious</strong> 和情感、风格比较有关系。content encoder 就把 delicious 抹掉，只留下 “The food is ???”。</p>
+<p>它输出的不是人无法直接判断的连续向量，而是一个句子。再把这段被删过的句子和目标 style 一起交给 decoder，要求还原原来的句子。若 style 是 positive，decoder 可能知道丢掉的词应补回 delicious。</p>
+<p>文献：</p>
+<ul>
+<li><strong>Li et al., NAACL 2018</strong>：删掉与 attribute marker 有关、也就是与 style 有关的词。例如 “great food but horrible staff and very very rude workers!” 删成 “great food staff and very workers!”，再指定 target = positive，系统生成 “great food, awesome staff, very personable and very efficient atmosphere!”。这篇用的是 <strong>rule-based</strong> 方法：哪些词该删，由规则决定，不是端到端训练出来的。</li>
+<li><strong>Xu et al., ACL 2018</strong>：设法做到端到端。两个模块：<ul>
+<li><strong>Neutralization Module</strong>：相当于这里的 content encoder。输入 “The food is very delicious”，自动把 delicious 盖掉，得到 “The food is very _”。</li>
+<li><strong>Emotionalization Module</strong>：相当于 decoder。告诉它要产生负面句，它输出 “The food is terrible”；告诉它要产生正面句，它输出 “The food is very delicious”。</li>
+</ul>
+</li>
+</ul>
+<p>盖掉哪些词本身也是离散操作，<strong>不可微</strong>。这篇用 <strong>强化学习</strong> 训练 neutralization module 学会该盖哪些词。它还用了一个比较好的初始化：先训练一个 <strong>classifier</strong>，判断句子里哪些词和 sentiment、风格比较有关，再从“这些词比较应该被盖掉”的状态开始学。</p>
+<hr />
+<h2 id="7-风格可以比文风更广无监督摘要">7. 风格可以比“文风”更广：无监督摘要</h2>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_28.webp" alt="影像风格、语音风格、文本风格，以及文章与摘要" /></p>
+<p>前面把正面句和负面句分别当成两种书写风格。<strong>也可以把长文章当成一种书写风格，把简短摘要当成另一种书写风格。</strong> 这样就能直接训练一个模型，把文章转成摘要，而不需要标注的成对资料。这就是 <strong>unsupervised abstractive summarization</strong>。</p>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_29.webp" alt="无监督摘要：只有文章，没有对应摘要" /></p>
+<p>过去做摘要，是训练 sequence-to-sequence 模型读一篇文章、输出摘要。只要收集到大量文章及其对应摘要，就可以用监督学习。但产生这种资料非常耗费人力。</p>
+<p>无监督摘要只需要：</p>
+<ul>
+<li>给机器读一大堆文章；</li>
+<li>给机器看一大堆摘要。</li>
+</ul>
+<p><strong>这些文章和摘要不需要来自同样的来源，也不需要有对应关系。</strong> 它们可以来自不同来源。我们只是告诉机器：人类写的文章长什么样，人类写的摘要长什么样，然后让机器在这两种“风格”之间转换。</p>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_30.webp" alt="判别器判断是不是人写的摘要，重构器把摘要还原成文章" /></p>
+<p>想法和刚才的 CycleGAN 文本风格迁移一模一样，把同样的技术套过来即可。</p>
+<ul>
+<li>把文章变成摘要的 sequence-to-sequence 模型是 generator。</li>
+<li>discriminator 判断一段文字是<strong>人写的摘要</strong>，还是 generator 产生的文字。</li>
+<li>还需要另一个 sequence-to-sequence 模型，也就是 reconstructor，<strong>把摘要还原回原来的文章</strong>。</li>
+</ul>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_31.webp" alt="最小化文章与还原文章之间的重构误差" /></p>
+<p><strong>一篇文章被缩写之后，仍然要能被扩写回原来的文章。</strong> 这样缩写后的摘要才包含文章中最重要的信息。discriminator 则确保这段文字是人读得懂的摘要。用这样的方法，确实有机会让机器在无监督条件下学会做摘要。</p>
+<h3 id="71-摘要实验结果与-rouge">7.1 摘要实验结果与 ROUGE</h3>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_32.webp" alt="English Gigaword 上的 ROUGE 结果" /></p>
+<p>来源：Wang, Lee, EMNLP 2018。数据是 <strong>English Gigaword</strong>，用<strong>文章标题作为摘要</strong>。</p>
+<p>评估摘要系统常用 <strong>ROUGE</strong>。本讲不细讲公式，精神是：<strong>机器产生的摘要和人写的摘要越像、相同的词越多，ROUGE 越大。</strong></p>
+<p>每篇文章都有人写的摘要作为标准答案。模型读文章后产生自己的摘要，再和人写的摘要比对共用了多少词。</p>
+<p>有人会问：ROUGE 不是只看字面上有没有共同词汇，没有考虑句子的意思吗？<strong>是的。ROUGE 没有考虑更深的语义，只看字面上有没有共同词汇。</strong> 但它是摘要领域当时最常用的做法，多数人可以接受。</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>方法</th>
+<th>ROUGE-1</th>
+<th>ROUGE-2</th>
+<th>ROUGE-L</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Supervised</td>
+<td>33.2</td>
+<td>14.2</td>
+<td>30.5</td>
+</tr>
+<tr>
+<td>Trivial</td>
+<td>21.9</td>
+<td>7.7</td>
+<td>20.5</td>
+</tr>
+<tr>
+<td>Unsupervised (matched data)</td>
+<td>28.1</td>
+<td>10.0</td>
+<td>25.4</td>
+</tr>
+<tr>
+<td>Unsupervised (no matched data)</td>
+<td>27.2</td>
+<td>9.1</td>
+<td>24.1</td>
+</tr>
+</tbody></table>
+</div><ul>
+<li><strong>Supervised</strong>：用了 300 万篇以上的新闻及其对应摘要。</li>
+<li><strong>Trivial</strong>：直接把文章的前几句拿出来当摘要。新闻往往前几句就是不错的摘要，所以这个 baseline 不是随机乱猜，ROUGE 仍有一定分数。监督学习仍然比它好一些。</li>
+<li><strong>Matched data</strong>：用 English Gigaword 自己的标题训练 discriminator。文章和摘要来自同一个语料，有点“作弊”，但仍然不是把配对关系告诉模型。结果比 trivial 好，但赢不过监督学习。<strong>比 trivial 好，代表无监督方法学到了比“抽前几句”更复杂的行为。</strong></li>
+<li><strong>No matched data</strong>：文章来自 English Gigaword，摘要来自别的语料（CNN / Daily Mail 的标题），和这些文章没有对应关系，只是让机器看到人写的摘要大概长什么样。结果和 matched 差不了太多，而且仍然比 trivial 好得多。</li>
+</ul>
+<h3 id="72-课间问答rouge-的-12l">7.2 课间问答：ROUGE 的 1、2、L</h3>
+<p>课间有同学打出 “LCS?”。老师知道他是在问 ROUGE-L 的 L 是不是 LCS。</p>
+<ul>
+<li><strong>ROUGE-1</strong> 的 1 是 <strong>unigram</strong>：机器摘要和答案里有多少 unigram 相同。</li>
+<li><strong>ROUGE-2</strong> 的 2 是 <strong>bigram</strong>：有多少 bigram 相同。bigram 相同的比例通常低于 unigram，所以 <strong>ROUGE-2 通常低于 ROUGE-1</strong>。</li>
+<li><strong>ROUGE-L</strong> 的 L 就是 <strong>LCS（longest common subsequence，最长公共子序列）</strong>。</li>
+</ul>
+<p>大家对 ROUGE 有很多意见，觉得只看 unigram overlap 太简单。<strong>但当时还没有更好的方法可以取代 ROUGE。</strong> 有一篇文献研究 ROUGE 和人类评分的相关性。直觉上也许 ROUGE-2、ROUGE-3、ROUGE-4 更高阶，会更接近人的感知；<strong>结果反而是 ROUGE-1 和人类感知最像。</strong> 原因并不清楚，但它仍是大家可以接受的评估指标。</p>
+<h3 id="73-更多无监督摘要">7.3 更多无监督摘要</h3>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_33.webp" alt="带语言先验的无监督摘要，以及无监督多文档摘要" /></p>
+<p>课件另外列出：</p>
+<ul>
+<li><strong>Unsupervised summarization with language prior</strong>（Baziotis et al., NAACL 2019）：compressor 把 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.625em;vertical-align:-0.1944em;"></span><span class="mord"><span class="mord mathnormal">x</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">1</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="minner">…</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord"><span class="mord mathnormal">x</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3283em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight" style="margin-right:0.109em;">N</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span> 压成较短的 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.625em;vertical-align:-0.1944em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0359em;">y</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:-0.0359em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">1</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="minner">…</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0359em;">y</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3283em;"><span style="top:-2.55em;margin-left:-0.0359em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight" style="margin-right:0.109em;">M</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span>，reconstructor 再还原；损失包括 reconstruction loss、topic loss 和 <strong>LM prior loss</strong>。</li>
+<li><strong>Unsupervised multi-document summarization</strong>（Chu et al., ICML 2019）：多篇 review 经 encoder 后取 mean，得到 combined review representation，再由 decoder 生成 summary；同时有 autoencoder reconstruction loss，以及 average summary similarity。</li>
+</ul>
+<hr />
+<h2 id="8-无监督机器翻译">8. 无监督机器翻译</h2>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_34.webp" alt="把两种语言也看成两种风格" /></p>
+<p>到目前为止，两种风格的文字只是书写风格不同，<strong>仍然是同一种语言</strong>。如果一边是英文、一边是中文，机器能不能自动学会在两种语言之间转换？如果可以，就能做 <strong>unsupervised translation</strong>。</p>
+<p>一般做翻译需要大量成对资料，例如知道 “How are you?” 对应“你好吗”，“goodbye” 对应“再见”。用文本风格迁移的思路，有机会只给机器读一堆英文、一堆中文，它就自动学会翻译。</p>
+<h3 id="81-先从词向量对齐做起">8.1 先从词向量对齐做起</h3>
+<p>最早这一系列研究从 <strong>word embedding mapping</strong> 开始。直接学句子对句子太难，也许可以先学 <strong>word-by-word translation</strong>：知道“狗”对应 dog，“猫”对应 cat。</p>
+<h3 id="82-问答为什么中文语音和英文语音不能直接当成-voice-conversion-来做语音翻译">8.2 问答：为什么中文语音和英文语音不能直接当成 voice conversion 来做语音翻译</h3>
+<p>同学问：如果收集一大堆中文声音和一大堆英文声音，套用风格转换，是不是就能自动做语音翻译？</p>
+<p>老师说，他没有看过有人真正成功这样做。若在 voice conversion 里给一堆中文声音和一堆英文声音，<strong>目前看起来恐怕很难学会翻译</strong>。它可能只学到比较接近信号层面的东西，例如在中文声音里加点英文口音，在英文声音里加点中文口音。</p>
+<p>原因在于 discriminator 判断一段声音像不像那一堆英文声音时，凭借的是什么。若直接给 discriminator 声音信号，它未必读得懂句子里有哪些英文词汇，更可能只看到信号层面、和发音相关的 pattern。因此直接用 CycleGAN 做语音上的翻译，往往只能做到信号层面的转换。</p>
+<p>这仍是尚待研究的问题。也许让 discriminator 看到更 long-term、整句的信息，或者资料量足够多，它才比较有机会看到语义。<strong>若 discriminator 在判断时真的能看到语义，也许仍有机会做到翻译，并不是完全不可能。</strong> 后面课程结尾也提到，确实有人尝试过无监督语音翻译，而且机器确实学到了一点东西。</p>
+<h3 id="83-词向量为什么可以对齐">8.3 词向量为什么可以对齐</h3>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_35.webp" alt="两种语言的词向量云尚未对齐" /></p>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_36.webp" alt="对齐之后两团词向量重合" /></p>
+<p>每个语言都可以用该语言的一大堆文字训练出 word embedding。目标是把不同语言的 word embedding 对在一起，让<strong>意思相同的词，向量也相同或彼此对应</strong>。</p>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_37.webp" alt="英文 rabbit、jump、fish、swim 与中文兔子、跳、鱼、游" /></p>
+<p>英文 embedding 和中文 embedding 是分开训练的，所以不能期待 rabbit 的向量正好等于“兔子”的向量。即使意思相同，向量通常也不一样。</p>
+<p>但这两堆 embedding 之间，可能<strong>只差一个转换，而且这个转换很可能只是线性转换</strong>。把左边每个向量都乘上同一个矩阵 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.1389em;">W</span></span></span></span>，也许就变成右边那堆向量。这个例子里，只要把 jump、rabbit、fish、swim 稍微做逆时针旋转，就能对上“跳”“兔子”“鱼”“游”。</p>
+<p>为什么会这样？<strong>word embedding 表示的是词汇和词汇之间的关系。</strong> 英文里 rabbit 与 jump、fish 与 swim 的关系，和中文里兔子与跳、鱼与游的关系其实一样。若 embedding 真的抓到了词与词的关系，不同语言里意思相同的词，彼此之间的相对位置就会相似。两堆点之间可能只差一个线性变换，例如一个旋转。</p>
+<p>若能找到这个线性变换 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.1389em;">W</span></span></span></span>，把英文 embedding 乘上 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.1389em;">W</span></span></span></span> 之后得到对应的中文 embedding，就能做<strong>词对词的翻译</strong>。</p>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_38.webp" alt="用数字作为天然的成对锚点，并列出对齐方法" /></p>
+<p>怎么找到 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.1389em;">W</span></span></span></span>？</p>
+<p><strong>比较简单的是监督想法。</strong> 已经知道某些英文词对应某些中文词，例如 jump 就是跳、rabbit 就是兔子。也可以少用人工标注：不同语言往往都有<strong>阿拉伯数字</strong>，而且同一个数字意思相同。1 对应 1，2 对应 2，0 对应 0。于是有一堆天然的标注资料，可以训练出 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.1389em;">W</span></span></span></span>，再把 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.1389em;">W</span></span></span></span> 用到其他不知道对应关系的词上。</p>
+<p><strong>更进一步，希望完全不用标注，连数字都不用。</strong> 有一系列做法试图在完全 unlabeled 的情况下，把两组 embedding 对齐，把其中一组旋转成另一组，从而做词对词翻译。Hartmann et al. 的整理把这些方法分成无监督步骤和监督步骤：</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>作者</th>
+<th>无监督步骤</th>
+<th>监督步骤</th>
+<th>额外技巧</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Barone (2016)</td>
+<td>GAN</td>
+<td>None</td>
+<td></td>
+</tr>
+<tr>
+<td>Zhang et al. (2017)</td>
+<td>Wasserstein GAN</td>
+<td>Procrustes</td>
+<td></td>
+</tr>
+<tr>
+<td>Conneau et al. (2018)</td>
+<td>GAN</td>
+<td>Procrustes</td>
+<td></td>
+</tr>
+<tr>
+<td>Hoshen and Wolf (2018)</td>
+<td>ICP</td>
+<td>Procrustes</td>
+<td>Restarts</td>
+</tr>
+<tr>
+<td>Alvarez-Melis and Jaakkola (2018)</td>
+<td>Gromov-Wasserstein</td>
+<td>Procrustes</td>
+<td></td>
+</tr>
+<tr>
+<td>Artetxe et al. (2018)</td>
+<td>Gromov-Wasserstein</td>
+<td>Stochastic</td>
+<td></td>
+</tr>
+<tr>
+<td>Yang et al. (2018)</td>
+<td>Gromov-Wasserstein</td>
+<td>MMD</td>
+<td></td>
+</tr>
+<tr>
+<td>Xu et al. (2018)</td>
+<td>GAN</td>
+<td>Sinkhorn</td>
+<td>Back-translation</td>
+</tr>
+<tr>
+<td>Grave et al. (2018)</td>
+<td>Gold-Rangarajan</td>
+<td>Sinkhorn</td>
+<td></td>
+</tr>
+</tbody></table>
+</div><p>一个直观想法是用 GAN：把 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.1389em;">W</span></span></span></span> 当成 generator，embedding 乘上 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.1389em;">W</span></span></span></span> 就等于通过 generator 得到输出；再训练 discriminator，希望这些输出和另一语言的 embedding 越接近越好。</p>
+<p>还有比较出人意料的发现：<strong>两堆资料直接做 PCA，有时就会被对齐。</strong> 这不太好解释，但文献里确实有这类现象。</p>
+<p>词对词翻译<strong>没有考虑词序</strong>，所以不会得到非常好的句子翻译。但这一系列方法后来有很大突破。</p>
+<h3 id="84-vecmap无监督词翻译可以超过用-5k-词典的监督方法">8.4 VecMap：无监督词翻译可以超过用 5K 词典的监督方法</h3>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_39.webp" alt="VecMap 在多种语言对上的词翻译准确率" /></p>
+<p><strong>VecMap</strong>（Artetxe et al., ACL 2018）的结果很惊人。表中比较 EN-IT、EN-DE、EN-FI、EN-ES。</p>
+<ul>
+<li>过去的监督方法用了 <strong>5K</strong> 的成对词典，也就是 5000 个英文词知道对应到另外 5000 个目标语言词。</li>
+<li>经过多年研究和许多技巧之后，<strong>无监督方法居然可以比这些监督方法还好一些</strong>。</li>
+<li>在 None（完全无监督）一组里，Proposed method 达到 <strong>EN-IT 48.13、EN-DE 48.19、EN-FI 32.63</strong>。</li>
+<li>同一组里，Zhang et al. (2017a) 在 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6944em;"></span><span class="mord mathnormal">λ</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">1</span></span></span></span> 或 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6944em;"></span><span class="mord mathnormal">λ</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">10</span></span></span></span> 时几乎是 0，说明无监督对齐并不是随便就能成功，方法本身很关键。</li>
+</ul>
+<h3 id="85-句子级无监督翻译两个自编码器">8.5 句子级无监督翻译：两个自编码器</h3>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_40.webp" alt="语言 A 与语言 B 各自的编码器和解码器" /></p>
+<p>接下来才是真正的句子对句子翻译。来源：Lample et al., ICLR 2018。</p>
+<p>假设有 language A 和 language B。只有一堆 A 的资料、一堆 B 的资料，<strong>没有 A 与 B 的对应关系</strong>。</p>
+<p>先训练：</p>
+<ul>
+<li>language A 的 encoder <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8333em;vertical-align:-0.15em;"></span><span class="mord mathnormal" style="margin-right:0.0576em;">E</span><span class="mord"><span class="mord mathnormal" style="margin-right:0.109em;">N</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3283em;"><span style="top:-2.55em;margin-left:-0.109em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">A</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span> 和 decoder <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8333em;vertical-align:-0.15em;"></span><span class="mord mathnormal" style="margin-right:0.0278em;">D</span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0576em;">E</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3283em;"><span style="top:-2.55em;margin-left:-0.0576em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">A</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span>；</li>
+<li>language B 的 encoder <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8333em;vertical-align:-0.15em;"></span><span class="mord mathnormal" style="margin-right:0.0576em;">E</span><span class="mord"><span class="mord mathnormal" style="margin-right:0.109em;">N</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3283em;"><span style="top:-2.55em;margin-left:-0.109em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight" style="margin-right:0.0502em;">B</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span> 和 decoder <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8333em;vertical-align:-0.15em;"></span><span class="mord mathnormal" style="margin-right:0.0278em;">D</span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0576em;">E</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3283em;"><span style="top:-2.55em;margin-left:-0.0576em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight" style="margin-right:0.0502em;">B</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span>。</li>
+</ul>
+<p><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8333em;vertical-align:-0.15em;"></span><span class="mord mathnormal" style="margin-right:0.0576em;">E</span><span class="mord"><span class="mord mathnormal" style="margin-right:0.109em;">N</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3283em;"><span style="top:-2.55em;margin-left:-0.109em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">A</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span> 和 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8333em;vertical-align:-0.15em;"></span><span class="mord mathnormal" style="margin-right:0.0278em;">D</span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0576em;">E</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3283em;"><span style="top:-2.55em;margin-left:-0.0576em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">A</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span> 串起来是一个 <strong>autoencoder</strong>：Sentence A 进入 encoder，decoder 还原原来的句子。B 也一样。</p>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_41.webp" alt="输入要加噪声，否则 attention 可以直接复制" /></p>
+<p>训练时，要给 Sentence A 和 Sentence B <strong>加噪声</strong>。噪声包括随机丢掉一些词，或者改变一些词的顺序。这有点像 BERT：把输入句子做各种干扰之后，让模型没办法那么容易还原原句。</p>
+<p>为什么要加噪声？因为 encoder 和 decoder 中间通常会接 <strong>attention</strong>。如果中间没有 attention，结果通常很差；处理输入句子和输出句子，用的就是 sequence-to-sequence。<strong>如果输入和输出一模一样，模型什么都不用学，直接用 attention 把词一个一个复制过去就好了。</strong> 加噪声之后，输入和目标输出不再相同，decoder 就不能单纯靠 attention 复制出一模一样的句子。</p>
+<h3 id="86-交叉解码不够两个-encoder-的空间没有对齐">8.6 交叉解码不够：两个 encoder 的空间没有对齐</h3>
+<p>训练完两个 autoencoder 之后，期待可以把 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8333em;vertical-align:-0.15em;"></span><span class="mord mathnormal" style="margin-right:0.0576em;">E</span><span class="mord"><span class="mord mathnormal" style="margin-right:0.109em;">N</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3283em;"><span style="top:-2.55em;margin-left:-0.109em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">A</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span> 的输出接给 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8333em;vertical-align:-0.15em;"></span><span class="mord mathnormal" style="margin-right:0.0278em;">D</span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0576em;">E</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3283em;"><span style="top:-2.55em;margin-left:-0.0576em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight" style="margin-right:0.0502em;">B</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span>：输入 A 语言的句子，经过 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8333em;vertical-align:-0.15em;"></span><span class="mord mathnormal" style="margin-right:0.0576em;">E</span><span class="mord"><span class="mord mathnormal" style="margin-right:0.109em;">N</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3283em;"><span style="top:-2.55em;margin-left:-0.109em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">A</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span>，再经过 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8333em;vertical-align:-0.15em;"></span><span class="mord mathnormal" style="margin-right:0.0278em;">D</span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0576em;">E</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3283em;"><span style="top:-2.55em;margin-left:-0.0576em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight" style="margin-right:0.0502em;">B</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span>，得到 B 语言的句子。</p>
+<p><strong>事实上没有这么容易。</strong> 两个 encoder 是分开训练的，没有理由用同样的方式编码信息。<span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8333em;vertical-align:-0.15em;"></span><span class="mord mathnormal" style="margin-right:0.0278em;">D</span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0576em;">E</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3283em;"><span style="top:-2.55em;margin-left:-0.0576em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">A</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span> 看得懂 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8333em;vertical-align:-0.15em;"></span><span class="mord mathnormal" style="margin-right:0.0576em;">E</span><span class="mord"><span class="mord mathnormal" style="margin-right:0.109em;">N</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3283em;"><span style="top:-2.55em;margin-left:-0.109em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">A</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span> 的表示，<span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8333em;vertical-align:-0.15em;"></span><span class="mord mathnormal" style="margin-right:0.0278em;">D</span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0576em;">E</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3283em;"><span style="top:-2.55em;margin-left:-0.0576em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight" style="margin-right:0.0502em;">B</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span> 看得懂 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8333em;vertical-align:-0.15em;"></span><span class="mord mathnormal" style="margin-right:0.0576em;">E</span><span class="mord"><span class="mord mathnormal" style="margin-right:0.109em;">N</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3283em;"><span style="top:-2.55em;margin-left:-0.109em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight" style="margin-right:0.0502em;">B</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span> 的表示，但<strong>不代表 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8333em;vertical-align:-0.15em;"></span><span class="mord mathnormal" style="margin-right:0.0278em;">D</span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0576em;">E</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3283em;"><span style="top:-2.55em;margin-left:-0.0576em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight" style="margin-right:0.0502em;">B</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span> 看得懂 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8333em;vertical-align:-0.15em;"></span><span class="mord mathnormal" style="margin-right:0.0576em;">E</span><span class="mord"><span class="mord mathnormal" style="margin-right:0.109em;">N</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3283em;"><span style="top:-2.55em;margin-left:-0.109em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">A</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span> 的表示</strong>。对 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8333em;vertical-align:-0.15em;"></span><span class="mord mathnormal" style="margin-right:0.0278em;">D</span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0576em;">E</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3283em;"><span style="top:-2.55em;margin-left:-0.0576em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight" style="margin-right:0.0502em;">B</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span> 来说，那些东西可能只是乱码，因此得不到正确翻译。</p>
+<p>解决办法之一是加一个 discriminator，判断当前的表示来自 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8333em;vertical-align:-0.15em;"></span><span class="mord mathnormal" style="margin-right:0.0576em;">E</span><span class="mord"><span class="mord mathnormal" style="margin-right:0.109em;">N</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3283em;"><span style="top:-2.55em;margin-left:-0.109em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">A</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span> 还是 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8333em;vertical-align:-0.15em;"></span><span class="mord mathnormal" style="margin-right:0.0576em;">E</span><span class="mord"><span class="mord mathnormal" style="margin-right:0.109em;">N</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3283em;"><span style="top:-2.55em;margin-left:-0.109em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight" style="margin-right:0.0502em;">B</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span>。两个 encoder 除了要编码正确信息、让各自的 decoder 能还原之外，还要让输出的分布<strong>越接近越好</strong>，使 discriminator 分不出差别。</p>
+<p>期待是：当两者输出分布很接近、discriminator 分不出来时，<span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8333em;vertical-align:-0.15em;"></span><span class="mord mathnormal" style="margin-right:0.0278em;">D</span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0576em;">E</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3283em;"><span style="top:-2.55em;margin-left:-0.0576em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight" style="margin-right:0.0502em;">B</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span> 不只看得懂 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8333em;vertical-align:-0.15em;"></span><span class="mord mathnormal" style="margin-right:0.0576em;">E</span><span class="mord"><span class="mord mathnormal" style="margin-right:0.109em;">N</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3283em;"><span style="top:-2.55em;margin-left:-0.109em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight" style="margin-right:0.0502em;">B</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span>，也看得懂 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8333em;vertical-align:-0.15em;"></span><span class="mord mathnormal" style="margin-right:0.0576em;">E</span><span class="mord"><span class="mord mathnormal" style="margin-right:0.109em;">N</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3283em;"><span style="top:-2.55em;margin-left:-0.109em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">A</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span>，从而帮助翻译。</p>
+<p><strong>光有这一招仍然不够。</strong></p>
+<h3 id="87-回译a-到-b-再回到-a">8.7 回译：A 到 B 再回到 A</h3>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_42.webp" alt="A 经 EN_A 和 DE_B 变成 B" /></p>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_43.webp" alt="再经 EN_B 和 DE_A 转回 A，并要求与原句接近" /></p>
+<p>另一招是 <strong>back-translation（回译）</strong>：</p>
+<ol>
+<li>把 language A 的句子送进 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8333em;vertical-align:-0.15em;"></span><span class="mord mathnormal" style="margin-right:0.0576em;">E</span><span class="mord"><span class="mord mathnormal" style="margin-right:0.109em;">N</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3283em;"><span style="top:-2.55em;margin-left:-0.109em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">A</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span>，再送进 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8333em;vertical-align:-0.15em;"></span><span class="mord mathnormal" style="margin-right:0.0278em;">D</span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0576em;">E</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3283em;"><span style="top:-2.55em;margin-left:-0.0576em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight" style="margin-right:0.0502em;">B</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span>，产生一个 language B 的句子。</li>
+<li>把这个 B 句子当作 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8333em;vertical-align:-0.15em;"></span><span class="mord mathnormal" style="margin-right:0.0576em;">E</span><span class="mord"><span class="mord mathnormal" style="margin-right:0.109em;">N</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3283em;"><span style="top:-2.55em;margin-left:-0.109em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight" style="margin-right:0.0502em;">B</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span> 的输入，再经过 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8333em;vertical-align:-0.15em;"></span><span class="mord mathnormal" style="margin-right:0.0278em;">D</span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0576em;">E</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3283em;"><span style="top:-2.55em;margin-left:-0.0576em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">A</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span>，得到 language A 的句子。</li>
+<li>要求<strong>最后转回来的 A 句子和原来的 A 句子越接近越好</strong>。</li>
+</ol>
+<p>这和 CycleGAN 的循环一致性是同一个思想。</p>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_44.webp" alt="回译可能被错误对应骗过：How are you 被译成再见" /></p>
+<p>光有回译也不够。encoder 和 decoder 可以作弊：</p>
+<ul>
+<li>输入 “How are you?”，经过 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8333em;vertical-align:-0.15em;"></span><span class="mord mathnormal" style="margin-right:0.0576em;">E</span><span class="mord"><span class="mord mathnormal" style="margin-right:0.109em;">N</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3283em;"><span style="top:-2.55em;margin-left:-0.109em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">A</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span> 和 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8333em;vertical-align:-0.15em;"></span><span class="mord mathnormal" style="margin-right:0.0278em;">D</span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0576em;">E</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3283em;"><span style="top:-2.55em;margin-left:-0.0576em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight" style="margin-right:0.0502em;">B</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span>，输出“再见”。</li>
+<li>“再见”再进入 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8333em;vertical-align:-0.15em;"></span><span class="mord mathnormal" style="margin-right:0.0576em;">E</span><span class="mord"><span class="mord mathnormal" style="margin-right:0.109em;">N</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3283em;"><span style="top:-2.55em;margin-left:-0.109em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight" style="margin-right:0.0502em;">B</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span> 和 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8333em;vertical-align:-0.15em;"></span><span class="mord mathnormal" style="margin-right:0.0278em;">D</span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0576em;">E</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3283em;"><span style="top:-2.55em;margin-left:-0.0576em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">A</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span>，只要它们学会把“再见”对回 “How are you?”，输入和输出仍然可以很接近。</li>
+</ul>
+<p>因为完全没有标注资料，模型并不知道 “How are you?” 不应该对应“再见”。<strong>只要它学到一个错误但可逆的对应，回译损失也可以很小，机器仍然没有学会翻译。</strong></p>
+<h3 id="88-借用另一个无监督翻译模型">8.8 借用另一个无监督翻译模型</h3>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_45.webp" alt="回译作弊的具体例子：How are you 被对应到再见" /></p>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_46.webp" alt="从另一个无监督翻译模型出发" /></p>
+<p>还有一招：借用<strong>另外一个</strong>无监督翻译模型。它的表现当然可能不好；如果已经有一个很好的无监督翻译模型，翻译问题就已经解决了。</p>
+<p>这个较弱的模型输入 “How are you?” 时，也许不能正确翻译，而会翻成“好吗你”之类顺序不对的结果。但至少有点接近，不会差太多。</p>
+<p>于是 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8333em;vertical-align:-0.15em;"></span><span class="mord mathnormal" style="margin-right:0.0576em;">E</span><span class="mord"><span class="mord mathnormal" style="margin-right:0.109em;">N</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3283em;"><span style="top:-2.55em;margin-left:-0.109em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight" style="margin-right:0.0502em;">B</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span> 和 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8333em;vertical-align:-0.15em;"></span><span class="mord mathnormal" style="margin-right:0.0278em;">D</span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0576em;">E</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3283em;"><span style="top:-2.55em;margin-left:-0.0576em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">A</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span> 就不能乱学。它们至少要学到把“好吗你”对回 “How are you?”。训练 autoencoder 时，encoder 的输入本来就会加噪声，所以它也许会把“好吗你”这种词序当成一种噪声。之后若输入的是“你好吗”，它也可以翻译成 “How are you?”。</p>
+<p>这个比较弱的模型从哪里来？<strong>可以用前面的 word embedding mapping 得到的词对词翻译。</strong> 词对词翻译往往做得还可以，只是词序不太对。先把它当成这里的 another model，<strong>固定不动</strong>，只训练 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8333em;vertical-align:-0.15em;"></span><span class="mord mathnormal" style="margin-right:0.0576em;">E</span><span class="mord"><span class="mord mathnormal" style="margin-right:0.109em;">N</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3283em;"><span style="top:-2.55em;margin-left:-0.109em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight" style="margin-right:0.0502em;">B</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span> 和 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8333em;vertical-align:-0.15em;"></span><span class="mord mathnormal" style="margin-right:0.0278em;">D</span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0576em;">E</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3283em;"><span style="top:-2.55em;margin-left:-0.0576em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">A</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span>。</p>
+<p>这个过程可以反复进行：</p>
+<ol>
+<li>一开始，另一个无监督翻译模型是词对词模型。</li>
+<li>把 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8333em;vertical-align:-0.15em;"></span><span class="mord mathnormal" style="margin-right:0.0576em;">E</span><span class="mord"><span class="mord mathnormal" style="margin-right:0.109em;">N</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3283em;"><span style="top:-2.55em;margin-left:-0.109em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight" style="margin-right:0.0502em;">B</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span> 和 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8333em;vertical-align:-0.15em;"></span><span class="mord mathnormal" style="margin-right:0.0278em;">D</span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0576em;">E</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3283em;"><span style="top:-2.55em;margin-left:-0.0576em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">A</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span> 训练好之后，再把它们当成新的、固定的另一个模型。</li>
+<li>重新训练另一条路径。</li>
+</ol>
+<p><strong>初始模型是词向量的词对词模型；有了比较好的句子翻译模型之后，就替换掉旧模型，迭代地 bootstrap，一步一步改进。</strong></p>
+<h3 id="89-无监督翻译的实验结果">8.9 无监督翻译的实验结果</h3>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_47.webp" alt="监督翻译随平行句数增加而上升，无监督结果是水平线" /></p>
+<p>较早的一篇是 Lample et al., ICLR 2018。老师第一次看到这个结果时觉得非常惊人。</p>
+<p>实验做了英法、英德翻译。横轴是监督学习所用的平行训练句数，从 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8141em;"></span><span class="mord">1</span><span class="mord"><span class="mord">0</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8141em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">4</span></span></span></span></span></span></span></span></span></span></span> 到 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8141em;"></span><span class="mord">1</span><span class="mord"><span class="mord">0</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8141em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">7</span></span></span></span></span></span></span></span></span></span></span>。平行资料越多，监督方法的 BLEU 越高。</p>
+<p>无监督方法不给任何平行资料，只给一堆英文和一堆法文，或一堆英文和一堆德文，结果是图上的水平线。</p>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_48.webp" alt="无监督用 1000 万句，约等于监督用 10 万句对" /></p>
+<p>课件结论：</p>
+<span class="katex-display"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8889em;vertical-align:-0.1944em;"></span><span class="mord text"><span class="mord">Unsupervised learning with 10M sentences</span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">≈</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.8889em;vertical-align:-0.1944em;"></span><span class="mord text"><span class="mord">Supervised learning with 100K sentence pairs</span></span></span></span></span></span>
+<p>也就是说，<strong>无监督方法用 1000 万句单语资料训练，和监督学习用 10 万句对得到的结果差不多。</strong> 如果手里的平行资料少于约 10 万句对，甚至可以直接做无监督学习。</p>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_49.webp" alt="后续加入短语模型与 BERT 类预训练后的 BLEU" /></p>
+<p>同一个团队后来持续改进：</p>
+<ul>
+<li>原来用 sequence-to-sequence 翻译模型。</li>
+<li>后来再加上 <strong>phrase-based</strong> 翻译模型，用比较传统的模型补强 sequence-to-sequence 的不足，无监督结果又进步一些。</li>
+<li>更大的进步来自 <strong>BERT</strong> 这一系列模型。过去那些方法还没有 BERT。有了 BERT 之后，encoder 和 decoder 可以用 BERT 类模型初始化，表现又上升一个层级。</li>
+</ul>
+<p>翻译的指标是 <strong>BLEU</strong>。它和 ROUGE 的精神很像：<strong>机器翻译和人工翻译之间重叠的词越多，分数越高。</strong> 有了 BERT 之后，BLEU 明显上升。监督学习仍然更好，但这里展示的是完全无监督得到的结果。</p>
+<p>课件上的部分数字：</p>
+<p>Lample et al., EMNLP 2018，无监督 PBSMT 的 back-translation 迭代：</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>方法</th>
+<th>en→fr</th>
+<th>fr→en</th>
+<th>en→de</th>
+<th>de→en</th>
+<th>en→ro</th>
+<th>ro→en</th>
+<th>en→ru</th>
+<th>ru→en</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Unsupervised phrase table</td>
+<td>–</td>
+<td>17.50</td>
+<td>–</td>
+<td>15.63</td>
+<td>–</td>
+<td>14.10</td>
+<td>–</td>
+<td>8.08</td>
+</tr>
+<tr>
+<td>Back-translation Iter. 1</td>
+<td>24.79</td>
+<td>26.16</td>
+<td>15.92</td>
+<td>22.43</td>
+<td>18.21</td>
+<td>11.49</td>
+<td>11.04</td>
+<td>15.16</td>
+</tr>
+<tr>
+<td>Back-translation Iter. 2</td>
+<td>27.32</td>
+<td>26.80</td>
+<td>17.65</td>
+<td>22.85</td>
+<td>20.61</td>
+<td>22.52</td>
+<td>12.87</td>
+<td>16.42</td>
+</tr>
+<tr>
+<td>Back-translation Iter. 3</td>
+<td>27.77</td>
+<td>26.93</td>
+<td>17.94</td>
+<td>22.87</td>
+<td>21.18</td>
+<td>22.99</td>
+<td>13.13</td>
+<td>16.52</td>
+</tr>
+<tr>
+<td>Back-translation Iter. 4</td>
+<td>27.84</td>
+<td>27.20</td>
+<td>17.77</td>
+<td>22.68</td>
+<td>21.33</td>
+<td>23.01</td>
+<td>13.37</td>
+<td>16.62</td>
+</tr>
+<tr>
+<td>Back-translation Iter. 5</td>
+<td>28.11</td>
+<td>27.16</td>
+<td>–</td>
+<td>–</td>
+<td>–</td>
+<td>–</td>
+<td>–</td>
+<td>–</td>
+</tr>
+</tbody></table>
+</div><p>同一张表里，无监督 NMT 的 LSTM 为 en→fr 24.48、fr→en 23.74；Transformer 为 25.14、24.18。短语模型与神经网络结合后，NMT + PBSMT 为 27.12、26.29，PBSMT + NMT 为 27.60、27.68。</p>
+<p>Lample et al., NeurIPS 2019 比较不同 encoder / decoder 初始化。列顺序为 en→fr、fr→en、en→de、de→en、en→ro、ro→en：</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Encoder 初始化</th>
+<th>Decoder 初始化</th>
+<th>en→fr</th>
+<th>fr→en</th>
+<th>en→de</th>
+<th>de→en</th>
+<th>en→ro</th>
+<th>ro→en</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>EMB</td>
+<td>EMB</td>
+<td>29.4</td>
+<td>29.4</td>
+<td>21.3</td>
+<td>27.3</td>
+<td>27.5</td>
+<td>26.6</td>
+</tr>
+<tr>
+<td>–</td>
+<td>–</td>
+<td>13.0</td>
+<td>15.8</td>
+<td>6.7</td>
+<td>15.3</td>
+<td>18.9</td>
+<td>18.3</td>
+</tr>
+<tr>
+<td>–</td>
+<td>CLM</td>
+<td>25.3</td>
+<td>26.4</td>
+<td>19.2</td>
+<td>26.0</td>
+<td>25.7</td>
+<td>24.6</td>
+</tr>
+<tr>
+<td>–</td>
+<td>MLM</td>
+<td>29.2</td>
+<td>29.1</td>
+<td>21.6</td>
+<td>28.6</td>
+<td>28.2</td>
+<td>27.3</td>
+</tr>
+<tr>
+<td>CLM</td>
+<td>–</td>
+<td>28.7</td>
+<td>28.2</td>
+<td>24.4</td>
+<td>30.3</td>
+<td>29.2</td>
+<td>28.0</td>
+</tr>
+<tr>
+<td>CLM</td>
+<td>CLM</td>
+<td>30.4</td>
+<td>30.0</td>
+<td>22.7</td>
+<td>30.5</td>
+<td>29.0</td>
+<td>27.8</td>
+</tr>
+<tr>
+<td>CLM</td>
+<td>MLM</td>
+<td>32.3</td>
+<td>31.6</td>
+<td>24.3</td>
+<td>32.5</td>
+<td>31.6</td>
+<td>29.8</td>
+</tr>
+<tr>
+<td>MLM</td>
+<td>–</td>
+<td>31.6</td>
+<td>32.1</td>
+<td>27.0</td>
+<td>33.2</td>
+<td>31.8</td>
+<td>30.5</td>
+</tr>
+<tr>
+<td>MLM</td>
+<td>CLM</td>
+<td>33.4</td>
+<td>32.3</td>
+<td>24.9</td>
+<td>32.9</td>
+<td>31.7</td>
+<td>30.4</td>
+</tr>
+<tr>
+<td>MLM</td>
+<td>MLM</td>
+<td>33.4</td>
+<td>33.3</td>
+<td>26.4</td>
+<td>34.3</td>
+<td>33.3</td>
+<td>31.0</td>
+</tr>
+</tbody></table>
+</div><p>其中 CLM 是 causal language modeling，MLM 是 masked language modeling。<strong>两边都用 MLM 初始化时最好。</strong> 完全不初始化的 “– / –” 明显最差，说明预训练对无监督翻译非常关键。</p>
+<hr />
+<h2 id="9-无监督语音识别">9. 无监督语音识别</h2>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_50.webp" alt="不成对的文字与音频" /></p>
+<p>接下来是更疯狂的设定：<strong>无监督语音识别</strong>。</p>
+<p>到目前为止，两堆资料都还是文字、都是 token。如果一边放声音信号，另一边放文字，有没有可能让机器直接学会语音识别？</p>
+<p>一般做语音识别，需要成对的声音和文字。用风格迁移的方法，能不能给机器一堆声音、再给一堆文字，它就自动学会把声音对应到文字？</p>
+<p>课件上的文字例子带着音标：</p>
+<ul>
+<li>How are you. / hh aw aa r y uw</li>
+<li>He think it's... / hh ih hh ih ng kcl ...</li>
+<li>Thanks for... / th ae ng k s f ao r ...</li>
+</ul>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_51.webp" alt="语音识别系统把音频变成音素序列" /></p>
+<p>generator 其实就是一个 <strong>ASR</strong> 系统：输入一段声音，输出识别结果。这里的输出是 <strong>phoneme sequences</strong>。</p>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_52.webp" alt="判别器判断输出像不像人写文字对应的音素序列" /></p>
+<p>再训练一个 discriminator，看输出像不像人写的文字。discriminator 看过很多人类文字，知道人写的句子长什么样，于是判断眼前的是人写的内容，还是语音识别系统产生的结果。</p>
+<p>这个套路和 CycleGAN 差不多。老师说这已经是本讲第四次讲同一套技术。</p>
+<p>不一样的地方在于 ASR 本身。语音识别可以用 <strong>CTC</strong>，也可以用 sequence-to-sequence。但刚开始做这套技术时，老师觉得无监督语音识别应该非常困难，所以一开始比较保守：<strong>generator 不是 sequence-to-sequence 模型。</strong></p>
+<h3 id="91-先把声音变成声学-token">9.1 先把声音变成声学 token</h3>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_53.webp" alt="从无标注音频中发现声学 token" /></p>
+<p>先用 <strong>acoustic token discovery</strong>，把连续的声音信号变成离散 token。这类技术在语音领域已经发展了 10 年以上。</p>
+<p>它听一大堆声音，找出经常出现的 pattern：</p>
+<ul>
+<li>几段声音很像，就给同一个编号，例如 Token 1；</li>
+<li>另外几段很像，就是 Token 2；</li>
+<li>还有 Token 3、Token 4、Token 5。</li>
+</ul>
+<p><strong>声学 token 是声学上相似的音频片段，并被赋予 token ID。它们可以在没有文字标注的情况下，从音频集合中被发现。</strong></p>
+<p>每个 token 通常可能对应某一个音素。但因为是无监督的，只收集声音、完全没有对应文字，所以<strong>不知道哪个 token 对应哪个音素</strong>。对系统来说，每个 token 只是一个编号。</p>
+<p>老师实验室在 2018 年提出过一个方法。把声音变成 token sequence 之后，问题就变得和翻译一样：可以把 token sequence 当成一种全新的语言，再套用无监督翻译。</p>
+<h3 id="92-generator-v1查找表">9.2 Generator v1：查找表</h3>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_54.webp" alt="Segmental Audio Word2Vec、K-means 与查找表" /></p>
+<p>实际做得更简单：<strong>只训练一个 mapping table</strong>，把 token ID 对应到某一个音素，没有用复杂的 sequence-to-sequence。</p>
+<p>流程：</p>
+<ol>
+<li>声学特征先按边界切段。</li>
+<li><strong>Segmental Audio Word2Vec</strong>（Wang et al., ICASSP 2018）把每一段变成 audio embedding，得到 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.625em;vertical-align:-0.1944em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.044em;">z</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:-0.044em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">1</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.044em;">z</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:-0.044em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.044em;">z</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:-0.044em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">3</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="minner">…</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.044em;">z</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3283em;"><span style="top:-2.55em;margin-left:-0.044em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight" style="margin-right:0.109em;">M</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span>。</li>
+<li>对这些 embedding 做 <strong>K-means</strong>，得到 cluster index，例如 2、16、25。</li>
+<li>ID sequence 例如 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8389em;vertical-align:-0.1944em;"></span><span class="mord">2</span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord">16</span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord">25</span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="minner">…</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord">2</span></span></span></span> 进入 <strong>Generator Lookup Table</strong>。</li>
+<li>输出音素序列，例如 sil hh ih ... sil。</li>
+</ol>
+<p>之后的做法仍和 CycleGAN 差不多：discriminator 判断输出的音素序列像不像正常句子的音素序列。</p>
+<h3 id="93-实验设定matched-与-nonmatched">9.3 实验设定：Matched 与 Nonmatched</h3>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_55.webp" alt="Matched 是 oracle，Nonmatched 的音频和文字没有对应" /></p>
+<p>实验做在 <strong>TIMIT</strong> 上，分成两个 case：</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>设定</th>
+<th>音频</th>
+<th>文字</th>
+<th>含义</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>Matched Case (Oracle)</strong></td>
+<td>4620（TIMIT）</td>
+<td>4620（TIMIT）</td>
+<td>文字和声音来自同一个数据集。它们其实有对应关系，只是不告诉机器哪段声音对应哪段文字</td>
+</tr>
+<tr>
+<td><strong>Nonmatched Case</strong></td>
+<td>3620（TIMIT）</td>
+<td>1000（TIMIT）</td>
+<td>声音和文字分开，没有对应关系。这些声音在文字里找不到对应，这些文字在声音里也找不到对应</td>
+</tr>
+</tbody></table>
+</div><h3 id="94-v1-的结果">9.4 v1 的结果</h3>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_56.webp" alt="监督基线与 Generator v1 的音素错误率" /></p>
+<p>来源：Liu et al., INTERSPEECH 2018。指标是 <strong>PER（phone error rate，音素错误率）</strong>，<strong>越低越好</strong>。</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>方法</th>
+<th>Matched PER</th>
+<th>Nonmatched PER</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>监督 RNN Transducer</td>
+<td>17.7</td>
+<td>–</td>
+</tr>
+<tr>
+<td>监督 Standard HMMs</td>
+<td>21.5</td>
+<td>–</td>
+</tr>
+<tr>
+<td>完全无监督 Generator (v1)</td>
+<td>76.0</td>
+<td>–</td>
+</tr>
+</tbody></table>
+</div><p>76% 的音素错误率看起来很烂，监督方法只有 17.7 或 21.5。但老师看到这个结果时，认为<strong>这个方向是可行的</strong>：机器确实学到了东西，结果不是随机的。虽然 76% 很差，但不是完全乱猜，所以有信心继续做下去。</p>
+<h3 id="95-generator-v2按音素边界分段再从每段采样一个输出">9.5 Generator v2：按音素边界分段，再从每段采样一个输出</h3>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_57.webp" alt="每个声学特征经过 DNN 得到音素，边界由 GAS 得到" /></p>
+<p>下一个版本的 generator 取自 ICLR 2019 的一篇文章，并受到 Yeh et al., ICLR 2019 启发。</p>
+<p>语音输入是一串 acoustic feature。每个特征丢进一个 <strong>DNN</strong>，DNN 的输出是一个音素。没有使用任何标注资料，所以一开始机器并不知道每个特征应该产生什么音素。<strong>这个 DNN 是通过 CycleGAN 里的 discriminator 被训练出来的。</strong></p>
+<p>但真正的语音识别里，<strong>好几个 acoustic feature 才对应一个音素</strong>。因此先做无监督的音素分段。音素边界由 <strong>Gate Activation Signals (GAS)</strong> 得到（Wang et al., INTERSPEECH 2017）。找到边界之后，就知道哪一串特征对应同一个音素。</p>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_58.webp" alt="每一段只采样一个输出，作为生成器的音素序列" /></p>
+<p>然后从同一段特征得到的输出里<strong>采样一个结果</strong>，作为这一段的最终输出。例如一段输出 s，下一段输出 hh，再下一段输出 ih。这些结果组成整个 generator 的输出，交给 discriminator。generator 的目标是骗过 discriminator，让它觉得这串音素序列像真正句子所对应的音素序列。</p>
+<h3 id="96-为什么不用普通的-sequence-to-sequence-或-rnn">9.6 为什么不用普通的 sequence-to-sequence 或 RNN</h3>
+<p>有人会问：为什么要设计这么奇怪的 generator？为什么不直接用 sequence-to-sequence 读 acoustic feature、输出音素序列？</p>
+<p><strong>老师说他们试过，结果很烂。</strong></p>
+<p>也有人会问：为什么只用 DNN，不用 RNN？</p>
+<p><strong>只要 generator 里有 RNN，结果就会烂掉。</strong> 原因是：我们不希望 generator 随便产生音素序列。对 generator 来说，有一个很简单的办法可以骗过 discriminator：<strong>产生非常像真正句子的音素序列，但完全无视输入的 acoustic feature。</strong></p>
+<p>如果 generator 里有 RNN，RNN 很容易做到无视输入，自己产生一段看起来很好的音素序列去骗 discriminator。</p>
+<p><strong>因此设计 generator 时，要给它比较强的约束，才可能得到比较好的结果。</strong> 整套无监督想法，包括无监督 ASR 和无监督机器翻译，都有类似问题：<strong>方法里需要很多技巧，给 generator 加上约束，才可能得到比较好的结果。</strong></p>
+<h3 id="97-v2-与迭代改进">9.7 v2 与迭代改进</h3>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_59.webp" alt="Generator v2 第一轮迭代的结果" /></p>
+<p>来源：Chen et al., INTERSPEECH 2019。</p>
+<p>第二个版本的 generator 里至少有 DNN；第一个版本没有 DNN，只是 lookup table。改成 v2 之后：</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>方法</th>
+<th>Matched PER</th>
+<th>Nonmatched PER</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Generator (v1)</td>
+<td>76.0</td>
+<td>–</td>
+</tr>
+<tr>
+<td>Generator (v2), Iteration 1, GAN</td>
+<td>48.6</td>
+<td>50.0</td>
+</tr>
+</tbody></table>
+</div><p><strong>Matched 从 76.0 降到 48.6。Nonmatched 也有 50.0，没有掉太多。</strong> 机器在无监督情况下确实学到了一些东西，至少可以对一半左右的音素。</p>
+<p>还可以继续改进。<strong>音素边界的好坏对性能影响非常关键。</strong> 因此希望一边训练无监督语音识别，一边找到更好的音素边界。</p>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_60.webp" alt="用 GAN 与 HMM 迭代修正音素边界" /></p>
+<p>迭代过程：</p>
+<ol>
+<li>从<strong>初始音素边界</strong>开始。</li>
+<li>用这些边界，<strong>无监督地训练 GAN</strong>，得到第一代语音识别系统。</li>
+<li>用这一代系统识别那些没有标注的声音，得到 <strong>transcriptions</strong>。这些是 <strong>pseudo label</strong>，不是人工标注，而是初代无监督识别系统产生的转写。</li>
+<li>用这些 transcription <strong>训练 HMM</strong>。</li>
+<li>用 HMM <strong>得到新的音素边界</strong>。</li>
+<li>再用新边界重新训练无监督语音识别系统，反复循环。</li>
+</ol>
+<p><strong>边界更好，识别系统就更好；识别系统更好，又能得到更好的边界。</strong> 老师也提到，未来可以考虑把“找音素边界”和“无监督语音识别”两个模型接在一起做端到端训练，但当时还没有做出这部分成果。</p>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_61.webp" alt="三轮迭代中 GAN 与 HMM 的 PER" /></p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>迭代</th>
+<th>系统</th>
+<th>Matched PER</th>
+<th>Nonmatched PER</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Iteration 1</td>
+<td>GAN</td>
+<td>48.6</td>
+<td>50.0</td>
+</tr>
+<tr>
+<td>Iteration 1</td>
+<td>HMM</td>
+<td>30.7</td>
+<td>39.5</td>
+</tr>
+<tr>
+<td>Iteration 2</td>
+<td>GAN</td>
+<td>41.0</td>
+<td>44.3</td>
+</tr>
+<tr>
+<td>Iteration 2</td>
+<td>HMM</td>
+<td>27.0</td>
+<td>35.5</td>
+</tr>
+<tr>
+<td>Iteration 3</td>
+<td>GAN</td>
+<td>38.4</td>
+<td>44.2</td>
+</tr>
+<tr>
+<td>Iteration 3</td>
+<td>HMM</td>
+<td>26.1</td>
+<td>33.1</td>
+</tr>
+</tbody></table>
+</div><p>迭代地寻找更好的音素边界之后，<strong>Nonmatched 的 PER 从 50 降到 33.1</strong>。Matched 的 HMM 则从 30.7 降到 26.1。</p>
+<p>33% 左右的音素错误率，和监督方法的十几、二十几相比仍有很大差距。但如果看过去的文献，在同一个语料上，<strong>1990 年代刚把 HMM 用在语音识别上时，错误率也差不多是 33% 左右。</strong></p>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_62.webp" alt="TIMIT 上监督音素识别准确率的历史进展" /></p>
+<p>课件这张图来自 Lopes and Perdigão, 2011，展示 TIMIT 上监督音素识别准确率的里程碑。1990 年前后，HMM 的准确率大约在 66% 到 70% 附近，也就是错误率大约 30% 出头，和无监督迭代后的 33.1% 接近。之后 RNN/HMM、RNN、SUMMIT、MLP、TRAP、Tandem、深层网络等逐步把准确率推到接近 80%。</p>
+<p>老师用比较夸张、带玩笑的说法：今天的无监督方法，已经追上了大约 30 年前的监督方法。也许可以期待，再过 30 年，到 2050 年，无监督方法能和今天的监督方法一样好。</p>
+<h3 id="98-半监督语音识别">9.8 半监督语音识别</h3>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_63.webp" alt="少量人工转写与机器转写一起约束识别结果" /></p>
+<p>前面是完全无监督。做语音识别时，也许仍能找到人标注少量资料，所以不一定要完全无监督，可以做 <strong>semi-supervised learning</strong>。</p>
+<p>这时 generator 产生语音识别结果之后，不只是要骗过 discriminator。另外，有少量音频已经知道正确的 transcription。希望这些有标注的音频，产生出来的文字和人类标注越接近越好。</p>
+<p>来源：Liu et al., ICASSP 2019。老师说，如果有 <strong>100 小时</strong>有标注资料，再加上一些没有标注的资料，可以把错误率从 <strong>21.7%</strong> 降到 <strong>18.7%</strong>。这里口播说的是 word 层面的错误率。</p>
+<h3 id="99-共享潜在空间与无监督语音翻译">9.9 共享潜在空间与无监督语音翻译</h3>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_64.webp" alt="音频编码器和文本编码器进入共享潜在空间，由判别器区分来源" /></p>
+<p>前面的方法属于 CycleGAN 系列。风格迁移还有 feature disentanglement 这一系列，语音识别也可以这样做。</p>
+<p>做法是让音频 encoder 和文本 encoder 把输入映射到<strong>共享潜在空间</strong>，再由 discriminator 判断这个表示来自文本还是音频。若两者在空间中混在一起、判别器分不出来，就有机会把声音和文字对应起来。</p>
+<p>课件列出的结果：</p>
+<ul>
+<li>最初的尝试：Chen et al., SLT 2018。</li>
+<li>LibriSpeech 上 <strong>76.3% WER</strong>（Chung et al., NIPS 2018）。这是词错误率。70% 多看起来很高，但代表机器一定学到了东西，不是随机猜的。</li>
+<li>WSJ 上若有 <strong>2.5 小时</strong>成对资料：<strong>64.6% WER</strong>（Jennifer Drexler et al., SLT 2018）。</li>
+<li>LJ speech 上若有 <strong>20 分钟</strong>成对资料：<strong>11.7% PER</strong>（Ren et al., ICML 2019）。</li>
+<li>甚至有人尝试 <strong>unsupervised speech translation</strong>（Chung et al.）：一堆英文声音、一堆德文文字，用风格迁移的方法硬做，居然可以稍微做到一点语音翻译。表现当然不可能太好，有监督一定远好于无监督。惊人的地方不是性能很好，而是<strong>机器在无监督情况下确实学到了东西</strong>。</li>
+</ul>
+<hr />
+<h2 id="10-本讲总结">10. 本讲总结</h2>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_65.webp" alt="四类转换：文本风格、无监督摘要、无监督翻译、无监督语音识别" /></p>
+<p>文本风格迁移不只是改文字风格。把“风格”理解成两堆资料之间的系统性差异之后，同一套 CycleGAN / 回译 / 判别器框架可以推广到：</p>
+<ul>
+<li><strong>Text Style Transfer</strong>：正面句与负面句。</li>
+<li><strong>Unsupervised Abstractive Summarization</strong>：文章与摘要。</li>
+<li><strong>Unsupervised Translation</strong>：语言 1 与语言 2。</li>
+<li><strong>Unsupervised ASR</strong>：音频与文字。</li>
+</ul>
+<p>这也是下一个作业的主题。老师在下课前把作业需要的知识先讲完。</p>
+<hr />
+<h2 id="11-核心直觉与工程经验">11. 核心直觉与工程经验</h2>
+<ol>
+<li><strong>没有成对资料时，判别器负责“像不像目标域”，循环重构负责“内容有没有被改掉”。</strong> 只有判别器，生成器可以把任何负面句变成同一句漂亮的正面句，内容就丢了。</li>
+<li><strong>文字 GAN 的关键障碍是采样不可微。</strong> 影像和长度对齐的语音特征可以直接反传；sequence-to-sequence 每一步都要从分布里采样一个离散 token，梯度过不去。</li>
+<li><strong>连续输入很简单，但判别器会作弊。</strong> 真实句子是 one-hot，生成分布不是 one-hot，判别器只要检查向量形状就能赢。要么用 WGAN 这类约束削弱判别器，要么让真实侧也变成 embedding，并让生成侧用分布对 embedding 做加权和。</li>
+<li><strong>强化学习能绕开不可微，但环境会变。</strong> 判别器一边训练一边改，reward function 不稳定。RL 和 GAN 各自都不稳，叠在一起更难，必须依赖技巧。</li>
+<li><strong>句子级 reward 太稀疏。</strong> 整句结束才知道分数，无法判断是哪一个 token 出错。要给每个生成步骤、每个子序列 reward。Monte Carlo search 有效但太贵；step-wise evaluation 效果接近，计算量小很多。</li>
+<li><strong>大 batch 有帮助，但不一定做得到。</strong> ScratchGAN 的消融显示 large batch 很有效，但实际显存往往开不到那么大。</li>
+<li><strong>多风格不要为每一对风格各训一个 CycleGAN。</strong> <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.109em;">N</span></span></span></span> 个域需要 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.109em;">N</span><span class="mopen">(</span><span class="mord mathnormal" style="margin-right:0.109em;">N</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">−</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord">1</span><span class="mclose">)</span></span></span></span> 个生成器。StarGAN 以及文字版的 Style Transformer 用一个模型加风格标签来处理多域转换。</li>
+<li><strong>把句子压进连续 latent space 并不容易。</strong> 文字是离散的，latent space 里有很多空洞，移动之后不一定还能解码出合法句子。这是解耦方法后来不如 CycleGAN 系列常见的一个原因。</li>
+<li><strong>内容也可以用离散文字表示。</strong> 删掉风格词，留下内容骨架，再按目标风格把词补回去。删除是离散操作，可以用强化学习学；先用分类器指出哪些词和风格有关，能给更好的初始化。</li>
+<li><strong>文章和摘要、两种语言、声音和文字，都可以看成两种“风格”。</strong> 前提是判别器真的能看到任务需要的那一层信息。若判别器只看到音色、口音这类信号特征，就学不会翻译。</li>
+<li><strong>自编码器如果不加噪声，会退化成复制。</strong> 有 attention 时，输入输出相同就可以直接抄过去。随机删词、打乱词序，才能迫使模型学会语言本身的结构。</li>
+<li><strong>两个语言各自做自编码，不代表它们的编码空间能互通。</strong> 交叉解码之前，要用判别器把两个 encoder 的分布拉近，并用回译约束循环一致。</li>
+<li><strong>回译可以被“错误但可逆”的对应骗过。</strong> How are you 被译成“再见”，再从“再见”转回 How are you，循环损失仍然很小。需要一个外部的、哪怕很弱的翻译模型来打破这种作弊，例如词对词翻译。</li>
+<li><strong>弱模型可以当初始化，然后迭代替换。</strong> 先用词向量对齐得到的词对词翻译提供伪对应，训练出更好的句子模型后，再把它固定成新的教师，反复 bootstrap。</li>
+<li><strong>无监督系统的生成器往往需要被限制能力。</strong> 无监督 ASR 里，generator 若能无视输入、自己编出通顺的音素序列，就能骗过判别器。RNN 特别容易这样做，所以 v2 用逐帧 DNN，再按音素段采样一个输出。</li>
+<li><strong>边界质量会决定无监督识别的上限。</strong> 用当前识别结果当伪标签训练 HMM，再用 HMM 更新音素边界，可以迭代下降 PER。</li>
+<li><strong>不要只因为错误率高就否定方向。</strong> v1 的 PER 76% 很差，但它不是随机结果。判断无监督方法有没有前途，要看它是否学到了超出随机或超出 trivial baseline 的结构。</li>
+<li><strong>评估指标要知道它量的是什么。</strong> ROUGE 和 BLEU 都主要看词面重叠，不直接衡量语义。ROUGE-1 是 unigram，ROUGE-2 是 bigram，ROUGE-L 是最长公共子序列。PER 是音素错误率，WER 是词错误率，都是越低越好。</li>
+</ol>
+<hr />
+<h2 id="12-公式与数字核对--口播勘误">12. 公式与数字核对 / 口播勘误</h2>
+<h3 id="121-公式">12.1 公式</h3>
+<p>本讲课件几乎没有写出完整训练公式，推导主要靠结构图。笔记中的加权和</p>
+<span class="katex-display"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8179em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord accent"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.6679em;"><span style="top:-3em;"><span class="pstrut" style="height:3em;"></span><span class="mord mathnormal">e</span></span><span style="top:-3.35em;"><span class="pstrut" style="height:3em;"></span><span class="accent-body" style="left:-0.1944em;"><span class="mord">~</span></span></span></span></span></span></span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.2806em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">t</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:2.3717em;vertical-align:-1.3217em;"></span><span class="mop op-limits"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.05em;"><span style="top:-1.8557em;margin-left:0em;"><span class="pstrut" style="height:3.05em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mathnormal mtight" style="margin-right:0.0359em;">v</span><span class="mrel mtight">∈</span><span class="mord mathnormal mtight" style="margin-right:0.2222em;">V</span></span></span></span><span style="top:-3.05em;"><span class="pstrut" style="height:3.05em;"></span><span><span class="mop op-symbol large-op">∑</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:1.3217em;"><span></span></span></span></span></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord"><span class="mord mathnormal">p</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.2806em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">t</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mopen">(</span><span class="mord mathnormal" style="margin-right:0.0359em;">v</span><span class="mclose">)</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord"><span class="mord mathnormal">e</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.1514em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight" style="margin-right:0.0359em;">v</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span></span>
+<p>是对老师口头说明的形式化：真实句子改用 word embedding，生成侧用 token distribution 对 embedding 做加权平均，使两边都落在连续的 embedding 空间里。</p>
+<p>Style Transformer 图中的三个损失按图面记号保留：</p>
+<ul>
+<li><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.9694em;vertical-align:-0.2861em;"></span><span class="mord"><span class="mord mathcal">L</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3361em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mathnormal mtight">se</span><span class="mord mathnormal mtight" style="margin-right:0.0197em;">l</span><span class="mord mathnormal mtight" style="margin-right:0.1076em;">f</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.2861em;"><span></span></span></span></span></span></span></span></span></span>：用原风格重构输入。</li>
+<li><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.9694em;vertical-align:-0.2861em;"></span><span class="mord"><span class="mord mathcal">L</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3361em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mathnormal mtight" style="margin-right:0.0359em;">cy</span><span class="mord mathnormal mtight">c</span><span class="mord mathnormal mtight" style="margin-right:0.0197em;">l</span><span class="mord mathnormal mtight">e</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.2861em;"><span></span></span></span></span></span></span></span></span></span>：转换后再转回原句。</li>
+<li><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.9694em;vertical-align:-0.2861em;"></span><span class="mord"><span class="mord mathcal">L</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3361em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mathnormal mtight">s</span><span class="mord mathnormal mtight">t</span><span class="mord mathnormal mtight" style="margin-right:0.0359em;">y</span><span class="mord mathnormal mtight" style="margin-right:0.0197em;">l</span><span class="mord mathnormal mtight">e</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.2861em;"><span></span></span></span></span></span></span></span></span></span>：判别器约束目标风格。</li>
+</ul>
+<p>多说话人 CycleGAN 的生成器数量按课件原文：</p>
+<span class="katex-display"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.7667em;vertical-align:-0.0833em;"></span><span class="mord mathnormal" style="margin-right:0.109em;">N</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">×</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mopen">(</span><span class="mord mathnormal" style="margin-right:0.109em;">N</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">−</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord">1</span><span class="mclose">)</span></span></span></span></span>
+<h3 id="122-数字核对">12.2 数字核对</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>项目</th>
+<th>数值</th>
+<th>依据</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>摘要 Supervised</td>
+<td>ROUGE-1 33.2，ROUGE-2 14.2，ROUGE-L 30.5</td>
+<td>slide 32</td>
+</tr>
+<tr>
+<td>摘要 Trivial</td>
+<td>21.9，7.7，20.5</td>
+<td>slide 32</td>
+</tr>
+<tr>
+<td>摘要 Unsupervised matched</td>
+<td>28.1，10.0，25.4</td>
+<td>slide 32</td>
+</tr>
+<tr>
+<td>摘要 Unsupervised no matched</td>
+<td>27.2，9.1，24.1</td>
+<td>slide 32</td>
+</tr>
+<tr>
+<td>监督摘要数据量</td>
+<td>300 万篇以上新闻及对应摘要</td>
+<td>口播</td>
+</tr>
+<tr>
+<td>无监督翻译对照</td>
+<td>10M 单语句 ≈ 监督 100K 句对</td>
+<td>slide 48</td>
+</tr>
+<tr>
+<td>VecMap 提出方法，完全无监督</td>
+<td>EN-IT 48.13，EN-DE 48.19，EN-FI 32.63</td>
+<td>slide 39</td>
+</tr>
+<tr>
+<td>监督词翻译词典规模</td>
+<td>5K</td>
+<td>口播</td>
+</tr>
+<tr>
+<td>TIMIT 监督 RNN Transducer</td>
+<td>PER 17.7</td>
+<td>slide 56</td>
+</tr>
+<tr>
+<td>TIMIT 监督 Standard HMMs</td>
+<td>PER 21.5</td>
+<td>slide 56</td>
+</tr>
+<tr>
+<td>Generator v1</td>
+<td>PER 76.0</td>
+<td>slide 56</td>
+</tr>
+<tr>
+<td>v2 Iteration 1 GAN</td>
+<td>Matched 48.6，Nonmatched 50.0</td>
+<td>slide 60</td>
+</tr>
+<tr>
+<td>v2 Iteration 1 HMM</td>
+<td>30.7，39.5</td>
+<td>slide 60</td>
+</tr>
+<tr>
+<td>v2 Iteration 2 GAN</td>
+<td>41.0，44.3</td>
+<td>slide 60</td>
+</tr>
+<tr>
+<td>v2 Iteration 2 HMM</td>
+<td>27.0，35.5</td>
+<td>slide 60</td>
+</tr>
+<tr>
+<td>v2 Iteration 3 GAN</td>
+<td>38.4，44.2</td>
+<td>slide 60</td>
+</tr>
+<tr>
+<td>v2 Iteration 3 HMM</td>
+<td>26.1，33.1</td>
+<td>slide 60</td>
+</tr>
+<tr>
+<td>Matched 数据量</td>
+<td>音频 4620，文字 4620</td>
+<td>slide 55</td>
+</tr>
+<tr>
+<td>Nonmatched 数据量</td>
+<td>音频 3620，文字 1000</td>
+<td>slide 55</td>
+</tr>
+<tr>
+<td>半监督</td>
+<td>100 小时标注，错误率 21.7 降到 18.7</td>
+<td>口播</td>
+</tr>
+<tr>
+<td>共享潜在空间</td>
+<td>LibriSpeech 76.3% WER；WSJ 加 2.5 小时成对资料 64.6% WER；LJ speech 加 20 分钟成对资料 11.7% PER</td>
+<td>slide 64</td>
+</tr>
+</tbody></table>
+</div><p>Iteration 3 的 HMM、Nonmatched 一格在录影画面底部被截到一部分，但仍可读出 <strong>33.1</strong>，与口播“从 50 降到 33”一致。</p>
+<h3 id="123-口播勘误与用词说明">12.3 口播勘误与用词说明</h3>
+<ul>
+<li>转写里多次把 text style transfer 识别成 textile transfer，把 CycleGAN 识别成 cycle get / scle，把 discriminator 识别成 diriminator，把 sample 识别成 simle，把 differentiable 识别成“违分”。笔记一律按课程术语写成文本风格迁移、CycleGAN、判别器、采样、可微。</li>
+<li>老师讲无监督翻译时，有几处口误说成“做摘要”。结合上下文和课件，这里指的是<strong>翻译</strong>：how are you 对应你好吗，goodbye 对应再见。</li>
+<li>口播把 FED 说成 FID / FED。课件写的是 <strong>FED</strong>，并且说明越小越好。</li>
+<li>口播把 ScratchGAN 说成 watch get / stch game。课件标题是 <strong>ScratchGAN</strong>，作者为 Cyprien de Masson d'Autume et al., arXiv 2019。</li>
+<li>口播把 ROUGE 说成 roach。课件写的是 <strong>ROUGE-1、ROUGE-2、ROUGE-L</strong>。</li>
+<li>口播把 BLEU 说成 blue。课件纵轴是 <strong>BLEU</strong>。</li>
+<li>口播把 TIMIT 说成 id。实验设定页写的是 <strong>TIMIT</strong>。</li>
+<li>口播把 HMM 说成 HAN / heat mark model。结果表写的是 <strong>HMM</strong>，Standard HMMs 的 PER 为 21.5。</li>
+<li>口播把 phoneme 说成风ny / 封ny，把 PER 说成封 error。笔记写成音素、音素错误率。</li>
+<li>半监督部分口播说“100 个小时”以及“从 21.7 压到 18.7 的 world”。按上下文，这里是 word error rate，不是本讲前面表格里的 PER。</li>
+<li>口播说“1990 年代 HMM 的错误率差不多是 33%”。课件历史曲线的纵轴是 <strong>Accuracy</strong>，1990 年附近大约在 66% 到 70%，对应错误率大约 30% 出头，与 33.1% 的对照一致。</li>
+<li>性别转换例子里，课件原文含有被星号遮住的脏话。笔记按课件保留遮罩，不补全。</li>
+<li>翻译结果表右下角有一格被画面水印挡住一部分。MLM / MLM 一行其余可见数字为 33.4、33.3、26.4、34.3、33.3，最后一列按可见数字记为 31.0；若只看被挡前的局部，不宜另行猜测。</li>
+</ul>
+</article>
+ <div class="adjacent"><a href="../24-nar-seq-gen/">上一节 <strong>非自回归序列生成</strong></a><a href="../26-coreference-resolution/">下一节 <strong>指代消解 →</strong></a></div>
+ </div><aside class="rail"><div><h3><svg aria-hidden="true" class="lucide lucide-list" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M3 5h.01" /> <path d="M3 12h.01" /> <path d="M3 19h.01" /> <path d="M8 5h13" /> <path d="M8 12h13" /> <path d="M8 19h13" /> </svg>本节目录</h3><nav class="toc" aria-label="本节目录"><a href="#本讲路线">本讲路线</a><a href="#1-什么是文本风格迁移">1. 什么是文本风格迁移</a><a href="#2-用-cyclegan-做文本风格迁移">2. 用 CycleGAN 做文本风格迁移</a><a href="#3-文字生成里的采样不可微">3. 文字生成里的采样不可微</a><a href="#4-cyclegan-做文本风格迁移的实际结果">4. CycleGAN 做文本风格迁移的实际结果</a><a href="#5-多种风格stargan-与-style-transformer">5. 多种风格：StarGAN 与 Style Transformer</a><a href="#6-另一大类特征解耦">6. 另一大类：特征解耦</a><a href="#7-风格可以比文风更广无监督摘要">7. 风格可以比“文风”更广：无监督摘要</a><a href="#8-无监督机器翻译">8. 无监督机器翻译</a><a href="#9-无监督语音识别">9. 无监督语音识别</a><a href="#10-本讲总结">10. 本讲总结</a><a href="#11-核心直觉与工程经验">11. 核心直觉与工程经验</a><a href="#12-公式与数字核对--口播勘误">12. 公式与数字核对 / 口播勘误</a></nav>
+ <a class="more" href="../"><svg aria-hidden="true" class="lucide lucide-library" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="m16 6 4 14" /> <path d="M12 6v14" /> <path d="M8 8v12" /> <path d="M4 4v16" /> </svg>系列全部课时</a></div></aside></div>
+ <button id="top" aria-label="返回页首" hidden><svg aria-hidden="true" class="lucide lucide-arrow-up" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="m5 12 7-7 7 7" /> <path d="M12 19V5" /> </svg></button>
+ <dialog id="zoom" aria-label="查看大图"><button aria-label="关闭大图"><svg aria-hidden="true" class="lucide lucide-x" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M18 6 6 18" /> <path d="m6 6 12 12" /> </svg></button><img alt=""></dialog></main>
+<footer class="wrap"><div><b>ML Notes</b> · 李宏毅课程学习笔记</div><div><a class="" href="https://speech.ee.ntu.edu.tw/~hylee/" target="_blank" rel="noopener noreferrer">李宏毅主页</a> <a class="" href="https://vangong1999.github.io/ai-inference/" target="_blank" rel="noopener noreferrer">AI Inference</a> <a class="" href="https://github.com/VanGong1999/hung-yi-lee-learning-notes" target="_blank" rel="noopener noreferrer">GitHub <svg aria-hidden="true" class="lucide lucide-arrow-up-right" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M7 7h10v10" /> <path d="M7 17 17 7" /> </svg></a></div></footer>
+<dialog id="searchBox" aria-label="搜索课程"><div class="search-box"><svg aria-hidden="true" class="lucide lucide-search" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="m21 21-4.34-4.34" /> <circle cx="11" cy="11" r="8" /> </svg><input type="search" autocomplete="off" placeholder="搜课程、概念或关键词" aria-label="搜索关键词" autofocus><button aria-label="关闭搜索"><svg aria-hidden="true" class="lucide lucide-x" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M18 6 6 18" /> <path d="m6 6 12 12" /> </svg></button></div><div class="results"></div></dialog>
+</body></html>

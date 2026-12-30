@@ -1,0 +1,718 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>多语言 BERT · 李宏毅机器学习笔记</title><meta name="description" content="只用英文标注训练，模型为什么也能做中文任务？看 Multilingual BERT 如何共享多语言表示，以及零样本跨语言迁移为什么会发生。">
+<link rel="canonical" href="https://vangong1999.github.io/hung-yi-lee-learning-notes/courses/dlhlp-2020/21-multilingual-bert/"><link rel="icon" href="../../../assets/book.svg">
+<script>try{if(localStorage.getItem("lee:theme")==="dark")document.documentElement.dataset.theme="dark"}catch{}</script>
+<link rel="stylesheet" href="../../../assets/katex.css">
+<link rel="stylesheet" href="../../../assets/site.css">
+<script defer src="../../../assets/index.js"></script><script defer src="../../../assets/app.js"></script>
+</head>
+<body data-base="../../../" data-path="courses/dlhlp-2020/21-multilingual-bert/">
+<a class="skip" href="#main">跳至正文</a>
+<header class="top"><div class="wrap bar">
+<a href="../../../" class="brand"><img src="../../../assets/book.svg" width="36" height="36" alt="">ML Notes</a>
+<nav><a href="../../../" >课程总览</a><a href="../../../lessons/" aria-current="page">课时索引</a><a href="../../../history/" >学习记录</a><a href="../../../about/" >关于</a></nav>
+<div class="actions"><button type="button" data-search aria-label="搜索课时"><svg aria-hidden="true" class="lucide lucide-search" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="m21 21-4.34-4.34" /> <circle cx="11" cy="11" r="8" /> </svg></button><button id="theme" aria-label="切换深浅模式"><svg aria-hidden="true" class="lucide lucide-moon" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401" /> </svg><svg aria-hidden="true" class="lucide lucide-sun" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <circle cx="12" cy="12" r="4" /> <path d="M12 2v2" /> <path d="M12 20v2" /> <path d="m4.93 4.93 1.41 1.41" /> <path d="m17.66 17.66 1.41 1.41" /> <path d="M2 12h2" /> <path d="M20 12h2" /> <path d="m6.34 17.66-1.41 1.41" /> <path d="m19.07 4.93-1.41 1.41" /> </svg></button><a class="github" href="https://github.com/VanGong1999/hung-yi-lee-learning-notes" target="_blank" rel="noopener noreferrer"><svg aria-hidden="true" class="lucide lucide-github" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M15 22v-4a4.8 4.8 0 0 0-1-3.5c3 0 6-2 6-5.5.08-1.25-.27-2.48-1-3.5.28-1.15.28-2.35 0-3.5 0 0-1 0-3 1.5-2.64-.5-5.36-.5-8 0C6 2 5 2 5 2c-.3 1.15-.3 2.35 0 3.5A5.403 5.403 0 0 0 4 9c0 3.5 3 5.5 6 5.5-.39.49-.68 1.05-.85 1.65-.17.6-.22 1.23-.15 1.85v4" /> <path d="M9 18c-4.51 2-5-2-7-2" /> </svg><span>GitHub</span></a></div>
+</div></header>
+<main id="main" class="wrap"><div class="progress"></div><div class="crumb"><a href="../../../">课程总览</a><svg aria-hidden="true" class="lucide lucide-chevron-right" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="m9 18 6-6-6-6" /> </svg><a href="../">人类语言处理深度学习</a></div>
+ <div class="reading"><div class="column">
+ <section class="lesson-head"><small class="eyebrow">第 21 讲 <i></i> 21 张配图</small><h1>多语言 BERT</h1><p>只用英文标注训练，模型为什么也能做中文任务？看 Multilingual BERT 如何共享多语言表示，以及零样本跨语言迁移为什么会发生。</p>
+ <div class="buttons"><a href="#notes" class="btn primary"><svg aria-hidden="true" class="lucide lucide-book-open" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M12 7v14" /> <path d="M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z" /> </svg>阅读笔记</a>
+ <a class="btn" href="https://www.youtube.com/watch?v=8rDN1jUI82g" target="_blank" rel="noopener noreferrer"><svg aria-hidden="true" class="lucide lucide-youtube" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M2.5 17a24.12 24.12 0 0 1 0-10 2 2 0 0 1 1.4-1.4 49.56 49.56 0 0 1 16.2 0A2 2 0 0 1 21.5 7a24.12 24.12 0 0 1 0 10 2 2 0 0 1-1.4 1.4 49.55 49.55 0 0 1-16.2 0A2 2 0 0 1 2.5 17" /> <path d="m10 15 5-3-5-3z" /> </svg>YouTube 原课<svg aria-hidden="true" class="lucide lucide-arrow-up-right" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M7 7h10v10" /> <path d="M7 17 17 7" /> </svg></a>
+ <a class="btn" href="https://speech.ee.ntu.edu.tw/~tlkagk/courses/DLHLP20/Multi%20(v2).pdf" target="_blank" rel="noopener noreferrer"><svg aria-hidden="true" class="lucide lucide-file-text" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z" /> <path d="M14 2v5a1 1 0 0 0 1 1h5" /> <path d="M10 9H8" /> <path d="M16 13H8" /> <path d="M16 17H8" /> </svg>讲义 PDF<svg aria-hidden="true" class="lucide lucide-arrow-up-right" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M7 7h10v10" /> <path d="M7 17 17 7" /> </svg></a></div>
+ 
+ </section>
+ <details class="mobile-toc"><summary>本节目录</summary><nav class="toc" aria-label="本节目录"><a href="#目录">目录</a><a href="#1-为什么需要-multilingual-bert联合预训练的极简做法">1. 为什么需要 Multilingual BERT？联合预训练的极简做法</a><a href="#2-zero-shot-跨语言迁移奇迹在英文微调直接考中文">2. Zero-shot 跨语言迁移奇迹：在英文微调，直接考中文</a><a href="#3-为什么跨语言能成功用-mrr-验证-cross-lingual-alignment">3. 为什么跨语言能成功？用 MRR 验证 Cross-lingual Alignment</a><a href="#4-跨语言对齐究竟是如何发生的共享词表假说与-fake-english-反例">4. 跨语言对齐究竟是如何发生的？共享词表假说与 Fake-English 反例</a><a href="#5-反转与悖论如果表征完全语言无关mbert-如何正确还原原语言">5. 反转与悖论：如果表征完全语言无关，mBERT 如何正确还原原语言？</a><a href="#6-提取语言身份向量均值相减实现零样本翻译与跨语言-nli-增强">6. 提取语言身份向量：均值相减实现「零样本翻译」与跨语言 NLI 增强</a><a href="#7-核心直觉与工程经验">7. 核心直觉与工程经验</a><a href="#8-公式与数字核对--口播勘误">8. 公式与数字核对 / 口播勘误</a></nav></details>
+ <div id="notes" class="tools"><b>课堂笔记</b><button id="mark" aria-pressed="false"><svg aria-hidden="true" class="lucide lucide-circle-check" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <circle cx="12" cy="12" r="10" /> <path d="m9 12 2 2 4-4" /> </svg><span>标为已读</span></button><button data-font="-1" aria-label="缩小字号">A−</button><button data-font="1" aria-label="放大字号">A+</button><button id="print" aria-label="打印或另存为 PDF" title="打印或另存为 PDF"><svg aria-hidden="true" class="lucide lucide-printer" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2" /> <path d="M6 9V3a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v6" /> <rect x="6" y="14" width="12" height="8" rx="1" /> </svg></button></div>
+ <article><blockquote>
+<p><strong>课程信息</strong>：国立台湾大学 李宏毅（Hung-yi Lee）《Deep Learning for Human Language Processing (DLHLP 2020)》
+<strong>视频链接</strong>：<a href="https://www.youtube.com/watch?v=8rDN1jUI82g">https://www.youtube.com/watch?v=8rDN1jUI82g</a>
+<strong>视频时长</strong>：39 分 14 秒
+<strong>核心主题</strong>：Multilingual BERT（mBERT）的联合预训练机制、Zero-shot 跨语言迁移奇迹（阅读理解 / NER / POS / XTREME）、跨语言表征对齐的定量度量（MRR）与数据量/模型架构分析、对齐成因假说与 Fake-English 反例实验、隐含语言身份信息（Language Identity）的发现、类比 GAN 属性向量的零样本「均值平移翻译」，以及测试期免重训的 Mean Difference Shifting（MDS）跨语言增强方法。</p>
+</blockquote>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_01.webp" alt="Multilingual BERT 课程封面" /></p>
+<hr />
+<h2 id="目录">目录</h2>
+<ol>
+<li><a href="#1-%E4%B8%BA%E4%BB%80%E4%B9%88%E9%9C%80%E8%A6%81-multilingual-bert%E8%81%94%E5%90%88%E9%A2%84%E8%AE%AD%E7%BB%83%E7%9A%84%E6%9E%81%E7%AE%80%E5%81%9A%E6%B3%95">为什么需要 Multilingual BERT？联合预训练的极简做法</a></li>
+<li><a href="#2-zero-shot-%E8%B7%A8%E8%AF%AD%E8%A8%80%E8%BF%81%E7%A7%BB%E5%A5%87%E8%BF%B9%E5%9C%A8%E8%8B%B1%E6%96%87%E5%BE%AE%E8%B0%83%E7%9B%B4%E6%8E%A5%E8%80%83%E4%B8%AD%E6%96%87">Zero-shot 跨语言迁移奇迹：在英文微调，直接考中文</a><ul>
+<li><a href="#21-zero-shot-reading-comprehensionsquad-%E5%88%B0-drcd">2.1 Zero-shot Reading Comprehension（SQuAD 到 DRCD）</a></li>
+<li><a href="#22-%E4%B8%AD%E8%8B%B1%E9%9F%A9%E8%B7%A8%E8%AF%AD%E8%A8%80-qa-%E7%9F%A9%E9%98%B5%E4%B8%8E%E6%9C%BA%E5%99%A8%E7%BF%BB%E8%AF%91%E5%9F%BA%E7%BA%BF%E5%AF%B9%E6%AF%94">2.2 中/英/韩跨语言 QA 矩阵与「机器翻译基线」对比</a></li>
+<li><a href="#23-%E8%B7%A8%E8%AF%AD%E8%A8%80%E8%BF%81%E7%A7%BB%E7%9A%84%E6%99%AE%E9%81%8D%E8%AF%81%E6%8D%AEnerpos%E8%AF%8D%E8%A1%A8%E9%87%8D%E5%90%88%E5%BA%A6%E4%B8%8E-xtreme-%E5%9F%BA%E5%87%86">2.3 跨语言迁移的普遍证据：NER、POS、词表重合度与 XTREME 基准</a></li>
+</ul>
+</li>
+<li><a href="#3-%E4%B8%BA%E4%BB%80%E4%B9%88%E8%B7%A8%E8%AF%AD%E8%A8%80%E8%83%BD%E6%88%90%E5%8A%9F%E7%94%A8-mrr-%E9%AA%8C%E8%AF%81-cross-lingual-alignment">为什么跨语言能成功？用 MRR 验证 Cross-lingual Alignment</a><ul>
+<li><a href="#31-%E8%B7%A8%E8%AF%AD%E8%A8%80%E8%AF%AD%E4%B9%89%E5%AF%B9%E9%BD%90%E5%81%87%E8%AF%B4%E4%B8%8E-contextualized-embedding-%E5%B9%B3%E5%9D%87%E6%B3%95">3.1 跨语言语义对齐假说与 Contextualized Embedding 平均法</a></li>
+<li><a href="#32-mean-reciprocal-rankmrr%E5%AE%9A%E9%87%8F%E8%AF%84%E6%B5%8B%E5%8D%8F%E8%AE%AE">3.2 Mean Reciprocal Rank（MRR）定量评测协议</a></li>
+<li><a href="#33-%E4%B8%A4%E5%A4%A7%E6%A0%B8%E5%BF%83%E5%AE%9E%E9%AA%8C%E7%BB%93%E8%AE%BA%E6%95%B0%E6%8D%AE%E8%A7%84%E6%A8%A1%E4%B8%8E-bert-%E6%9E%B6%E6%9E%84%E7%BC%BA%E4%B8%80%E4%B8%8D%E5%8F%AF">3.3 两大核心实验结论：数据规模与 BERT 架构缺一不可</a></li>
+</ul>
+</li>
+<li><a href="#4-%E8%B7%A8%E8%AF%AD%E8%A8%80%E5%AF%B9%E9%BD%90%E7%A9%B6%E7%AB%9F%E6%98%AF%E5%A6%82%E4%BD%95%E5%8F%91%E7%94%9F%E7%9A%84%E5%85%B1%E4%BA%AB%E8%AF%8D%E8%A1%A8%E5%81%87%E8%AF%B4%E4%B8%8E-fake-english-%E5%8F%8D%E4%BE%8B">跨语言对齐究竟是如何发生的？共享词表假说与 Fake-English 反例</a><ul>
+<li><a href="#41-%E4%BC%A0%E7%BB%9F%E7%9B%B4%E8%A7%89%E8%A7%A3%E9%87%8A%E5%85%B1%E4%BA%AB-tokencode-switching-%E4%B8%8E%E4%B8%AD%E4%BB%8B%E8%AF%AD%E8%A8%80">4.1 传统直觉解释：共享 Token、Code-Switching 与中介语言</a></li>
+<li><a href="#42-%E9%A2%A0%E8%A6%86%E7%9B%B4%E8%A7%89%E7%9A%84-fake-english-%E5%AE%9E%E9%AA%8Ck-et-al-iclr-2020">4.2 颠覆直觉的 Fake-English 实验（K et al., ICLR 2020）</a></li>
+</ul>
+</li>
+<li><a href="#5-%E5%8F%8D%E8%BD%AC%E4%B8%8E%E6%82%96%E8%AE%BA%E5%A6%82%E6%9E%9C%E8%A1%A8%E5%BE%81%E5%AE%8C%E5%85%A8%E8%AF%AD%E8%A8%80%E6%97%A0%E5%85%B3mbert-%E5%A6%82%E4%BD%95%E6%AD%A3%E7%A1%AE%E8%BF%98%E5%8E%9F%E5%8E%9F%E8%AF%AD%E8%A8%80">反转与悖论：如果表征完全语言无关，mBERT 如何正确还原原语言？</a><ul>
+<li><a href="#51-mlm-%E9%87%8D%E5%BB%BA%E7%9B%AE%E6%A0%87%E6%8E%A8%E5%AF%BC%E5%87%BA%E7%9A%84%E5%BF%85%E7%84%B6%E7%BB%93%E8%AE%BA%E8%A1%A8%E5%BE%81%E4%B8%AD%E5%BF%85%E5%90%AB%E8%AF%AD%E8%A8%80%E8%BA%AB%E4%BB%BD%E4%BF%A1%E6%81%AF">5.1 MLM 重建目标推导出的必然结论：表征中必含语言身份信息</a></li>
+<li><a href="#52-%E8%AF%AD%E7%B3%BB%E8%81%9A%E7%B1%BB%E8%AF%81%E6%8D%AElibovick%C3%BD-et-al-arxiv-2020">5.2 语系聚类证据（Libovický et al., arXiv 2020）</a></li>
+</ul>
+</li>
+<li><a href="#6-%E6%8F%90%E5%8F%96%E8%AF%AD%E8%A8%80%E8%BA%AB%E4%BB%BD%E5%90%91%E9%87%8F%E5%9D%87%E5%80%BC%E7%9B%B8%E5%87%8F%E5%AE%9E%E7%8E%B0%E9%9B%B6%E6%A0%B7%E6%9C%AC%E7%BF%BB%E8%AF%91%E4%B8%8E%E8%B7%A8%E8%AF%AD%E8%A8%80-nli-%E5%A2%9E%E5%BC%BA">提取语言身份向量：均值相减实现「零样本翻译」与跨语言 NLI 增强</a><ul>
+<li><a href="#61-%E6%9E%81%E7%AE%80%E8%AF%AD%E8%A8%80%E5%81%8F%E7%A7%BB%E5%90%91%E9%87%8F%E4%B8%AD%E6%96%87%E5%9D%87%E5%80%BC%E5%87%8F%E5%8E%BB%E8%8B%B1%E6%96%87%E5%9D%87%E5%80%BC">6.1 极简语言偏移向量：中文均值减去英文均值</a></li>
+<li><a href="#62-%E7%B1%BB%E6%AF%94-ganvae-%E7%9A%84-attribute-representation%E7%9F%AD%E5%8F%91%E5%8F%98%E9%95%BF%E5%8F%91">6.2 类比 GAN/VAE 的 Attribute Representation（短发变长发）</a></li>
+<li><a href="#63-%E5%AE%9E%E9%AA%8C%E9%AA%8C%E8%AF%81it-works%E7%BC%A9%E6%94%BE%E7%B3%BB%E6%95%B0%E6%8E%A7%E5%88%B6%E8%8B%B1%E8%AF%91%E4%B8%AD%E6%AF%94%E4%BE%8B">6.3 实验验证「It works!!!」：缩放系数控制英译中比例</a></li>
+<li><a href="#64-%E5%B7%A5%E7%A8%8B%E5%BA%94%E7%94%A8%E6%B5%8B%E8%AF%95%E6%9C%9F-mean-difference-shiftingmds%E6%8F%90%E5%8D%87%E8%B7%A8%E8%AF%AD%E8%A8%80-nli">6.4 工程应用：测试期 Mean Difference Shifting（MDS）提升跨语言 NLI</a></li>
+</ul>
+</li>
+<li><a href="#7-%E6%A0%B8%E5%BF%83%E7%9B%B4%E8%A7%89%E4%B8%8E%E5%B7%A5%E7%A8%8B%E7%BB%8F%E9%AA%8C">核心直觉与工程经验</a></li>
+<li><a href="#8-%E5%85%AC%E5%BC%8F%E4%B8%8E%E6%95%B0%E5%AD%97%E6%A0%B8%E5%AF%B9--%E5%8F%A3%E6%92%AD%E5%8B%98%E8%AF%AF">公式与数字核对 / 口播勘误</a></li>
+</ol>
+<hr />
+<h2 id="1-为什么需要-multilingual-bert联合预训练的极简做法">1. 为什么需要 Multilingual BERT？联合预训练的极简做法</h2>
+<p>全世界大约有 <strong>5,000 到 7,000 种语言</strong>。我们已经知道 BERT 是一个极其强大的预训练模型，只需预训练一次就能微调解决各式各样的 NLP 下游任务。但一个非常现实的问题随之而来：<strong>我们真的需要为每一种语言都单独训练一个 BERT 模型吗？</strong></p>
+<p>答案是<strong>不一定需要</strong>——我们可以只训练<strong>一个精通多国语言的 BERT 模型</strong>，这就是 <strong>Multilingual BERT（简称 Multi-BERT 或 mBERT）</strong>。</p>
+<p>它的训练方法出人意料地简单，<strong>完全不需要任何平行语料（Parallel Corpus / 翻译对照句对），也不需要显式的语言标签（Language ID）</strong>：</p>
+<ol>
+<li><strong>构建统一的大词表（Shared Vocabulary / Token Set）</strong>：由于中文、英文等不同语言拥有不同的 token（英文是 WordPiece 子词，中文通常是单字字符），训练 mBERT 只需准备一个<strong>足够大的联合词表</strong>，把所有参与训练的语言所包含的全部 token 合并在一起。</li>
+<li><strong>把多语言单语语料直接倒在一起做标准 MLM 预训练</strong>：<ul>
+<li>拿到英文句子（例如 <code>high</code>、<code>est</code>、<code>[Mask]</code>、<code>tain</code>），直接输入同一个 Multi-BERT，使用 <strong>Masked Language Modeling（MLM）</strong> 遮住部分 token 并要求模型重建原词；</li>
+<li>拿到中文句子（例如 <code>深</code>、<code>[Mask]</code>、<code>學</code>、<code>習</code>），同样直接输入<strong>同一个</strong> Multi-BERT，继续做相同的遮罩重建训练。</li>
+</ul>
+</li>
+</ol>
+<p>形式化地说，设参与预训练的语言集合为 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathcal">L</span></span></span></span>（Google 官方发布的 mBERT 覆盖 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord">∣</span><span class="mord mathcal">L</span><span class="mord">∣</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">104</span></span></span></span> 种语言的维基百科文本），各语言的单语语料为 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8333em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathcal" style="margin-right:0.0278em;">D</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3361em;"><span style="top:-2.55em;margin-left:-0.0278em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">ℓ</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span>，则 mBERT 的预训练目标只是所有语言标准 MLM 损失的联合优化：</p>
+<span class="katex-display"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord"><span class="mord mathcal">L</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3283em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord text mtight"><span class="mord mtight">mBERT</span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mopen">(</span><span class="mord mathnormal" style="margin-right:0.0278em;">θ</span><span class="mclose">)</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:3.6em;vertical-align:-1.55em;"></span><span class="mop op-limits"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.05em;"><span style="top:-1.8479em;margin-left:0em;"><span class="pstrut" style="height:3.05em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">ℓ</span><span class="mrel mtight">∈</span><span class="mord mathcal mtight">L</span></span></span></span><span style="top:-3.05em;"><span class="pstrut" style="height:3.05em;"></span><span><span class="mop op-symbol large-op">∑</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:1.3295em;"><span></span></span></span></span></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord"><span class="mord mathbb">E</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3283em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mathnormal mtight">x</span><span class="mrel mtight">∼</span><span class="mord mtight"><span class="mord mathcal mtight" style="margin-right:0.0278em;">D</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3448em;"><span style="top:-2.3488em;margin-left:-0.0278em;margin-right:0.0714em;"><span class="pstrut" style="height:2.5em;"></span><span class="sizing reset-size3 size1 mtight"><span class="mord mtight">ℓ</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.1512em;"><span></span></span></span></span></span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.2559em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="minner"><span class="mopen"><span class="delimsizing mult"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:2.05em;"><span style="top:-4.05em;"><span class="pstrut" style="height:5.6em;"></span><span style="width:0.667em;height:3.6em;"><svg xmlns="http://www.w3.org/2000/svg" width="0.667em" height="3.6em" viewBox="0 0 667 3600"><path d="M403 1759 V84 H666 V0 H319 V1759 v0 v1759 v84 h347 v-84
+H403z M403 1759 V0 H319 V1759 v0 v1759 v84 h84z"/></svg></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:1.55em;"><span></span></span></span></span></span></span><span class="mord">−</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mop op-limits"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.05em;"><span style="top:-1.809em;margin-left:0em;"><span class="pstrut" style="height:3.05em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mathnormal mtight">i</span><span class="mrel mtight">∈</span><span class="mord mathnormal mtight" style="margin-right:0.109em;">M</span><span class="mopen mtight">(</span><span class="mord mathnormal mtight">x</span><span class="mclose mtight">)</span></span></span></span><span style="top:-3.05em;"><span class="pstrut" style="height:3.05em;"></span><span><span class="mop op-symbol large-op">∑</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:1.516em;"><span></span></span></span></span></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mop">lo<span style="margin-right:0.0139em;">g</span></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.1389em;">P</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3361em;"><span style="top:-2.55em;margin-left:-0.1389em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight" style="margin-right:0.0278em;">θ</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:-0.1667em;"></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="minner"><span class="mopen delimcenter" style="top:0em;"><span class="delimsizing size1">(</span></span><span class="mord"><span class="mord mathnormal">x</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3117em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">i</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">∣</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mord"><span class="mord mathnormal">x</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3448em;"><span style="top:-2.5198em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">∖</span><span class="mord mathnormal mtight" style="margin-right:0.109em;">M</span><span class="mopen mtight">(</span><span class="mord mathnormal mtight">x</span><span class="mclose mtight">)</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.3552em;"><span></span></span></span></span></span></span><span class="mclose delimcenter" style="top:0em;"><span class="delimsizing size1">)</span></span></span><span class="mclose"><span class="delimsizing mult"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:2.05em;"><span style="top:-4.05em;"><span class="pstrut" style="height:5.6em;"></span><span style="width:0.667em;height:3.6em;"><svg xmlns="http://www.w3.org/2000/svg" width="0.667em" height="3.6em" viewBox="0 0 667 3600"><path d="M347 1759 V0 H0 V84 H263 V1759 v0 v1759 H0 v84 H347z
+M347 1759 V0 H263 V1759 v0 v1759 h84z"/></svg></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:1.55em;"><span></span></span></span></span></span></span></span></span></span></span></span>
+<p>其中 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.109em;">M</span><span class="mopen">(</span><span class="mord mathnormal">x</span><span class="mclose">)</span></span></span></span> 表示句子 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mord mathnormal">x</span></span></span></span> 中被遮罩的位置集合，所有语言<strong>共享全部 Transformer 参数 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6944em;"></span><span class="mord mathnormal" style="margin-right:0.0278em;">θ</span></span></span></span> 与统一词表</strong>。训练完成后，你就得到了一个天然会多国语言的 BERT。</p>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_02.webp" alt="Multi-lingual BERT 联合预训练示意图：中英文共用同一个 Multi-BERT 进行 MLM 遮罩重建" /></p>
+<hr />
+<h2 id="2-zero-shot-跨语言迁移奇迹在英文微调直接考中文">2. Zero-shot 跨语言迁移奇迹：在英文微调，直接考中文</h2>
+<p>训练一个多语言 BERT 相比于「每个语言各训一个单语 BERT」究竟有什么独特优势？研究人员发现，Google 开源的 <strong>104 种语言预训练 Multilingual BERT</strong> 展现出了一种极其神奇的能力——<strong>Zero-shot Cross-lingual Transfer（零样本跨语言迁移）</strong>。</p>
+<h3 id="21-zero-shot-reading-comprehensionsquad-到-drcd">2.1 Zero-shot Reading Comprehension（SQuAD 到 DRCD）</h3>
+<p>以**抽取式阅读理解 / 问答（Reading Comprehension / QA）**为例：</p>
+<ul>
+<li>BERT 仅仅做完预训练还不会直接解下游任务，必须用下游任务的标注数据进行微调（Fine-tune）。</li>
+<li>一条 QA 训练数据包含三要素：<strong>文章（Document）+ 问题（Query）+ 答案（Answer）</strong>。人工标注这类数据的成本非常高，很多低资源语言根本收集不到足够多的 QA 数据。</li>
+<li>假设我们手上<strong>只有英文的 QA 训练资料</strong>，把 mBERT 在英文 QA 数据上微调后，它自然能回答英文问题。</li>
+<li><strong>奇迹发生在测试阶段</strong>：把这个<strong>只在英文 QA 上微调过、从未见过任何中文 QA 标注数据</strong>的 mBERT，直接拿去做<strong>中文阅读理解测试（裸考）</strong>，它竟然可以直接给出高质量的中文答案！</li>
+</ul>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_03.webp" alt="Zero-shot Reading Comprehension 流程：104 种语言预训练，英文 QA 微调，直接测试中文 QA" /></p>
+<p>李宏毅老师展示了实验室同学（<strong>劉記良、許宗嫄</strong>，发表于 <strong>Hsu, Liu, et al., EMNLP 2019</strong>）的真实实验结果。实验使用的两个数据集分别是：</p>
+<ul>
+<li><strong>英文 QA 语料</strong>：<strong>SQuAD</strong></li>
+<li><strong>中文 QA 语料</strong>：<strong>DRCD</strong>（台达阅读理解数据集）</li>
+<li><strong>评测指标</strong>：<strong>EM（Exact Match，精确匹配率）</strong> 与 <strong>F1 Score</strong>（越高代表回答越准确；<strong>人类在 DRCD 上的 F1 分数为 93.30%</strong>）。</li>
+</ul>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Model</th>
+<th>Pre-train 语料</th>
+<th>Fine-tune 语料</th>
+<th>Test 语料</th>
+<th>EM (%)</th>
+<th>F1 (%)</th>
+<th>关键解读</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>QANet</strong></td>
+<td>none（无预训练）</td>
+<td>Chinese（DRCD）</td>
+<td>Chinese</td>
+<td>66.1</td>
+<td>78.1</td>
+<td>前 BERT 时代直接在中文 QA 上从头训练的强基线</td>
+</tr>
+<tr>
+<td><strong>BERT（单语中文）</strong></td>
+<td>Chinese</td>
+<td>Chinese（DRCD）</td>
+<td>Chinese</td>
+<td>82.0</td>
+<td>89.1</td>
+<td>单语中文预训练 + 中文微调，逼近人类 93.30%</td>
+</tr>
+<tr>
+<td><strong>mBERT</strong></td>
+<td>104 languages</td>
+<td>Chinese（DRCD）</td>
+<td>Chinese</td>
+<td>81.2</td>
+<td>88.7</td>
+<td>多语言容量分摊，略低于纯中文 BERT（-0.4 F1）</td>
+</tr>
+<tr>
+<td><strong>mBERT（Zero-shot）</strong></td>
+<td>104 languages</td>
+<td><strong>English（SQuAD）</strong></td>
+<td><strong>Chinese</strong></td>
+<td><strong>63.3</strong></td>
+<td><strong>78.8</strong></td>
+<td><strong>从未见过中文 QA，裸考 F1 达 78.8，超过中文监督训练的 QANet（78.1）！</strong></td>
+</tr>
+<tr>
+<td><strong>mBERT（联合微调）</strong></td>
+<td>104 languages</td>
+<td><strong>Chinese + English</strong></td>
+<td>Chinese</td>
+<td><strong>82.6</strong></td>
+<td><strong>90.1</strong></td>
+<td><strong>中英文 QA 联合微调取得全场最高分，甚至超过单语中文 BERT（89.1）</strong></td>
+</tr>
+</tbody></table>
+</div><p>这一组数字极具冲击力：</p>
+<ol>
+<li><strong>Zero-shot 裸考击败前代有监督模型</strong>：mBERT 在预训练时只读过中文普通句子，微调时只看过英文 SQuAD，直接考中文 DRCD 就拿到 <strong>78.8% F1</strong>，比专门在中文 DRCD 上监督训练的 QANet（<strong>78.1% F1</strong>）还要高出 0.7 个百分点。</li>
+<li><strong>跨语言数据增广增益</strong>：当同时用中文 + 英文 QA 数据微调 mBERT 时，F1 飙升至 <strong>90.1%</strong>（EM 82.6%），<strong>反超了纯中文预训练的中文 BERT（89.1%）</strong>，说明跨语言迁移不仅能做零样本，还能在有标注语言上借用英文标注数据进一步提分。</li>
+</ol>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_04.webp" alt="Zero-shot Reading Comprehension 实验表格：SQuAD 与 DRCD 上的 QANet 与 BERT 对比" /></p>
+<hr />
+<h3 id="22-中英韩跨语言-qa-矩阵与机器翻译基线对比">2.2 中/英/韩跨语言 QA 矩阵与「机器翻译基线」对比</h3>
+<p>面对「只有 A 语言 QA 标注数据，却要测试 B 语言」的场景，工程师最直觉的 Baseline 往往不是用 mBERT，而是<strong>先用机器翻译把训练数据翻译过去（Translate-Train）</strong>。研究团队（<strong>Hsu, Liu, et al., EMNLP 2019</strong>）在 <strong>英文、中文、韩文</strong> 三种语言的 QA 语料上做了系统对比。</p>
+<h4 id="实验一三语两两-zero-shot-迁移矩阵em--f1">实验一：三语两两 Zero-shot 迁移矩阵（EM / F1）</h4>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Train \ Test</th>
+<th>English</th>
+<th>Chinese</th>
+<th>Korean</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>English</strong></td>
+<td><strong>81.2 / 88.6</strong></td>
+<td>63.3 / 78.8</td>
+<td>49.2 / 69.3</td>
+</tr>
+<tr>
+<td><strong>Chinese</strong></td>
+<td>34.1 / 53.8</td>
+<td><strong>81.2 / 88.7</strong></td>
+<td><strong>56.4 / 78.2</strong></td>
+</tr>
+<tr>
+<td><strong>Korean</strong></td>
+<td>58.5 / 68.4</td>
+<td><strong>73.4 / 82.7</strong></td>
+<td><strong>69.4 / 89.3</strong></td>
+</tr>
+</tbody></table>
+</div><p>观察亮点：</p>
+<ul>
+<li><strong>对角线（同语种训练与测试）永远最高</strong>，符合直觉；</li>
+<li><strong>非对角线（跨语言零样本）普遍表现不俗</strong>，尤其是<strong>中文与韩文之间的双向迁移特别强</strong>：用韩文训练直接考中文拿到 <strong>73.4 / 82.7</strong>，用中文训练直接考韩文拿到 <strong>56.4 / 78.2</strong>，说明语言亲缘或文化/词汇结构接近时迁移效果更加显著。</li>
+</ul>
+<h4 id="实验二把中文训练数据用-google-translate-翻译成多语后再训练结果反而变差">实验二：把中文训练数据用 Google Translate 翻译成多语后再训练，结果反而变差！</h4>
+<p>表中 <code>Zh</code> 表示直接用原始中文 QA 微调 mBERT；<code>Zh-En</code>、<code>Zh-Fr</code>、<code>Zh-Jp</code>、<code>Zh-Kr</code> 表示将中文 QA 数据经 <strong>Google Translate</strong> 翻译成对应语言后再微调：</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Train \ Test</th>
+<th>English</th>
+<th>Chinese</th>
+<th>Korean</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>Zh（原始中文直接跨语言）</strong></td>
+<td><strong>34.1 / 53.8</strong></td>
+<td><strong>81.2 / 88.7</strong></td>
+<td><strong>56.4 / 78.2</strong></td>
+</tr>
+<tr>
+<td><strong>Zh-En（中文译英文）</strong></td>
+<td>26.6 / 44.1</td>
+<td>57.7 / 71.1</td>
+<td>40.5 / 59.5</td>
+</tr>
+<tr>
+<td><strong>Zh-Fr（中文译法文）</strong></td>
+<td>23.4 / 39.8</td>
+<td>44.9 / 62.0</td>
+<td>39.6 / 59.9</td>
+</tr>
+<tr>
+<td><strong>Zh-Jp（中文译日文）</strong></td>
+<td>25.5 / 42.6</td>
+<td>60.9 / 72.4</td>
+<td>44.9 / 65.7</td>
+</tr>
+<tr>
+<td><strong>Zh-Kr（中文译韩文）</strong></td>
+<td>26.5 / 42.2</td>
+<td>58.2 / 69.5</td>
+<td>47.4 / 67.7</td>
+</tr>
+</tbody></table>
+</div><p><strong>惊人结论</strong>：哪怕目标测试语言是英文，把中文训练资料翻译成英文（<code>Zh-En</code>）再训练，在英文测试集上只有 <strong>26.6 / 44.1</strong>，<strong>竟然明显输给直接用中文微调 mBERT 裸考英文（34.1 / 53.8）</strong>！同样地，把中文译成韩文（<code>Zh-Kr</code>）去考韩文拿到 <strong>47.4 / 67.7</strong>，也远不如直接用原始中文微调去考韩文（<strong>56.4 / 78.2</strong>）。</p>
+<ul>
+<li><strong>原因分析</strong>：机器翻译（尤其是 QA 任务中文章与答案 span 对齐极易出错）引入的翻译噪声和错误代价太大；<strong>与其把数据翻译错再去训练，不如直接让 mBERT 在高质量原语数据上微调并做跨语言迁移</strong>。</li>
+<li><strong>课堂问答（08:06）</strong>：<ul>
+<li><strong>学生提问</strong>：老师，这边有去看翻译结果的 BLEU score 吗？</li>
+<li><strong>老师回答</strong>：没有量 BLEU score。这里的翻译是直接调用现成的 <strong>Google Translate</strong>（不是自己训练的翻译模型）；而且仔细想想，QA 语料本身并没有目标语言的人工参考译文（Ground Truth Translation），所以也无从计算 BLEU 分数，当时就是直接跑 Google Translate 作为实用基线。</li>
+</ul>
+</li>
+</ul>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_05.webp" alt="Multi-BERT 中英韩跨语言 QA 矩阵以及 Google Translate 翻译训练对比表" /></p>
+<hr />
+<h3 id="23-跨语言迁移的普遍证据nerpos词表重合度与-xtreme-基准">2.3 跨语言迁移的普遍证据：NER、POS、词表重合度与 XTREME 基准</h3>
+<p>Zero-shot 跨语言迁移绝非阅读理解独有的现象，而是在整个 NLP 领域普遍成立的规律：</p>
+<ol>
+<li><strong>命名实体识别（NER）与词性标注（POS）——Pires et al., ACL 2019</strong>：<ul>
+<li><strong>Table 1（CoNLL 数据集 NER F1）</strong>：在英文（EN）微调后，零样本测试德语（DE）69.74、荷兰语（NL）77.36、西班牙语（ES）73.59（英文自身 90.70）；在德/荷/西语上微调也同样能双向迁移。</li>
+<li><strong>Table 2（UD 语言子集 POS 准确率）</strong>：在英文（EN）微调后，零样本测试德语（DE）89.40%、西班牙语（ES）85.91%、意大利语（IT）91.60%（英文自身 96.82%）。</li>
+</ul>
+</li>
+<li><strong>五类任务的系统评测与 WordPiece 重合度分析——Wu et al., EMNLP 2019</strong>：<ul>
+<li>在 <strong>MLDoc（文档分类）、XNLI（自然语言推理）、NER、POS、Dependency Parsing（依存句法分析）</strong> 五个任务上统一「英文训练、多语言测试」。</li>
+<li>横轴是<strong>测试语言与英文训练集之间共享 WordPiece 子词的重合比例（Percentage of observed WordPiece of test in English train）</strong>，纵轴是任务得分，分别按 Type（词类）和 Token（词例）统计：<ul>
+<li><strong>总体趋势</strong>：共享子词越多（越靠右、与英文越接近），跨语言迁移表现通常越好（如 NER 上 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.0077em;">R</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.8389em;vertical-align:-0.1944em;"></span><span class="mord">0.99</span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord mathnormal">p</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">0.0014</span></span></span></span>；MLDoc 上 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.0077em;">R</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.8389em;vertical-align:-0.1944em;"></span><span class="mord">0.8</span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord mathnormal">p</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">0.017</span></span></span></span>）。</li>
+<li><strong>重要反例</strong>：在 <strong>XNLI</strong> 任务上，按 Type 统计的相关系数仅为 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.0077em;">R</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.8389em;vertical-align:-0.1944em;"></span><span class="mord">−</span><span class="mord">0.036</span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord mathnormal">p</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">0.9</span></span></span></span>（按 Token 为 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.0077em;">R</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.8389em;vertical-align:-0.1944em;"></span><span class="mord">0.36</span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord mathnormal">p</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">0.18</span></span></span></span>），说明<strong>词表重合度高并不总是决定性因素，很多与英文差异极大的语言依然能迁移成功</strong>。</li>
+</ul>
+</li>
+</ul>
+</li>
+</ol>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_06.webp" alt="多任务跨语言迁移证据：Pires et al. ACL 2019 的 NER/POS 表格与 Wu et al. EMNLP 2019 的词表重合度相关性散点图" /></p>
+<ol start="3">
+<li><strong>行业标准基准 XTREME——Hu et al., arXiv 2020（Google）</strong>：<ul>
+<li>因为跨语言迁移已成为学界共识（Common Sense），Google 专门推出了标准评测集 <strong>XTREME</strong>（<strong>Cross-lingual TRansfer Evaluation of Multilingual Encoders</strong>，网址 <code>https://sites.research.google/xtreme</code>）。（李宏毅老师还调侃了一句：XTREME 这名字好像跟芝麻街 BERT 家族没啥谐音梗关系了。）</li>
+<li><strong>覆盖规模</strong>：<strong>40 种语言 × 9 个任务</strong>，统一规则是<strong>只在英文上训练，然后在其余 39 种语言上做 Zero-shot 测试</strong>，汇总为一个 <strong>Combined Score</strong>。</li>
+<li><strong>四大类、九项任务</strong>：<ul>
+<li><strong>Sentence Classification（句子分类）</strong>：<code>XNLI</code>、<code>PAWS-X</code></li>
+<li><strong>Structured Prediction（结构化预测）</strong>：<code>POS</code>、<code>NER</code></li>
+<li><strong>Sentence Retrieval（句子检索）</strong>：<code>BUCC</code>、<code>Tatoeba</code></li>
+<li><strong>Question Answering（问答）</strong>：<code>XQuAD</code>、<code>MLQA</code>、<code>TyDiQA</code></li>
+</ul>
+</li>
+</ul>
+</li>
+</ol>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_07.webp" alt="XTREME 跨语言基准架构图：40 种语言、4 大类 9 项任务" /></p>
+<hr />
+<h2 id="3-为什么跨语言能成功用-mrr-验证-cross-lingual-alignment">3. 为什么跨语言能成功？用 MRR 验证 Cross-lingual Alignment</h2>
+<h3 id="31-跨语言语义对齐假说与-contextualized-embedding-平均法">3.1 跨语言语义对齐假说与 Contextualized Embedding 平均法</h3>
+<p>既然在英文上训练的模型能够直接解中文任务，最自然的核心假说是：<strong>mBERT 在内部隐空间中抹掉了不同语言的表层差异，只保留了纯粹的语义信息，从而实现了 Cross-lingual Alignment（跨语言对齐）</strong>。</p>
+<p>具体而言，对 mBERT 来说，中文的「兔」和英文的 <code>rabbit</code>、中文的「魚」和英文的 <code>fish</code>、中文的「跳」和英文的 <code>jump</code>、中文的「游」和英文的 <code>swim</code>，它们对应的 embedding 向量在空间中可能非常接近。如果不同语言在 mBERT 眼中「本质上都是同一种语言」，那么只要用一种语言教会它解题，它自然就会在所有语言上解题。</p>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_08.webp" alt="Cross-lingual Alignment 假说示意图：中英文同义词在 mBERT 向量空间中彼此靠近" /></p>
+<h3 id="32-mean-reciprocal-rankmrr定量评测协议">3.2 Mean Reciprocal Rank（MRR）定量评测协议</h3>
+<p>为了严格检验「mBERT 是否真的把不同语言的同义词对齐在了一起」，研究团队（以下实验来自<strong>許宗嫄同学硕士论文口试投影片</strong>）设计了一套基于**双语词典（Bi-lingual Dictionary）**的定量评测流程：</p>
+<ol>
+<li><strong>从上下文向量聚合出词级别静态表征</strong>：<ul>
+<li>由于 BERT 输出的是 <strong>Contextualized Embedding（上下文相关表征）</strong>，同一个词在不同语境下向量不同（例如 <code>take off the train</code> 中的火车、<code>with unsupervised train#ing</code> 中的训练、<code>train my dog to catch fish</code> 中的训狗，在空间中分布在三个不同蓝色点）。</li>
+<li>因此，对每一个英文词 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mord mathnormal" style="margin-right:0.0269em;">w</span></span></span></span> 或中文字符 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mord mathnormal">c</span></span></span></span>，我们在语料中收集它在所有出现上下文中的 BERT 隐藏层向量，<strong>取平均以消除上下文差异</strong>，得到代表该词的中心向量（图中红点）：<span class="katex-display"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord accent"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.5812em;"><span style="top:-3em;"><span class="pstrut" style="height:3em;"></span><span class="mord mathbf">e</span></span><span style="top:-3.0134em;"><span class="pstrut" style="height:3em;"></span><span class="accent-body" style="left:-0.25em;"><span class="mord">ˉ</span></span></span></span></span></span></span><span class="mopen">(</span><span class="mord mathnormal" style="margin-right:0.0269em;">w</span><span class="mclose">)</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:2.8374em;vertical-align:-1.516em;"></span><span class="mord"><span class="mopen nulldelimiter"></span><span class="mfrac"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.3214em;"><span style="top:-2.314em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord">∣</span><span class="mord mathnormal" style="margin-right:0.0715em;">C</span><span class="mopen">(</span><span class="mord mathnormal" style="margin-right:0.0269em;">w</span><span class="mclose">)</span><span class="mord">∣</span></span></span><span style="top:-3.23em;"><span class="pstrut" style="height:3em;"></span><span class="frac-line" style="border-bottom-width:0.04em;"></span></span><span style="top:-3.677em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord">1</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.936em;"><span></span></span></span></span></span><span class="mclose nulldelimiter"></span></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mop op-limits"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.05em;"><span style="top:-1.809em;margin-left:0em;"><span class="pstrut" style="height:3.05em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mathnormal mtight">u</span><span class="mrel mtight">∈</span><span class="mord mathnormal mtight" style="margin-right:0.0715em;">C</span><span class="mopen mtight">(</span><span class="mord mathnormal mtight" style="margin-right:0.0269em;">w</span><span class="mclose mtight">)</span></span></span></span><span style="top:-3.05em;"><span class="pstrut" style="height:3.05em;"></span><span><span class="mop op-symbol large-op">∑</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:1.516em;"><span></span></span></span></span></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord mathbf">h</span><span class="mopen">(</span><span class="mord mathnormal" style="margin-right:0.0269em;">w</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">∣</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal">u</span><span class="mclose">)</span></span></span></span></span>
+</li>
+</ul>
+</li>
+<li><strong>计算跨语言余弦相似度矩阵</strong>：<ul>
+<li>构造一个矩阵，行是英文词（<code>year</code>、<code>month</code>、<code>and</code>、<code>village</code>、<code>man</code>、<code>big</code>、<code>he</code>...），列是中文字符（<code>年</code>、<code>月</code>、<code>和</code>、<code>村</code>、<code>人</code>、<code>大</code>、<code>他</code>...），每个单元格填入两者表征向量的 <strong>Cosine Similarity（余弦相似度）</strong>：<span class="katex-display"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1.0361em;vertical-align:-0.2861em;"></span><span class="mop"><span class="mord mathrm">sim</span></span><span class="mspace" style="margin-right:-0.1667em;"></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="minner"><span class="mopen delimcenter" style="top:0em;">(</span><span class="mord accent"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.5812em;"><span style="top:-3em;"><span class="pstrut" style="height:3em;"></span><span class="mord mathbf">e</span></span><span style="top:-3.0134em;"><span class="pstrut" style="height:3em;"></span><span class="accent-body" style="left:-0.25em;"><span class="mord">ˉ</span></span></span></span></span></span></span><span class="mopen">(</span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0269em;">w</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3117em;"><span style="top:-2.55em;margin-left:-0.0269em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">i</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mclose">)</span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord accent"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.5812em;"><span style="top:-3em;"><span class="pstrut" style="height:3em;"></span><span class="mord mathbf">e</span></span><span style="top:-3.0134em;"><span class="pstrut" style="height:3em;"></span><span class="accent-body" style="left:-0.25em;"><span class="mord">ˉ</span></span></span></span></span></span></span><span class="mopen">(</span><span class="mord"><span class="mord mathnormal">c</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3117em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight" style="margin-right:0.0572em;">j</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.2861em;"><span></span></span></span></span></span></span><span class="mclose">)</span><span class="mclose delimcenter" style="top:0em;">)</span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:2.4982em;vertical-align:-0.9721em;"></span><span class="mord"><span class="mopen nulldelimiter"></span><span class="mfrac"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.5261em;"><span style="top:-2.314em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord">∥</span><span class="mord accent"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.5812em;"><span style="top:-3em;"><span class="pstrut" style="height:3em;"></span><span class="mord mathbf">e</span></span><span style="top:-3.0134em;"><span class="pstrut" style="height:3em;"></span><span class="accent-body" style="left:-0.25em;"><span class="mord">ˉ</span></span></span></span></span></span></span><span class="mopen">(</span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0269em;">w</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3117em;"><span style="top:-2.55em;margin-left:-0.0269em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">i</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mclose">)</span><span class="mord"><span class="mord">∥</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord">∥</span><span class="mord accent"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.5812em;"><span style="top:-3em;"><span class="pstrut" style="height:3em;"></span><span class="mord mathbf">e</span></span><span style="top:-3.0134em;"><span class="pstrut" style="height:3em;"></span><span class="accent-body" style="left:-0.25em;"><span class="mord">ˉ</span></span></span></span></span></span></span><span class="mopen">(</span><span class="mord"><span class="mord mathnormal">c</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3117em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight" style="margin-right:0.0572em;">j</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.2861em;"><span></span></span></span></span></span></span><span class="mclose">)</span><span class="mord"><span class="mord">∥</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span><span style="top:-3.23em;"><span class="pstrut" style="height:3em;"></span><span class="frac-line" style="border-bottom-width:0.04em;"></span></span><span style="top:-3.677em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord accent"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.5812em;"><span style="top:-3em;"><span class="pstrut" style="height:3em;"></span><span class="mord mathbf">e</span></span><span style="top:-3.0134em;"><span class="pstrut" style="height:3em;"></span><span class="accent-body" style="left:-0.25em;"><span class="mord">ˉ</span></span></span></span></span></span></span><span class="mopen">(</span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0269em;">w</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3117em;"><span style="top:-2.55em;margin-left:-0.0269em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">i</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mclose"><span class="mclose">)</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8491em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">⊤</span></span></span></span></span></span></span></span><span class="mord accent"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.5812em;"><span style="top:-3em;"><span class="pstrut" style="height:3em;"></span><span class="mord mathbf">e</span></span><span style="top:-3.0134em;"><span class="pstrut" style="height:3em;"></span><span class="accent-body" style="left:-0.25em;"><span class="mord">ˉ</span></span></span></span></span></span></span><span class="mopen">(</span><span class="mord"><span class="mord mathnormal">c</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3117em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight" style="margin-right:0.0572em;">j</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.2861em;"><span></span></span></span></span></span></span><span class="mclose">)</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.9721em;"><span></span></span></span></span></span><span class="mclose nulldelimiter"></span></span></span></span></span></span>
+</li>
+</ul>
+</li>
+</ol>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_09.webp" alt="MRR 评测第一步：对上下文相关向量取平均后计算中英文 Cosine Similarity 矩阵" /></p>
+<ol start="3">
+<li><strong>查双语词典并计算倒数排名（Reciprocal Rank）</strong>：<ul>
+<li>准备一份人工双语词典 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.0278em;">D</span></span></span></span>（例如 <code>year ↔ 年</code>、<code>month ↔ 月</code>、<code>village ↔ 村</code>、<code>big ↔ 大</code>）。</li>
+<li>对每个英文词 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.5806em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0269em;">w</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3117em;"><span style="top:-2.55em;margin-left:-0.0269em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">i</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span>，将其对应行与所有中文候选词的余弦相似度从高到低排序，查出正确翻译 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.9474em;vertical-align:-0.2587em;"></span><span class="mord"><span class="mord mathnormal">c</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.6887em;"><span style="top:-2.4413em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">i</span></span></span><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mbin mtight">∗</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.2587em;"><span></span></span></span></span></span></span></span></span></span> 排在第几名，记为 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8444em;vertical-align:-0.15em;"></span><span class="mop"><span class="mop"><span class="mord mathrm">rank</span></span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3117em;"><span style="top:-2.55em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">i</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span>：<ul>
+<li>例如 <code>year</code> 这一行中，<code>年</code> 的相似度 0.7 排第 <strong>1</strong> 名，得分 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.3669em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:1.1901em;vertical-align:-0.345em;"></span><span class="mord"><span class="mopen nulldelimiter"></span><span class="mfrac"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.8451em;"><span style="top:-2.655em;"><span class="pstrut" style="height:3em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">1</span></span></span></span><span style="top:-3.23em;"><span class="pstrut" style="height:3em;"></span><span class="frac-line" style="border-bottom-width:0.04em;"></span></span><span style="top:-3.394em;"><span class="pstrut" style="height:3em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">1</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.345em;"><span></span></span></span></span></span><span class="mclose nulldelimiter"></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">1.0</span></span></span></span>；</li>
+<li>例如 <code>month</code> 这一行中，相似度最高的是 <code>村</code>（0.8）、其次是 <code>和</code>（0.7），正确翻译 <code>月</code>（0.6）排第 <strong>3</strong> 名，因此得分 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.3669em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:1.1901em;vertical-align:-0.345em;"></span><span class="mord"><span class="mopen nulldelimiter"></span><span class="mfrac"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.8451em;"><span style="top:-2.655em;"><span class="pstrut" style="height:3em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">3</span></span></span></span><span style="top:-3.23em;"><span class="pstrut" style="height:3em;"></span><span class="frac-line" style="border-bottom-width:0.04em;"></span></span><span style="top:-3.394em;"><span class="pstrut" style="height:3em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">1</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.345em;"><span></span></span></span></span></span><span class="mclose nulldelimiter"></span></span></span></span></span>。</li>
+</ul>
+</li>
+</ul>
+</li>
+</ol>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_10.webp" alt="MRR 评测第二步：对照双语词典找到正确翻译的排名并计算倒数得分" /></p>
+<ol start="4">
+<li><strong>对所有词对取平均得到 Mean Reciprocal Rank（MRR）</strong>：</li>
+</ol>
+<span class="katex-display"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord text"><span class="mord">MRR</span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:2.888em;vertical-align:-1.5666em;"></span><span class="mord"><span class="mopen nulldelimiter"></span><span class="mfrac"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.3214em;"><span style="top:-2.314em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord">∣</span><span class="mord mathnormal" style="margin-right:0.0278em;">D</span><span class="mord">∣</span></span></span><span style="top:-3.23em;"><span class="pstrut" style="height:3em;"></span><span class="frac-line" style="border-bottom-width:0.04em;"></span></span><span style="top:-3.677em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord">1</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.936em;"><span></span></span></span></span></span><span class="mclose nulldelimiter"></span></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mop op-limits"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.05em;"><span style="top:-1.809em;margin-left:0em;"><span class="pstrut" style="height:3.05em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mopen mtight">(</span><span class="mord mtight"><span class="mord mathnormal mtight" style="margin-right:0.0269em;">w</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3281em;"><span style="top:-2.357em;margin-left:-0.0269em;margin-right:0.0714em;"><span class="pstrut" style="height:2.5em;"></span><span class="sizing reset-size3 size1 mtight"><span class="mord mathnormal mtight">i</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.143em;"><span></span></span></span></span></span></span><span class="mpunct mtight">,</span><span class="mord mtight"><span class="mord mathnormal mtight">c</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.6771em;"><span style="top:-2.1777em;margin-left:0em;margin-right:0.0714em;"><span class="pstrut" style="height:2.5em;"></span><span class="sizing reset-size3 size1 mtight"><span class="mord mathnormal mtight">i</span></span></span><span style="top:-2.8448em;margin-right:0.0714em;"><span class="pstrut" style="height:2.5em;"></span><span class="sizing reset-size3 size1 mtight"><span class="mbin mtight">∗</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.3223em;"><span></span></span></span></span></span></span><span class="mclose mtight">)</span><span class="mrel mtight">∈</span><span class="mord mathnormal mtight" style="margin-right:0.0278em;">D</span></span></span></span><span style="top:-3.05em;"><span class="pstrut" style="height:3.05em;"></span><span><span class="mop op-symbol large-op">∑</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:1.5666em;"><span></span></span></span></span></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord"><span class="mopen nulldelimiter"></span><span class="mfrac"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.3214em;"><span style="top:-2.314em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mop"><span class="mord mathrm">rank</span></span><span class="mspace" style="margin-right:-0.1667em;"></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="minner"><span class="mopen delimcenter" style="top:0em;">(</span><span class="mord"><span class="mord mathnormal">c</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.6705em;"><span style="top:-2.4231em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">i</span></span></span><span style="top:-3.0448em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mbin mtight">∗</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.2769em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">∣</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0269em;">w</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3117em;"><span style="top:-2.55em;margin-left:-0.0269em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">i</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mclose delimcenter" style="top:0em;">)</span></span></span></span><span style="top:-3.23em;"><span class="pstrut" style="height:3em;"></span><span class="frac-line" style="border-bottom-width:0.04em;"></span></span><span style="top:-3.677em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord">1</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.9629em;"><span></span></span></span></span></span><span class="mclose nulldelimiter"></span></span></span></span></span></span>
+<p><strong>MRR 分数的直觉意义</strong>：MRR 越高（上限为 1），代表跨语言对齐越好。如果一个语言对的 <strong>MRR 超过 0.5</strong>，考虑到排第 2 名才得 0.5 分、排第 3 名只有 0.33 分，这意味着<strong>绝大多数词汇在跨语言检索中不是排第 1 名就是排第 2 名</strong>，这是极其惊人的对齐精度！</p>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_11.webp" alt="MRR 评测第三步：汇总所有词对的倒数排名取平均得到最终 MRR" /></p>
+<hr />
+<h3 id="33-两大核心实验结论数据规模与-bert-架构缺一不可">3.3 两大核心实验结论：数据规模与 BERT 架构缺一不可</h3>
+<p>团队用上述 MRR 指标评测了英文与 <strong>10 种其他语言</strong>（<code>de</code> 德语、<code>es</code> 西班牙语、<code>ar</code> 阿拉伯语、<code>el</code> 希腊语、<code>fr</code> 法语、<code>hi</code> 印地语、<code>ru</code> 俄语、<code>th</code> 泰语、<code>vi</code> 越南语、<code>zh</code> 中文）之间的对齐程度，对比了 7 个模型：<strong>GloVe (200k / 1000k)</strong>、<strong>Word2Vec (200k / 1000k)</strong>、自训练 <strong>BERT (200k / 1000k)</strong> 以及 <strong>Google 官方 mBERT</strong>。</p>
+<h4 id="结论一训练数据量是对齐涌现的关键阈值the-amount-of-training-data-is-critical-for-alignment">结论一：训练数据量是对齐涌现的关键阈值（The amount of training data is critical for alignment）</h4>
+<ul>
+<li><strong>Google 官方 mBERT（最右侧浅蓝柱）</strong>：在绝大多数语言上 MRR <strong>超过 0.5</strong>，其中<strong>泰语（<code>th</code>）与希腊语（<code>el</code>）甚至高达 0.9 左右（远超 0.75）</strong>，即便对中文（<code>zh</code>）也能达到约 0.56。</li>
+<li><strong>自训练 BERT (200k 句子/语言，橙色柱)</strong>：每种语言仅采样 20 万句混合训练，对齐效果极差（多数语言 MRR 在 0.05–0.25 徘徊）。</li>
+<li><strong>自训练 BERT (1000k 句子/语言，青色柱)</strong>：<strong>把数据量扩大 5 倍后，所有语言的 MRR 瞬间「起飞」</strong>，在 <code>es</code>、<code>el</code>、<code>fr</code>、<code>ru</code>、<code>th</code> 等语言上直接逼近 Google mBERT！</li>
+<li><strong>核心启示</strong>：<strong>跨语言对齐是一种需要数据规模触发的能力</strong>——数据量不够时，即使架构完全是 BERT，也无法自发学出跨语言对齐。</li>
+</ul>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_12.webp" alt="MRR 实验结果一：BERT 200k 与 BERT 1000k 及 Google BERT 对比，展示数据量对跨语言对齐的决定性影响" /></p>
+<h4 id="结论二仅有大数据还不够传统词向量word2vec--glove即便加大数据也无法对齐">结论二：仅有大数据还不够，传统词向量（Word2Vec / GloVe）即便加大数据也无法对齐</h4>
+<p>老师进一步追问了一个很深刻的问题：<strong>既然数据量如此关键，会不会其实以前的 Word2Vec 和 GloVe 也能做到跨语言对齐，只是当年大家没喂这么多数据而已？</strong></p>
+<p>实验将同样规模（200k 与 1000k 句子）的多语言语料直接倒给 <strong>GloVe</strong> 和 <strong>Word2Vec</strong> 训练：</p>
+<ul>
+<li>结果显示，除了<strong>泰语（<code>th</code>）这个少数例外</strong>之外，在绝大多数语言上（尤其是 <code>de</code>、<code>es</code>、<code>ar</code>、<code>el</code>、<code>fr</code>、<code>hi</code>、<code>ru</code>、<code>tr</code>、<code>zh</code>），<strong>GloVe 和 Word2Vec 即使数据量扩大 5 倍到 1000k，MRR 依然远低于 BERT (1000k) 和 Google mBERT</strong>。</li>
+<li><strong>最终归因</strong>：<strong>成功实现无监督跨语言对齐 = BERT 架构（深层双向 Transformer 上下文建模） + 海量多语言预训练数据，二者缺一不可。</strong></li>
+</ul>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_13.webp" alt="MRR 实验结果二：GloVe 和 Word2Vec 即使在 1000k 数据下仍远逊于 BERT" /></p>
+<hr />
+<h2 id="4-跨语言对齐究竟是如何发生的共享词表假说与-fake-english-反例">4. 跨语言对齐究竟是如何发生的？共享词表假说与 Fake-English 反例</h2>
+<h3 id="41-传统直觉解释共享-tokencode-switching-与中介语言">4.1 传统直觉解释：共享 Token、Code-Switching 与中介语言</h3>
+<p>mBERT 在完全没有平行语料的情况下，究竟是怎么把不同语言的同义词拉到一起的？学界最初最普遍的回答（Typical Answer）是：<strong>不同语言之间共享了一部分相同的 Token，这些共享 Token 充当了「锚点（Anchor）」</strong>。</p>
+<ul>
+<li>对于亲缘相近的同语系语言（如英语、法语、西班牙语），它们共享大量同源词或子词，这些共享词在不同语言中往往意思相同，自然可以把两种语言的向量空间「钉」在一起。</li>
+</ul>
+<p>但这个解释立刻面临一个尖锐的质疑：<strong>那中文和英文怎么解释？中文是方块字，英文是拉丁字母，两者几乎没有共享词！</strong> 对此，大家提出了两种延伸猜想：</p>
+<ol>
+<li><strong>Code-Switching（语码转换 / 中英夹杂）与共享数字/标点</strong>：<ul>
+<li>维基百科的中文文章里常常夹杂英文专业术语，例如 <code>... DNA 的構造很像螺旋梯 ...</code>，模型借此把英文 <code>DNA</code> 与中文「螺旋」建立语义关联；</li>
+<li>即使完全没有中英夹杂，中英文文章都共用<strong>阿拉伯数字（digits）和标点符号（punctuations）</strong>。例如中英文维基百科讲到「法国大革命」时都会出现 <strong>1789</strong>，模型看到两边都出现 <code>1789</code>，就可能顺藤摸瓜把中英文的「法国大革命」对齐。</li>
+</ul>
+</li>
+<li><strong>Intermediate Language（中介语言传递）</strong>：<ul>
+<li>既然 mBERT 同时在 104 种语言上训练，也许存在某种神秘的中介语言 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.0785em;">X</span></span></span></span>，它既与中文共享一部分 token，又与英文共享另一部分 token；于是 mBERT 先把「中文 ↔ <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.0785em;">X</span></span></span></span>」对齐，再把「<span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.0785em;">X</span></span></span></span> ↔ 英文」对齐，间接把中文和英文拉到了一起。</li>
+</ul>
+</li>
+</ol>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_14.webp" alt="How alignment happens 传统猜想图：共享 Token、Code-Switching（DNA 与数字/标点）以及中介语言假说" /></p>
+<hr />
+<h3 id="42-颠覆直觉的-fake-english-实验k-et-al-iclr-2020">4.2 颠覆直觉的 Fake-English 实验（K et al., ICLR 2020）</h3>
+<p>上述两个看似无懈可击的猜想，被 <strong>Karthikeyan K et al., ICLR 2020</strong> 的一篇经典论文用一个极其巧妙的实验直接打破了。</p>
+<h4 id="实验设计人造零重合语言-fake-english--双语-b-bert">实验设计：人造零重合语言 <code>Fake-English</code> + 双语 <code>B-BERT</code></h4>
+<ol>
+<li><strong>彻底消灭共享 Token 与 Code-Switching</strong>：将英文语料中的<strong>每一个 token</strong>，都一一映射替换成一个英文中绝对不存在的全新符号，构造出人造语言 <strong>Fake-English（<code>enfake</code>）</strong>。例如：<ul>
+<li><code>English</code>：<code>the  cat  is  a  good  cat</code></li>
+<li><code>Fake-English</code>：<code>甲   乙   天  地  人    乙</code>
+这样一来，<code>en</code> 与 <code>enfake</code> 之间 <strong>0% 共享词汇、0% 数字标点重合、0% Code-Switching</strong>。</li>
+</ul>
+</li>
+<li><strong>彻底消灭中介语言</strong>：不再用 104 种语言训练 mBERT，而是<strong>只拿两种语言</strong>从头预训练一个 <strong>Bilingual BERT（B-BERT）</strong>——即只喂给模型 <code>en</code> 和 <code>enfake</code>（或其他双语组合如 <code>enfake-es</code>、<code>enfake-hi</code>、<code>enfake-ru</code>），物理隔绝任何第三种中介语言的可能。</li>
+</ol>
+<h4 id="实验结果xnli-准确率--ner-span-f1">实验结果（XNLI 准确率 &amp; NER Span F1）</h4>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>B-BERT 预训练双语</th>
+<th>Fine-tune（Train）</th>
+<th>Test</th>
+<th>XNLI Accuracy (%)</th>
+<th>Wordpiece Contribution</th>
+<th>NER Span F1-Score (%)</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>en-es</code></td>
+<td><code>en</code></td>
+<td><code>es</code></td>
+<td>72.3</td>
+<td>1.4</td>
+<td>61.9 (±0.8)</td>
+</tr>
+<tr>
+<td><code>enfake-es</code></td>
+<td><code>enfake</code></td>
+<td><code>es</code></td>
+<td><strong>70.9</strong></td>
+<td>—</td>
+<td><strong>62.6 (±1.6)</strong></td>
+</tr>
+<tr>
+<td><code>en-hi</code></td>
+<td><code>en</code></td>
+<td><code>hi</code></td>
+<td>60.1</td>
+<td>0.5</td>
+<td>61.6 (±0.7)</td>
+</tr>
+<tr>
+<td><code>enfake-hi</code></td>
+<td><code>enfake</code></td>
+<td><code>hi</code></td>
+<td><strong>59.6</strong></td>
+<td>—</td>
+<td><strong>62.9 (±0.7)</strong></td>
+</tr>
+<tr>
+<td><code>en-ru</code></td>
+<td><code>en</code></td>
+<td><code>ru</code></td>
+<td>66.4</td>
+<td>0.7</td>
+<td>57.1* (±0.9)</td>
+</tr>
+<tr>
+<td><code>enfake-ru</code></td>
+<td><code>enfake</code></td>
+<td><code>ru</code></td>
+<td><strong>65.7</strong></td>
+<td>—</td>
+<td><strong>54.2 (±0.7)</strong></td>
+</tr>
+<tr>
+<td><strong><code>en-enfake</code></strong></td>
+<td><strong><code>enfake</code></strong></td>
+<td><strong><code>enfake</code></strong></td>
+<td><strong>78.0</strong></td>
+<td><strong>0.5</strong></td>
+<td><em><em>78.9</em> (±0.7)</em>*</td>
+</tr>
+<tr>
+<td><strong><code>en-enfake</code></strong></td>
+<td><strong><code>enfake</code></strong></td>
+<td><strong><code>en</code></strong></td>
+<td><strong>77.5</strong></td>
+<td>—</td>
+<td><strong>76.6 (±0.8)</strong></td>
+</tr>
+</tbody></table>
+</div><p><strong>震撼结论</strong>：</p>
+<ul>
+<li>看红框内的最后两行：在只用 <code>en</code> 和 <code>enfake</code> 预训练的 B-BERT 上，<strong>只用假英文（<code>enfake</code>）微调</strong>，同语种测试 <code>enfake</code> 在 XNLI 上拿到 <strong>78.0%</strong>、NER 拿到 <strong>78.9%</strong>；而<strong>直接零样本测试在真英文（<code>en</code>）上</strong>，XNLI 高达 <strong>77.5%</strong>（仅差 0.5%！），NER 高达 <strong>76.6%</strong>！</li>
+<li>同样地，把 <code>en</code> 替换成与西班牙语/印地语/俄语毫无词表交集的 <code>enfake</code> 后，跨语言迁移性能几乎没有损失（Wordpiece 共享词表的贡献仅有 <strong>0.5%–1.4%</strong>，在 NER 上 <code>enfake-es</code> 和 <code>enfake-hi</code> 甚至略高于 <code>en-es</code> 和 <code>en-hi</code>）。</li>
+<li><strong>结论</strong>：<strong>mBERT 的跨语言迁移能力，既不需要两种语言共享任何 Token，也不需要 Code-Switching，也不需要任何中介语言！</strong> 至于在完全没有锚点的情况下 Transformer 究竟是靠什么机制（例如语言结构同构性、参数容量共享逼迫特征复用）自发完成对齐的，在当时依然是一个值得持续深挖的开放研究问题。</li>
+</ul>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_15.webp" alt="Fake-English 破坏性实验表格（K et al., ICLR 2020）：零共享词表且无中介语言下 B-BERT 依然几乎无损迁移" /></p>
+<hr />
+<h2 id="5-反转与悖论如果表征完全语言无关mbert-如何正确还原原语言">5. 反转与悖论：如果表征完全语言无关，mBERT 如何正确还原原语言？</h2>
+<h3 id="51-mlm-重建目标推导出的必然结论表征中必含语言身份信息">5.1 MLM 重建目标推导出的必然结论：表征中必含语言身份信息</h3>
+<p>讲到这里，李宏毅老师提出了一个极其敏锐的逻辑反问（<strong>Sounds weird?</strong>）：</p>
+<ul>
+<li>前面我们一直在强调，mBERT 把不同语言的同义词对齐在了一起，仿佛去掉了语言差异、只保留了语言无关的纯语义向量（Language-independent Embedding）。</li>
+<li><strong>但如果表征真的完全「语言无关」，这在逻辑上根本说不通！</strong></li>
+<li>因为 mBERT 的预训练任务是 <strong>MLM Reconstruction（遮罩重建）</strong>：<ul>
+<li>当你输入英文句子 <code>high est moun tain</code> 时，模型必须重建出<strong>英文</strong>的 <code>high est moun tain</code>；</li>
+<li>当你输入中文句子 <code>深 度 學 習</code> 时，模型必须重建出<strong>中文</strong>的 <code>深 度 學 習</code>。</li>
+</ul>
+</li>
+<li><strong>反证法</strong>：如果 mBERT 的隐藏层表征把语言差异彻底抹掉了，模型在输出层就根本不可能分辨当前输入的是中文还是英文，也就不可能稳定地「输入英文还原英文、输入中文还原中文」。既然它能完美完成重建，<strong>mBERT 的表征中必然保留着某种语言身份信息（Language Information）</strong>——只是这些信息不像「中文聚一团、英文聚另一团」那样肉眼可见地分家，而是巧妙地隐含在看似混杂的语义空间之中。</li>
+</ul>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_16.webp" alt="Sounds weird 悖论示意图：如果表征完全语言无关，Multi-BERT 将无法正确重建对应语言的原词" /></p>
+<hr />
+<h3 id="52-语系聚类证据libovický-et-al-arxiv-2020">5.2 语系聚类证据（Libovický et al., arXiv 2020）</h3>
+<p>其他文献也从侧面对此给出了强力佐证。<strong>Libovický et al., arXiv 2020</strong>（<code>https://arxiv.org/abs/2004.05160v3</code>）将 mBERT 中<strong>每种语言所有 token 的表征向量取平均</strong>，再投影到二维平面上观察：</p>
+<ul>
+<li>图中每一个标签代表一种语言的「平均表征位置」；</li>
+<li>结果不仅证明<strong>不同语言的平均表征存在明确的位置差异</strong>，更令人惊叹的是：<strong>属于同一语系（Language Family）的语言会自动聚类在一起</strong>！例如图中的 <strong>Turkic（突厥语族）</strong>、<strong>Slavic（斯拉夫语族）</strong>、<strong>Romance（罗曼语族）</strong>、<strong>Germanic（日耳曼语族）</strong>、<strong>Celtic（凯尔特语族）</strong>、<strong>Indic（印度语族）</strong>、<strong>S. Dravidian（南达罗毗荼语族）</strong>、<strong>Semitic（闪米特语族）</strong> 各自形成清晰簇团。</li>
+</ul>
+<p>这说明：<strong>mBERT 的表征空间里不仅藏着语言信息，还以高度符合语言学谱系的结构编码了语言身份。</strong></p>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_17.webp" alt="mBERT 各语言平均表征的二维聚类图（Libovický et al., arXiv 2020）：同语系语言自然聚簇" /></p>
+<hr />
+<h2 id="6-提取语言身份向量均值相减实现零样本翻译与跨语言-nli-增强">6. 提取语言身份向量：均值相减实现「零样本翻译」与跨语言 NLI 增强</h2>
+<h3 id="61-极简语言偏移向量中文均值减去英文均值">6.1 极简语言偏移向量：中文均值减去英文均值</h3>
+<p>既然语言信息确实藏在表征里，它究竟是以什么几何形态存储的？实验室的 <strong>劉記良、許宗嫄、莊永松</strong> 三位同学提出了一个**「一秒就能讲完、简单到老师一开始都觉得不可能 work」**的假说与方法：</p>
+<ul>
+<li>表面上看，在语义空间里「魚」和 <code>fish</code>、「兔」和 <code>rabbit</code>、「跳」和 <code>jump</code>、「游」和 <code>swim</code> 彼此贴得很近、混杂在一起；</li>
+<li><strong>但如果仔细观察每个同义词对的相对方向，也许所有中文词向量都系统性地偏移在对应英文词向量的「左上方」</strong>（存在一个近似全局恒定的平移向量）！</li>
+<li>要把这个隐藏的语言偏移向量提取出来，只需计算<strong>所有中文表征的均值</strong>减去<strong>所有英文表征的均值</strong>（图中蓝色向量）：</li>
+</ul>
+<span class="katex-display"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6886em;vertical-align:-0.2441em;"></span><span class="mord"><span class="mord"><span class="mord"><span class="mord boldsymbol">μ</span></span></span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.242em;"><span style="top:-2.4559em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord text mtight"><span class="mord mtight">zh</span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.2441em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:2.7216em;vertical-align:-1.4002em;"></span><span class="mord"><span class="mopen nulldelimiter"></span><span class="mfrac"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.3214em;"><span style="top:-2.314em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord"><span class="mord mathnormal" style="margin-right:0.109em;">N</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3361em;"><span style="top:-2.55em;margin-left:-0.109em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord text mtight"><span class="mord mtight">zh</span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span><span style="top:-3.23em;"><span class="pstrut" style="height:3em;"></span><span class="frac-line" style="border-bottom-width:0.04em;"></span></span><span style="top:-3.677em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord">1</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.836em;"><span></span></span></span></span></span><span class="mclose nulldelimiter"></span></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mop op-limits"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.05em;"><span style="top:-1.8557em;margin-left:0em;"><span class="pstrut" style="height:3.05em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mathnormal mtight">x</span><span class="mrel mtight">∈</span><span class="mord mtight"><span class="mord mathcal mtight" style="margin-right:0.0278em;">D</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3448em;"><span style="top:-2.3488em;margin-left:-0.0278em;margin-right:0.0714em;"><span class="pstrut" style="height:2.5em;"></span><span class="sizing reset-size3 size1 mtight"><span class="mord mtight"><span class="mord text mtight"><span class="mord mtight">zh</span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.1512em;"><span></span></span></span></span></span></span></span></span></span><span style="top:-3.05em;"><span class="pstrut" style="height:3.05em;"></span><span><span class="mop op-symbol large-op">∑</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:1.4002em;"><span></span></span></span></span></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord mathbf">h</span><span class="mopen">(</span><span class="mord mathnormal">x</span><span class="mclose">)</span><span class="mpunct">,</span><span class="mspace" style="margin-right:2em;"></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord"><span class="mord"><span class="mord"><span class="mord boldsymbol">μ</span></span></span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.0573em;"><span style="top:-2.4559em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord text mtight"><span class="mord mtight">en</span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.2441em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:2.7159em;vertical-align:-1.3944em;"></span><span class="mord"><span class="mopen nulldelimiter"></span><span class="mfrac"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.3214em;"><span style="top:-2.314em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord"><span class="mord mathnormal" style="margin-right:0.109em;">N</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.1514em;"><span style="top:-2.55em;margin-left:-0.109em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord text mtight"><span class="mord mtight">en</span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span><span style="top:-3.23em;"><span class="pstrut" style="height:3em;"></span><span class="frac-line" style="border-bottom-width:0.04em;"></span></span><span style="top:-3.677em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord">1</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.836em;"><span></span></span></span></span></span><span class="mclose nulldelimiter"></span></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mop op-limits"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.05em;"><span style="top:-1.8557em;margin-left:0em;"><span class="pstrut" style="height:3.05em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight"><span class="mord mathnormal mtight">x</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.6828em;"><span style="top:-2.786em;margin-right:0.0714em;"><span class="pstrut" style="height:2.5em;"></span><span class="sizing reset-size3 size1 mtight"><span class="mord mtight"><span class="mord mtight">′</span></span></span></span></span></span></span></span></span><span class="mrel mtight">∈</span><span class="mord mtight"><span class="mord mathcal mtight" style="margin-right:0.0278em;">D</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.1645em;"><span style="top:-2.357em;margin-left:-0.0278em;margin-right:0.0714em;"><span class="pstrut" style="height:2.5em;"></span><span class="sizing reset-size3 size1 mtight"><span class="mord mtight"><span class="mord text mtight"><span class="mord mtight">en</span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.143em;"><span></span></span></span></span></span></span></span></span></span><span style="top:-3.05em;"><span class="pstrut" style="height:3.05em;"></span><span><span class="mop op-symbol large-op">∑</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:1.3944em;"><span></span></span></span></span></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord mathbf">h</span><span class="mopen">(</span><span class="mord"><span class="mord mathnormal">x</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8019em;"><span style="top:-3.113em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">′</span></span></span></span></span></span></span></span></span><span class="mclose">)</span></span></span></span></span>
+<span class="katex-display"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8361em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord"><span class="mord"><span class="mord mathbf">Δ</span></span></span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3361em;"><span style="top:-2.55em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord text mtight"><span class="mord mtight">en</span></span><span class="mrel mtight">→</span><span class="mord text mtight"><span class="mord mtight">zh</span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.8275em;vertical-align:-0.2441em;"></span><span class="mord"><span class="mord"><span class="mord"><span class="mord boldsymbol">μ</span></span></span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.242em;"><span style="top:-2.4559em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord text mtight"><span class="mord mtight">zh</span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.2441em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">−</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.6886em;vertical-align:-0.2441em;"></span><span class="mord"><span class="mord"><span class="mord"><span class="mord boldsymbol">μ</span></span></span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.0573em;"><span style="top:-2.4559em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord text mtight"><span class="mord mtight">en</span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.2441em;"><span></span></span></span></span></span></span></span></span></span></span>
+<p><strong>大胆推论（If this is true ...）</strong>：如果这个蓝色向量 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8361em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord"><span class="mord"><span class="mord mathbf">Δ</span></span></span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3361em;"><span style="top:-2.55em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord text mtight"><span class="mord mtight">en</span></span><span class="mrel mtight">→</span><span class="mord text mtight"><span class="mord mtight">zh</span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span> 真的代表了 mBERT 眼里「从英文变成中文」的语言身份差异，那么只要我们：</p>
+<ol>
+<li>把一句英文（如 <code>there is a cat</code>）输入 mBERT，取出某一层的隐藏表征 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8444em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathbf">h</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3117em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">i</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span>；</li>
+<li>强行给每个 token 的表征都<strong>加上这个蓝色向量</strong>：<span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1.0813em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord accent"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.9313em;"><span style="top:-3em;"><span class="pstrut" style="height:3em;"></span><span class="mord mathbf">h</span></span><span style="top:-3.6134em;"><span class="pstrut" style="height:3em;"></span><span class="accent-body" style="left:-0.25em;"><span class="mord">~</span></span></span></span></span></span></span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3117em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">i</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.8444em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathbf">h</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3117em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">i</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.8361em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord"><span class="mord"><span class="mord mathbf">Δ</span></span></span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3361em;"><span style="top:-2.55em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord text mtight"><span class="mord mtight">en</span></span><span class="mrel mtight">→</span><span class="mord text mtight"><span class="mord mtight">zh</span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span>；</li>
+<li>把修改后的表征继续送入 mBERT 原生的 <strong>MLM Reconstruction 输出头</strong>；</li>
+<li>mBERT 就会「以为自己看到的是中文表征」，从而直接重建出意思相同的中文句子（如 <code>那 裡 有 一 隻 貓</code>）——<strong>没有任何翻译训练，单靠向量加法就能做翻译</strong>！</li>
+</ol>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_18.webp" alt="If this is true 思想实验：给英文句子表征加上中文均值减英文均值的蓝色向量，经重建头输出中文" /></p>
+<hr />
+<h3 id="62-类比-ganvae-的-attribute-representation短发变长发">6.2 类比 GAN/VAE 的 Attribute Representation（短发变长发）</h3>
+<p>李宏毅老师立刻指出，这种「类别均值相减提取属性向量」的思想，与他在生成模型课程（GAN / VAE）中讲过的 <strong>Attribute Representation（属性表征）</strong> 如出一辙（参考课程录像：<code>https://youtu.be/Lhs_Kphd0jg</code>）：</p>
+<ul>
+<li>用编码器 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.0576em;">E</span><span class="mord mathnormal">n</span><span class="mopen">(</span><span class="mord">⋅</span><span class="mclose">)</span></span></span></span> 将所有长发人脸和短发人脸映射到隐空间，计算两类隐向量的均值差得到「长发属性向量」 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.7167em;vertical-align:-0.2861em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.044em;">z</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3361em;"><span style="top:-2.55em;margin-left:-0.044em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord text mtight"><span class="mord mtight">long</span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.2861em;"><span></span></span></span></span></span></span></span></span></span>：</li>
+</ul>
+<span class="katex-display"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.7167em;vertical-align:-0.2861em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.044em;">z</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3361em;"><span style="top:-2.55em;margin-left:-0.044em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord text mtight"><span class="mord mtight">long</span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.2861em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:2.7597em;vertical-align:-1.4382em;"></span><span class="mord"><span class="mopen nulldelimiter"></span><span class="mfrac"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.3214em;"><span style="top:-2.314em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord"><span class="mord mathnormal" style="margin-right:0.109em;">N</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:-0.109em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">1</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span><span style="top:-3.23em;"><span class="pstrut" style="height:3em;"></span><span class="frac-line" style="border-bottom-width:0.04em;"></span></span><span style="top:-3.677em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord">1</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.836em;"><span></span></span></span></span></span><span class="mclose nulldelimiter"></span></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mop op-limits"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.05em;"><span style="top:-1.8479em;margin-left:0em;"><span class="pstrut" style="height:3.05em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mathnormal mtight">x</span><span class="mrel mtight">∈</span><span class="mord text mtight"><span class="mord mtight">long</span></span></span></span></span><span style="top:-3.05em;"><span class="pstrut" style="height:3.05em;"></span><span><span class="mop op-symbol large-op">∑</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:1.4382em;"><span></span></span></span></span></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord mathnormal" style="margin-right:0.0576em;">E</span><span class="mord mathnormal">n</span><span class="mopen">(</span><span class="mord mathnormal">x</span><span class="mclose">)</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">−</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:2.8374em;vertical-align:-1.516em;"></span><span class="mord"><span class="mopen nulldelimiter"></span><span class="mfrac"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.3214em;"><span style="top:-2.314em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord"><span class="mord mathnormal" style="margin-right:0.109em;">N</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:-0.109em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span><span style="top:-3.23em;"><span class="pstrut" style="height:3em;"></span><span class="frac-line" style="border-bottom-width:0.04em;"></span></span><span style="top:-3.677em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord">1</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.836em;"><span></span></span></span></span></span><span class="mclose nulldelimiter"></span></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mop op-limits"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.05em;"><span style="top:-1.809em;margin-left:0em;"><span class="pstrut" style="height:3.05em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight"><span class="mord mathnormal mtight">x</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.6828em;"><span style="top:-2.786em;margin-right:0.0714em;"><span class="pstrut" style="height:2.5em;"></span><span class="sizing reset-size3 size1 mtight"><span class="mord mtight"><span class="mord mtight">′</span></span></span></span></span></span></span></span></span><span class="mrel mtight"><span class="mord mtight"><span class="mrel mtight">∈</span></span><span class="mord vbox mtight"><span class="thinbox mtight"><span class="llap mtight"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="inner"><span class="mord mtight"><span class="mord mtight">/</span><span class="mspace mtight" style="margin-right:0.0651em;"></span></span></span><span class="fix"></span></span></span></span></span><span class="mord text mtight"><span class="mord mtight">long</span></span></span></span></span><span style="top:-3.05em;"><span class="pstrut" style="height:3.05em;"></span><span><span class="mop op-symbol large-op">∑</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:1.516em;"><span></span></span></span></span></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord mathnormal" style="margin-right:0.0576em;">E</span><span class="mord mathnormal">n</span><span class="mopen">(</span><span class="mord"><span class="mord mathnormal">x</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8019em;"><span style="top:-3.113em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">′</span></span></span></span></span></span></span></span></span><span class="mclose">)</span></span></span></span></span>
+<ul>
+<li>将一张短发人脸 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mord mathnormal">x</span></span></span></span> 编码后加上该属性向量，再交给生成器 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal">G</span><span class="mord mathnormal">e</span><span class="mord mathnormal">n</span><span class="mopen">(</span><span class="mord">⋅</span><span class="mclose">)</span></span></span></span> 解码，就能把短发人脸直接变成保留原人物特征的长发人脸：</li>
+</ul>
+<span class="katex-display"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.549em;vertical-align:-0.024em;"></span><span class="mord mathnormal">x</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">⟹</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.0576em;">E</span><span class="mord mathnormal">n</span><span class="mopen">(</span><span class="mord mathnormal">x</span><span class="mclose">)</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.7167em;vertical-align:-0.2861em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.044em;">z</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3361em;"><span style="top:-2.55em;margin-left:-0.044em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord text mtight"><span class="mord mtight">long</span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.2861em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.8259em;vertical-align:-0.024em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.044em;">z</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8019em;"><span style="top:-3.113em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">′</span></span></span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">⟹</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:1.0519em;vertical-align:-0.25em;"></span><span class="mord mathnormal">G</span><span class="mord mathnormal">e</span><span class="mord mathnormal">n</span><span class="mopen">(</span><span class="mord"><span class="mord mathnormal" style="margin-right:0.044em;">z</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8019em;"><span style="top:-3.113em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">′</span></span></span></span></span></span></span></span></span><span class="mclose">)</span><span class="mspace" style="margin-right:1em;"></span><span class="mopen">(</span><span class="mord text"><span class="mord">Long Hair</span></span><span class="mclose">)</span></span></span></span></span>
+<p>在 mBERT 中，<strong>「语义」相当于人脸的身份特征，而「中文 / 英文」就相当于「长发 / 短发」这样的属性向量！</strong></p>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_19.webp" alt="类比 GAN/VAE 的 Attribute Representation：用均值差向量将短发人脸变换为长发人脸" /></p>
+<hr />
+<h3 id="63-实验验证it-works缩放系数控制英译中比例">6.3 实验验证「It works!!!」：缩放系数控制英译中比例</h3>
+<p>三位同学（<strong>劉記良、許宗嫄、莊永松</strong>，发表于 <strong>Liu, et al., arXiv 2020</strong>）真的动手跑了这个实验，并给蓝色向量乘上一个可调的缩放系数 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mord mathnormal" style="margin-right:0.0037em;">α</span></span></span></span>：</p>
+<span class="katex-display"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1.0813em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord accent"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.9313em;"><span style="top:-3em;"><span class="pstrut" style="height:3em;"></span><span class="mord mathbf">h</span></span><span style="top:-3.6134em;"><span class="pstrut" style="height:3em;"></span><span class="accent-body" style="left:-0.25em;"><span class="mord">~</span></span></span></span></span></span></span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3117em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">i</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.8444em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathbf">h</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3117em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">i</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.4445em;"></span><span class="mord mathnormal" style="margin-right:0.0037em;">α</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">⋅</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.8361em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord"><span class="mord"><span class="mord mathbf">Δ</span></span></span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3361em;"><span style="top:-2.55em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord text mtight"><span class="mord mtight">en</span></span><span class="mrel mtight">→</span><span class="mord text mtight"><span class="mord mtight">zh</span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span></span>
+<p>以下是真实模型输出记录：</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>条件</th>
+<th>句子内容</th>
+<th>现象解读</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>Input (en)</strong></td>
+<td><code>The girl that can help me is all the way across town. There is no one who can help me.</code></td>
+<td>原始英文输入</td>
+</tr>
+<tr>
+<td><strong>Ground Truth (zh)</strong></td>
+<td><code>能帮助我的女孩在小镇的另一边。没有人能帮助我。。</code></td>
+<td>参考中文翻译</td>
+</tr>
+<tr>
+<td><strong><code>en→zh, α = 1</code></strong></td>
+<td><code>. 孩，can 来我是all the way across 市。。There 是无人人can help 我。</code></td>
+<td><strong>变成「晶晶体」（中英混杂）</strong>！已精准译出 <code>girl→孩</code>、<code>me→我</code>、<code>town→市</code>、<code>is→是</code>、<code>no one→无人</code></td>
+</tr>
+<tr>
+<td><strong><code>en→zh, α = 2</code></strong></td>
+<td><code>. 孩的的家我是这个人的市。。他是他人人的到我。</code></td>
+<td><strong>100% 全部变成中文输出</strong>，几乎完全消除了英文词</td>
+</tr>
+<tr>
+<td><strong><code>en→zh, α = 3</code></strong></td>
+<td><code>。，的的的他是的个的的，。。：他是他人，的。他。</code></td>
+<td>偏移过度，语义被破坏，坍缩为高频中文虚词（<code>的</code>、<code>他</code>）</td>
+</tr>
+</tbody></table>
+</div><p><strong>核心意义</strong>：虽然从翻译质量来看这当然是个「差劲到不行」的翻译器（毕竟是逐词位置独立平移、无语序重排），但它<strong>铁证如山地证明了</strong>：</p>
+<ol>
+<li><strong>mBERT 表征空间中确实存在线性可分离的语言身份方向（均值差向量）</strong>；</li>
+<li>只需在中间层对该方向做线性加减（并通过 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mord mathnormal" style="margin-right:0.0037em;">α</span></span></span></span> 控制强度），就可以直接操控 mBERT 输出的语言种类！</li>
+</ol>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_20.webp" alt="It works 实验结果图：通过调节缩放系数 alpha 将英文句子逐步转换为中文输出" /></p>
+<hr />
+<h3 id="64-工程应用测试期-mean-difference-shiftingmds提升跨语言-nli">6.4 工程应用：测试期 Mean Difference Shifting（MDS）提升跨语言 NLI</h3>
+<p>看起来「加个向量变晶晶体」好像只是个好玩的现象，<strong>那这招在实际任务中到底有什么用？</strong> 实验室的<strong>莊永松</strong>同学想出了一个非常实用的落地思路：</p>
+<ul>
+<li><strong>问题根源</strong>：在做 Zero-shot 跨语言迁移（例如在英文上微调 NLI 自然语言推理分类器，然后直接测试中文及其他语言）时，我们原本假设 mBERT 已经把不同语言完全对齐了。但刚刚的实验证明，<strong>不同语言的 token embedding 之间依然残留着一层系统性的均值偏移（Language Shift）</strong>。</li>
+<li><strong>解法——Mean Difference Shifting（MDS）</strong>：既然我们能够把这层语言差异向量算出来，就可以在 <strong>Testing（推理测试阶段）</strong> 对表征加上对应的均值偏移向量（将测试语言的表征拉向训练语言/消除语言偏移），<strong>整个过程与预训练和微调完全无关，不需要重新训练模型，零训练成本即插即用</strong>！</li>
+</ul>
+<p>团队在 <strong>XNLI（11 种非英语测试语言）</strong> 上验证了该方法，完整实验数据如下（<strong>Liu, et al., arXiv 2020</strong>）：</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>方法设置</th>
+<th>en</th>
+<th>de</th>
+<th>es</th>
+<th>ar</th>
+<th>el</th>
+<th>fr</th>
+<th>hi</th>
+<th>ru</th>
+<th>th</th>
+<th>tr</th>
+<th>vi</th>
+<th>zh</th>
+<th><strong>avg w/o en</strong></th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>finetune all layers</code></td>
+<td>80.86</td>
+<td>67.05</td>
+<td>70.6</td>
+<td>59.94</td>
+<td>56.67</td>
+<td>70.42</td>
+<td>46.65</td>
+<td>66.97</td>
+<td>41.70</td>
+<td>50.10</td>
+<td>40.68</td>
+<td>67.20</td>
+<td><strong>58.00</strong></td>
+</tr>
+<tr>
+<td><code>finetune last 6 layers</code></td>
+<td>82.16</td>
+<td>69.34</td>
+<td>74.73</td>
+<td>63.91</td>
+<td>61.52</td>
+<td>72.95</td>
+<td>51.00</td>
+<td>69.46</td>
+<td>48.94</td>
+<td>57.23</td>
+<td>40.76</td>
+<td>69.96</td>
+<td><strong>61.80</strong></td>
+</tr>
+<tr>
+<td><strong><code>finetune last 6 layers + MDS</code></strong></td>
+<td>-</td>
+<td><strong>69.72</strong></td>
+<td>74.57</td>
+<td><strong>64.53</strong></td>
+<td><strong>62.02</strong></td>
+<td>72.42</td>
+<td><strong>51.28</strong></td>
+<td><strong>69.56</strong></td>
+<td><strong>49.90</strong></td>
+<td><strong>57.45</strong></td>
+<td><strong>43.07</strong></td>
+<td><strong>70.16</strong></td>
+<td><strong>62.24</strong></td>
+</tr>
+<tr>
+<td><code>shifting weight</code>（<span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mord mathnormal" style="margin-right:0.0037em;">α</span></span></span></span>）</td>
+<td>-</td>
+<td>1.5</td>
+<td>0.2</td>
+<td>1.0</td>
+<td>0.9</td>
+<td>0.7</td>
+<td>0.3</td>
+<td>1.0</td>
+<td>0.4</td>
+<td>0.4</td>
+<td>0.5</td>
+<td>2.0</td>
+<td>—</td>
+</tr>
+</tbody></table>
+</div><p>从表格中可以读出两条极具价值的工程结论：</p>
+<ol>
+<li><strong>冻结底层（<code>finetune last 6 layers</code>）比微调全部层（<code>finetune all layers</code>）平均暴涨 +3.80 分（58.00 → 61.80）</strong>：只微调后 6 层可以保护底层已经学好的跨语言对齐空间不被英文微调数据「拉偏」（防止灾难性遗忘）。</li>
+<li><strong>叠加测试期 MDS 后，11 种非英语测试语言中有 9 种获得稳定提升</strong>（仅 <code>es</code> 和 <code>fr</code> 略有微降），非英语平均分从 <strong>61.80</strong> 进一步提升至 <strong>62.24（+0.44）</strong>，其中越南语（<code>vi</code>）提升 +2.31、泰语（<code>th</code>）提升 +0.96、阿拉伯语（<code>ar</code>）提升 +0.62。</li>
+<li>老师最后也客观指出：<strong>直接用全局均值相减来抹除语言信息的方法还非常粗糙</strong>（需要为不同语言调节 <code>shifting weight</code> <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mord mathnormal" style="margin-right:0.0037em;">α</span></span></span></span>），但它清晰指明了「解耦语义表征与语言身份表征」的研究方向，期待未来出现更精细的去语言偏移技术。</li>
+</ol>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_21.webp" alt="跨语言 NLI 测试期加入均值偏移向量（MDS）的架构图与 11 国语言完整实验结果表" /></p>
+<hr />
+<h2 id="7-核心直觉与工程经验">7. 核心直觉与工程经验</h2>
+<ol>
+<li><strong>多语言联合预训练的「低成本高回报」</strong>：不需要平行语料、不需要语言 ID，仅靠「统一大词表 + 多语言单语 MLM 联合训练」，就能让单一模型涌现出强大的 Zero-shot 跨语言迁移能力。</li>
+<li><strong>跨语言落地实战：优先直迁，慎用 Translate-Train</strong>：在低资源语言缺乏标注数据时，<strong>不要盲目用机器翻译把英文/中文训练集翻成目标语言再微调</strong>。对于对字符位置/跨度敏感的任务（尤其是抽取式 QA），翻译噪声带来的掉点往往大于语种一致带来的收益，直接用 mBERT 原语微调零样本迁移反而更强；如果手头同时有目标语言和英文标注，<strong>将两者合并联合微调（如中文 + 英文 QA → 90.1 F1）</strong> 甚至能反超单语预训练模型。</li>
+<li><strong>跨语言微调的黄金技巧——冻结底层</strong>：从 NLI 表格对比可以看到，在单语（英文）数据上微调 mBERT 时，<strong>冻结前 6 层、只微调后 6 层</strong>，非英语跨语言平均准确率直接从 58.00% 跃升至 61.80%（+3.8%），有效防止单语微调破坏底层的多语言对齐几何结构。</li>
+<li><strong>对齐涌现的两个先决条件</strong>：如果想自训练多语言表征模型，务必保证<strong>每语种具备足够规模的预训练语料</strong>（如从 200k 提升至 1000k 句级别才出现 MRR 质变），并且使用 <strong>Transformer 深度上下文架构</strong>而非静态词向量（Word2Vec / GloVe）。</li>
+<li><strong>表征空间的「语义 + 语言偏移」线性近似</strong>：mBERT 的表征并非完全语言无关，而是近似满足 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1.0361em;vertical-align:-0.2861em;"></span><span class="mord"><span class="mord mathbf">h</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3361em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord text mtight"><span class="mord mtight">lang</span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.2861em;"><span></span></span></span></span></span></span><span class="mopen">(</span><span class="mord mathnormal" style="margin-right:0.0269em;">w</span><span class="mclose">)</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">≈</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord"><span class="mord mathbf">h</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3175em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord text mtight"><span class="mord mtight">semantic</span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mopen">(</span><span class="mord mathnormal" style="margin-right:0.0269em;">w</span><span class="mclose">)</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.7305em;vertical-align:-0.2861em;"></span><span class="mord"><span class="mord mathbf" style="margin-right:0.016em;">v</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3361em;"><span style="top:-2.55em;margin-left:-0.016em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord text mtight"><span class="mord mtight">lang</span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.2861em;"><span></span></span></span></span></span></span></span></span></span>。工程上可以在不重新训练的前提下，通过在推理阶段做 <strong>Mean Difference Shifting（均值平移）</strong> 或均值中心化（Mean-Centering），低成本缓解源语言与目标语言之间的分布偏移。</li>
+</ol>
+<hr />
+<h2 id="8-公式与数字核对--口播勘误">8. 公式与数字核对 / 口播勘误</h2>
+<p>为了确保学习笔记严谨无误，以下列出本讲中老师口播与投影片细节的精确核对：</p>
+<ol>
+<li><strong>XNLI 口误为 SNLI（26:20）</strong>：<ul>
+<li>老师在讲解 <strong>K et al., ICLR 2020</strong>（Fake-English 实验）时，口播称「在 SNLI 的正确率是 77.5」，实际投影片表格中的评测基准是跨语言自然语言推理数据集 <strong>XNLI</strong>（<code>en-enfake</code> 训练 <code>enfake</code>、测试 <code>en</code> 的 XNLI 准确率为 <strong>77.5%</strong>，NER Span F1 为 <strong>76.6 ± 0.8%</strong>）。</li>
+</ul>
+</li>
+<li><strong>测试期 MDS 平移方向的口播与投影片细节（37:40–38:10）</strong>：<ul>
+<li><strong>口播与示意图标注</strong>：老师在讲解 NLI 实验时口播称「测试在中文上，就让这些 embedding 看起来更像中文，加上中文和英文间的差异」；且投影片右侧 <code>Test on Chinese</code> 下方的输入文字仍保留了从左侧复制过来的 <code>there is a cat</code>（属于投影片排版笔误）。</li>
+<li><strong>严谨数学方向</strong>：由于下游 NLI 分类器是在<strong>英文</strong>上微调的，当测试阶段输入<strong>中文</strong>句子时，为了消除语言偏移、让下游分类器看到熟悉的分布，应当把中文表征向<strong>英文</strong>空间平移（即减去 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8275em;vertical-align:-0.2441em;"></span><span class="mord"><span class="mord"><span class="mord"><span class="mord boldsymbol">μ</span></span></span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.242em;"><span style="top:-2.4559em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord text mtight"><span class="mord mtight">zh</span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.2441em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">−</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.6886em;vertical-align:-0.2441em;"></span><span class="mord"><span class="mord"><span class="mord"><span class="mord boldsymbol">μ</span></span></span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.0573em;"><span style="top:-2.4559em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord text mtight"><span class="mord mtight">en</span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.2441em;"><span></span></span></span></span></span></span></span></span></span>，等价于加上 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.0037em;">α</span><span class="mopen">(</span><span class="mord"><span class="mord"><span class="mord"><span class="mord boldsymbol">μ</span></span></span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.0573em;"><span style="top:-2.4559em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord text mtight"><span class="mord mtight">en</span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.2441em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">−</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord"><span class="mord"><span class="mord"><span class="mord boldsymbol">μ</span></span></span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.242em;"><span style="top:-2.4559em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord text mtight"><span class="mord mtight">zh</span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.2441em;"><span></span></span></span></span></span></span><span class="mclose">)</span></span></span></span>），从而使中文测试表征「更像英文」。</li>
+</ul>
+</li>
+<li><strong>关键人名与文献链接核对</strong>：<ul>
+<li>台大实验室参与本讲多项核心实验的三位同学姓名准确写法为：<strong>劉記良（Chi-Liang Liu）、許宗嫄（Tsung-Yuan Hsu，注意是「嫄」非「維」）、莊永松（Yung-Sung Chuang）</strong>（语音转写中易误识别为「许宗元 / 庄永生 / 钟永松」）。</li>
+<li>投影片引用的核心文献与链接：<ul>
+<li><strong>Hsu, Liu, et al., EMNLP 2019</strong>：Zero-shot Reading Comprehension（SQuAD / DRCD / KorQuAD 与 Google Translate 对比）</li>
+<li><strong>Pires, et al., ACL 2019</strong>：NER（CoNLL）与 POS（UD）跨语言迁移</li>
+<li><strong>Wu, et al., EMNLP 2019</strong>：5 项任务跨语言迁移与 WordPiece 重合度相关性分析</li>
+<li><strong>Hu, et al., arXiv 2020</strong>：XTREME 基准（<code>https://sites.research.google/xtreme</code>）</li>
+<li><strong>K, et al., ICLR 2020</strong>：Fake-English 与 B-BERT 消融实验</li>
+<li><strong>Libovický, et al., arXiv 2020</strong>：mBERT 语言平均表征语系聚类（<code>https://arxiv.org/abs/2004.05160v3</code>）</li>
+<li><strong>Liu, et al., arXiv 2020</strong>：语言均值差向量零样本翻译与 MDS 跨语言 NLI 增强</li>
+<li>GAN Attribute Representation 参考视频：<code>https://youtu.be/Lhs_Kphd0jg</code>（注意末尾为数字 <code>0</code>，非字母 <code>D</code>）。</li>
+</ul>
+</li>
+</ul>
+</li>
+</ol>
+</article>
+ <div class="adjacent"><a href="../20-gpt3/">上一节 <strong>GPT-3</strong></a><a href="../22-audio-bert-1/">下一节 <strong>Audio BERT（上） →</strong></a></div>
+ </div><aside class="rail"><div><h3><svg aria-hidden="true" class="lucide lucide-list" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M3 5h.01" /> <path d="M3 12h.01" /> <path d="M3 19h.01" /> <path d="M8 5h13" /> <path d="M8 12h13" /> <path d="M8 19h13" /> </svg>本节目录</h3><nav class="toc" aria-label="本节目录"><a href="#目录">目录</a><a href="#1-为什么需要-multilingual-bert联合预训练的极简做法">1. 为什么需要 Multilingual BERT？联合预训练的极简做法</a><a href="#2-zero-shot-跨语言迁移奇迹在英文微调直接考中文">2. Zero-shot 跨语言迁移奇迹：在英文微调，直接考中文</a><a href="#3-为什么跨语言能成功用-mrr-验证-cross-lingual-alignment">3. 为什么跨语言能成功？用 MRR 验证 Cross-lingual Alignment</a><a href="#4-跨语言对齐究竟是如何发生的共享词表假说与-fake-english-反例">4. 跨语言对齐究竟是如何发生的？共享词表假说与 Fake-English 反例</a><a href="#5-反转与悖论如果表征完全语言无关mbert-如何正确还原原语言">5. 反转与悖论：如果表征完全语言无关，mBERT 如何正确还原原语言？</a><a href="#6-提取语言身份向量均值相减实现零样本翻译与跨语言-nli-增强">6. 提取语言身份向量：均值相减实现「零样本翻译」与跨语言 NLI 增强</a><a href="#7-核心直觉与工程经验">7. 核心直觉与工程经验</a><a href="#8-公式与数字核对--口播勘误">8. 公式与数字核对 / 口播勘误</a></nav>
+ <a class="more" href="../"><svg aria-hidden="true" class="lucide lucide-library" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="m16 6 4 14" /> <path d="M12 6v14" /> <path d="M8 8v12" /> <path d="M4 4v16" /> </svg>系列全部课时</a></div></aside></div>
+ <button id="top" aria-label="返回页首" hidden><svg aria-hidden="true" class="lucide lucide-arrow-up" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="m5 12 7-7 7 7" /> <path d="M12 19V5" /> </svg></button>
+ <dialog id="zoom" aria-label="查看大图"><button aria-label="关闭大图"><svg aria-hidden="true" class="lucide lucide-x" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M18 6 6 18" /> <path d="m6 6 12 12" /> </svg></button><img alt=""></dialog></main>
+<footer class="wrap"><div><b>ML Notes</b> · 李宏毅课程学习笔记</div><div><a class="" href="https://speech.ee.ntu.edu.tw/~hylee/" target="_blank" rel="noopener noreferrer">李宏毅主页</a> <a class="" href="https://vangong1999.github.io/ai-inference/" target="_blank" rel="noopener noreferrer">AI Inference</a> <a class="" href="https://github.com/VanGong1999/hung-yi-lee-learning-notes" target="_blank" rel="noopener noreferrer">GitHub <svg aria-hidden="true" class="lucide lucide-arrow-up-right" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M7 7h10v10" /> <path d="M7 17 17 7" /> </svg></a></div></footer>
+<dialog id="searchBox" aria-label="搜索课程"><div class="search-box"><svg aria-hidden="true" class="lucide lucide-search" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="m21 21-4.34-4.34" /> <circle cx="11" cy="11" r="8" /> </svg><input type="search" autocomplete="off" placeholder="搜课程、概念或关键词" aria-label="搜索关键词" autofocus><button aria-label="关闭搜索"><svg aria-hidden="true" class="lucide lucide-x" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M18 6 6 18" /> <path d="m6 6 12 12" /> </svg></button></div><div class="results"></div></dialog>
+</body></html>

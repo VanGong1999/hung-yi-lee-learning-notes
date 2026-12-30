@@ -20,7 +20,7 @@
 7. [某条边的概率对总概率的梯度](#7-某条边的概率对总概率的梯度)
 8. [后向变量 $\beta_{i,j}$ 与最终梯度 $\alpha\beta$](#8-后向变量-beta_ij-与最终梯度-alphabeta)
 9. [解码（Testing / Inference / Decoding）](#9-解码testing--inference--decoding)
-10. [总结：LAS、CTC、RNN-T 的比较](#10-总结lasctc-rnn-t-的比较)
+10. [总结：LAS、CTC、RNN-T 的比较](#10-总结lasctcrnn-t-的比较)
 11. [核心直觉与工程经验](#11-核心直觉与工程经验)
 12. [公式与数字核对 / 口播勘误](#12-公式与数字核对--口播勘误)
 

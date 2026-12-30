@@ -1,0 +1,805 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>成分句法分析 · 李宏毅机器学习笔记</title><meta name="description" content="一句话里哪些连续片段能组成一个单位？对照图表方法和转移方法，看分类器、CKY 和栈操作如何长出一棵句法树。">
+<link rel="canonical" href="https://vangong1999.github.io/hung-yi-lee-learning-notes/courses/dlhlp-2020/27-constituency-parsing/"><link rel="icon" href="../../../assets/book.svg">
+<script>try{if(localStorage.getItem("lee:theme")==="dark")document.documentElement.dataset.theme="dark"}catch{}</script>
+<link rel="stylesheet" href="../../../assets/katex.css">
+<link rel="stylesheet" href="../../../assets/site.css">
+<script defer src="../../../assets/index.js"></script><script defer src="../../../assets/app.js"></script>
+</head>
+<body data-base="../../../" data-path="courses/dlhlp-2020/27-constituency-parsing/">
+<a class="skip" href="#main">跳至正文</a>
+<header class="top"><div class="wrap bar">
+<a href="../../../" class="brand"><img src="../../../assets/book.svg" width="36" height="36" alt="">ML Notes</a>
+<nav><a href="../../../" >课程总览</a><a href="../../../lessons/" aria-current="page">课时索引</a><a href="../../../history/" >学习记录</a><a href="../../../about/" >关于</a></nav>
+<div class="actions"><button type="button" data-search aria-label="搜索课时"><svg aria-hidden="true" class="lucide lucide-search" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="m21 21-4.34-4.34" /> <circle cx="11" cy="11" r="8" /> </svg></button><button id="theme" aria-label="切换深浅模式"><svg aria-hidden="true" class="lucide lucide-moon" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401" /> </svg><svg aria-hidden="true" class="lucide lucide-sun" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <circle cx="12" cy="12" r="4" /> <path d="M12 2v2" /> <path d="M12 20v2" /> <path d="m4.93 4.93 1.41 1.41" /> <path d="m17.66 17.66 1.41 1.41" /> <path d="M2 12h2" /> <path d="M20 12h2" /> <path d="m6.34 17.66-1.41 1.41" /> <path d="m19.07 4.93-1.41 1.41" /> </svg></button><a class="github" href="https://github.com/VanGong1999/hung-yi-lee-learning-notes" target="_blank" rel="noopener noreferrer"><svg aria-hidden="true" class="lucide lucide-github" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M15 22v-4a4.8 4.8 0 0 0-1-3.5c3 0 6-2 6-5.5.08-1.25-.27-2.48-1-3.5.28-1.15.28-2.35 0-3.5 0 0-1 0-3 1.5-2.64-.5-5.36-.5-8 0C6 2 5 2 5 2c-.3 1.15-.3 2.35 0 3.5A5.403 5.403 0 0 0 4 9c0 3.5 3 5.5 6 5.5-.39.49-.68 1.05-.85 1.65-.17.6-.22 1.23-.15 1.85v4" /> <path d="M9 18c-4.51 2-5-2-7-2" /> </svg><span>GitHub</span></a></div>
+</div></header>
+<main id="main" class="wrap"><div class="progress"></div><div class="crumb"><a href="../../../">课程总览</a><svg aria-hidden="true" class="lucide lucide-chevron-right" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="m9 18 6-6-6-6" /> </svg><a href="../">人类语言处理深度学习</a></div>
+ <div class="reading"><div class="column">
+ <section class="lesson-head"><small class="eyebrow">第 27 讲 <i></i> 29 张配图</small><h1>成分句法分析</h1><p>一句话里哪些连续片段能组成一个单位？对照图表方法和转移方法，看分类器、CKY 和栈操作如何长出一棵句法树。</p>
+ <div class="buttons"><a href="#notes" class="btn primary"><svg aria-hidden="true" class="lucide lucide-book-open" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M12 7v14" /> <path d="M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z" /> </svg>阅读笔记</a>
+ <a class="btn" href="https://www.youtube.com/watch?v=pHQ2lcDgoFs" target="_blank" rel="noopener noreferrer"><svg aria-hidden="true" class="lucide lucide-youtube" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M2.5 17a24.12 24.12 0 0 1 0-10 2 2 0 0 1 1.4-1.4 49.56 49.56 0 0 1 16.2 0A2 2 0 0 1 21.5 7a24.12 24.12 0 0 1 0 10 2 2 0 0 1-1.4 1.4 49.55 49.55 0 0 1-16.2 0A2 2 0 0 1 2.5 17" /> <path d="m10 15 5-3-5-3z" /> </svg>YouTube 原课<svg aria-hidden="true" class="lucide lucide-arrow-up-right" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M7 7h10v10" /> <path d="M7 17 17 7" /> </svg></a>
+ <a class="btn" href="https://speech.ee.ntu.edu.tw/~tlkagk/courses/DLHLP20/ParsingC%20(v2).pdf" target="_blank" rel="noopener noreferrer"><svg aria-hidden="true" class="lucide lucide-file-text" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z" /> <path d="M14 2v5a1 1 0 0 0 1 1h5" /> <path d="M10 9H8" /> <path d="M16 13H8" /> <path d="M16 17H8" /> </svg>讲义 PDF<svg aria-hidden="true" class="lucide lucide-arrow-up-right" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M7 7h10v10" /> <path d="M7 17 17 7" /> </svg></a></div>
+ 
+ </section>
+ <details class="mobile-toc"><summary>本节目录</summary><nav class="toc" aria-label="本节目录"><a href="#目录">目录</a><a href="#1-为什么单独讲-parsing它在-nlp-任务版图中的位置">1. 为什么单独讲 Parsing：它在 NLP 任务版图中的位置</a><a href="#2-什么是-constituency-parsing">2. 什么是 Constituency Parsing</a><a href="#3-chart-based-方法">3. Chart-based 方法</a><a href="#4-transition-based-方法">4. Transition-based 方法</a><a href="#5-seq2seqgrammar-as-a-foreign-language">5. Seq2Seq：Grammar as a Foreign Language</a><a href="#6-无监督句法分析">6. 无监督句法分析</a><a href="#7-参考文献">7. 参考文献</a><a href="#8-核心直觉与工程经验">8. 核心直觉与工程经验</a><a href="#9-公式与数字核对--口播勘误">9. 公式与数字核对 / 口播勘误</a></nav></details>
+ <div id="notes" class="tools"><b>课堂笔记</b><button id="mark" aria-pressed="false"><svg aria-hidden="true" class="lucide lucide-circle-check" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <circle cx="12" cy="12" r="10" /> <path d="m9 12 2 2 4-4" /> </svg><span>标为已读</span></button><button data-font="-1" aria-label="缩小字号">A−</button><button data-font="1" aria-label="放大字号">A+</button><button id="print" aria-label="打印或另存为 PDF" title="打印或另存为 PDF"><svg aria-hidden="true" class="lucide lucide-printer" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2" /> <path d="M6 9V3a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v6" /> <rect x="6" y="14" width="12" height="8" rx="1" /> </svg></button></div>
+ <article><blockquote>
+<p><strong>课程信息</strong>：国立台湾大学 李宏毅（Hung-yi Lee）《Deep Learning for Human Language Processing (DLHLP 2020)》
+<strong>讲授者</strong>：李宏毅
+<strong>视频链接</strong>：<a href="https://www.youtube.com/watch?v=pHQ2lcDgoFs">https://www.youtube.com/watch?v=pHQ2lcDgoFs</a>
+<strong>视频时长</strong>：38 分 35 秒
+<strong>核心主题</strong>：<strong>成分句法分析（Constituency Parsing）</strong> 要找出句子里所有能构成「单位」的连续片段（constituent），并给每个 constituent 一个标签，最终组成一棵句法树。本课只讨论二叉树情形，并介绍两大类深度学习解法：<strong>Chart-based（基于图表 / span 的方法）</strong>：用一个分类器判断每个 span 是否为 constituent 及其标签，推理时<strong>穷举所有合法树、用分类器打分、取最高分</strong>，长句靠 <strong>CKY 动态规划</strong>；<strong>Transition-based（基于转移的方法）</strong>：用 <strong>Stack、Buffer</strong> 和 <strong>CREATE(X)、SHIFT、REDUCE</strong> 三种动作逐步构造树，动作由 <strong>RNN Grammar</strong> 预测，训练是普通的监督分类，<strong>不需要强化学习</strong>；以及与之几乎等价的 <strong>Seq2Seq「Grammar as a Foreign Language」</strong>：把树线性化成括号序列，让 Seq2Seq 直接生成。最后点到<strong>无监督句法分析</strong>是可行的。</p>
+</blockquote>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_01.webp" alt="Constituency Parsing 课程封面" /></p>
+<hr />
+<h2 id="目录">目录</h2>
+<ol>
+<li><a href="#1-%E4%B8%BA%E4%BB%80%E4%B9%88%E5%8D%95%E7%8B%AC%E8%AE%B2-parsing%E5%AE%83%E5%9C%A8-nlp-%E4%BB%BB%E5%8A%A1%E7%89%88%E5%9B%BE%E4%B8%AD%E7%9A%84%E4%BD%8D%E7%BD%AE">为什么单独讲 Parsing：它在 NLP 任务版图中的位置</a></li>
+<li><a href="#2-%E4%BB%80%E4%B9%88%E6%98%AF-constituency-parsing">什么是 Constituency Parsing</a><ul>
+<li><a href="#21-constituent-%E5%B0%B1%E6%98%AF%E5%8D%95%E4%BD%8D">2.1 Constituent 就是「单位」</a></li>
+<li><a href="#22-%E6%AF%8F%E4%B8%AA-constituent-%E9%83%BD%E6%9C%89%E6%A0%87%E7%AD%BE">2.2 每个 constituent 都有标签</a></li>
+<li><a href="#23-%E7%94%B1%E5%B0%8F%E5%88%B0%E5%A4%A7%E7%BB%84%E5%90%88%E5%BD%A2%E6%88%90%E4%B8%80%E6%A3%B5%E6%A0%91">2.3 由小到大组合，形成一棵树</a></li>
+</ul>
+</li>
+<li><a href="#3-chart-based-%E6%96%B9%E6%B3%95">Chart-based 方法</a><ul>
+<li><a href="#31-%E5%90%8D%E5%AD%97%E7%9A%84%E7%94%B1%E6%9D%A5%E4%B8%8E%E5%9F%BA%E6%9C%AC%E6%80%9D%E8%B7%AF">3.1 名字的由来与基本思路</a></li>
+<li><a href="#32-%E4%B8%A4%E4%B8%AA%E5%88%86%E7%B1%BB%E5%A4%B4%E6%98%AF%E5%90%A6%E4%B8%BA-constituent%E4%BB%A5%E5%8F%8A%E6%98%AF%E4%BB%80%E4%B9%88%E6%A0%87%E7%AD%BE">3.2 两个分类头：是否为 constituent，以及是什么标签</a></li>
+<li><a href="#33-%E6%AD%A3%E4%BE%8B%E4%B8%8E%E5%8F%8D%E4%BE%8B">3.3 正例与反例</a></li>
+<li><a href="#34-%E5%88%86%E7%B1%BB%E5%99%A8%E7%BB%93%E6%9E%84%E9%A2%84%E8%AE%AD%E7%BB%83%E6%A8%A1%E5%9E%8B--span-feature-extraction">3.4 分类器结构：预训练模型 + Span Feature Extraction</a></li>
+<li><a href="#35-%E7%9B%B4%E6%8E%A5%E9%80%90-span-%E5%88%A4%E6%96%AD%E7%9A%84%E8%87%B4%E5%91%BD%E9%97%AE%E9%A2%98%E7%9F%9B%E7%9B%BE">3.5 直接逐 span 判断的致命问题：矛盾</a></li>
+<li><a href="#36-%E6%8E%A8%E7%90%86%E7%A9%B7%E4%B8%BE%E5%90%88%E6%B3%95%E6%A0%91%E7%94%A8%E5%88%86%E7%B1%BB%E5%99%A8%E6%89%93%E5%88%86">3.6 推理：穷举合法树，用分类器打分</a></li>
+<li><a href="#37-%E9%95%BF%E5%8F%A5%E6%80%8E%E4%B9%88%E5%8A%9Ecky-%E5%8A%A8%E6%80%81%E8%A7%84%E5%88%92">3.7 长句怎么办：CKY 动态规划</a></li>
+<li><a href="#38-%E8%AE%AD%E7%BB%83%E4%B8%8D%E8%83%BD%E5%8F%AA%E5%81%9A%E4%BA%8C%E5%85%83%E5%88%86%E7%B1%BB%E8%AE%AD%E7%BB%83%E4%B8%8E%E6%8E%A8%E7%90%86%E8%A6%81%E5%8C%B9%E9%85%8D">3.8 训练不能只做二元分类：训练与推理要匹配</a></li>
+</ul>
+</li>
+<li><a href="#4-transition-based-%E6%96%B9%E6%B3%95">Transition-based 方法</a><ul>
+<li><a href="#41-stackbuffer-%E4%B8%8E%E4%B8%89%E7%A7%8D%E5%8A%A8%E4%BD%9C">4.1 Stack、Buffer 与三种动作</a></li>
+<li><a href="#42-%E5%AE%8C%E6%95%B4%E4%BE%8B%E5%AD%90deep-learning-is-very-powerful">4.2 完整例子：deep learning is very powerful</a></li>
+<li><a href="#43-%E8%AF%BE%E5%A0%82%E6%8F%92%E6%9B%B2transition-based-%E4%B8%8E-rnn-%E7%9A%84%E8%B5%B7%E6%BA%90">4.3 课堂插曲：Transition-based 与 RNN 的起源</a></li>
+<li><a href="#44-rnn-grammar%E7%94%A8%E7%A5%9E%E7%BB%8F%E7%BD%91%E7%BB%9C%E5%86%B3%E5%AE%9A%E4%B8%8B%E4%B8%80%E6%AD%A5%E5%8A%A8%E4%BD%9C">4.4 RNN Grammar：用神经网络决定下一步动作</a></li>
+<li><a href="#45-%E8%AE%AD%E7%BB%83%E6%99%AE%E9%80%9A%E7%9A%84%E7%9B%91%E7%9D%A3%E5%88%86%E7%B1%BB%E4%B8%8D%E9%9C%80%E8%A6%81%E5%BC%BA%E5%8C%96%E5%AD%A6%E4%B9%A0">4.5 训练：普通的监督分类，不需要强化学习</a></li>
+</ul>
+</li>
+<li><a href="#5-seq2seqgrammar-as-a-foreign-language">Seq2Seq：Grammar as a Foreign Language</a><ul>
+<li><a href="#51-%E6%8A%8A%E6%A0%91%E8%A1%A8%E7%A4%BA%E6%88%90%E5%BA%8F%E5%88%97">5.1 把树表示成序列</a></li>
+<li><a href="#52-%E5%85%B6%E4%BB%96%E6%A0%91%E9%81%8D%E5%8E%86%E6%96%B9%E5%BC%8F">5.2 其他树遍历方式</a></li>
+<li><a href="#53-seq2seq-%E4%B8%8E-rnn-grammar-%E7%9A%84%E4%B8%80%E4%B8%80%E5%AF%B9%E5%BA%94">5.3 Seq2Seq 与 RNN Grammar 的一一对应</a></li>
+<li><a href="#54-%E6%8B%AC%E5%8F%B7%E4%B8%8D%E9%85%8D%E5%AF%B9%E6%80%8E%E4%B9%88%E5%8A%9E">5.4 括号不配对怎么办</a></li>
+</ul>
+</li>
+<li><a href="#6-%E6%97%A0%E7%9B%91%E7%9D%A3%E5%8F%A5%E6%B3%95%E5%88%86%E6%9E%90">无监督句法分析</a></li>
+<li><a href="#7-%E5%8F%82%E8%80%83%E6%96%87%E7%8C%AE">参考文献</a></li>
+<li><a href="#8-%E6%A0%B8%E5%BF%83%E7%9B%B4%E8%A7%89%E4%B8%8E%E5%B7%A5%E7%A8%8B%E7%BB%8F%E9%AA%8C">核心直觉与工程经验</a></li>
+<li><a href="#9-%E5%85%AC%E5%BC%8F%E4%B8%8E%E6%95%B0%E5%AD%97%E6%A0%B8%E5%AF%B9--%E5%8F%A3%E6%92%AD%E5%8B%98%E8%AF%AF">公式与数字核对 / 口播勘误</a></li>
+</ol>
+<hr />
+<h2 id="1-为什么单独讲-parsing它在-nlp-任务版图中的位置">1. 为什么单独讲 Parsing：它在 NLP 任务版图中的位置</h2>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_02.webp" alt="NLP 任务分类矩阵中被框出的 Parsing" /></p>
+<ul>
+<li>句法分析（Parsing）有两种：<strong>Constituency Parsing（成分句法分析）</strong> 与 <strong>Dependency Parsing（依存句法分析）</strong>。本讲<strong>只讲 Constituency Parsing</strong>，Dependency Parsing 留待以后。</li>
+<li>为什么要把 Parsing 单独拿出来讲？前面的课程已经说明，NLP 的几大类任务大多可以直接训练一个 <strong>end-to-end</strong> 模型。但有一些任务看起来比较复杂，如果让你马上设计一个深度学习模型，一时可能不知道怎么下手。所以课程把这些特例拿出来讲：上一讲讲了 <strong>Coreference Resolution（指代消解）</strong>，这一讲讲 <strong>Parsing</strong>。</li>
+<li>在任务矩阵里，Parsing 与 Coreference Resolution 一起被放在 <strong>Other?</strong> 这一行，并用红框标出 Parsing。矩阵的其余部分按「输入是一个序列还是多个序列」以及「输出类型」划分：<ul>
+<li><strong>One Class</strong>：情感分类、立场检测、真实性预测、意图分类、对话策略；多序列一侧是 NLI、搜索引擎、关系抽取。</li>
+<li><strong>Class for each Token</strong>：POS tagging、分词、抽取式摘要、Slot Filling、NER。</li>
+<li><strong>Copy from Input</strong>：多序列一侧是抽取式 QA。</li>
+<li><strong>General Sequence</strong>：摘要生成、翻译、语法纠错、NLG；多序列一侧是一般 QA、聊天机器人、状态追踪、任务型对话。</li>
+</ul>
+</li>
+</ul>
+<hr />
+<h2 id="2-什么是-constituency-parsing">2. 什么是 Constituency Parsing</h2>
+<h3 id="21-constituent-就是单位">2.1 Constituent 就是「单位」</h3>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_03.webp" alt="Constituent 的定义与例子" /></p>
+<ul>
+<li>Constituency Parsing 假设：一个句子里，<strong>某些 span（某些连续 token 组成的片段）构成 constituent</strong>。</li>
+<li>如果不知道 constituent 是什么，可以把它想成一个<strong>单位（unit）</strong>：<strong>有些词组在一起是一个完整的单位，有些词组在一起就不是一个完整的单位</strong>。</li>
+<li>例句：<strong>deep learning is very powerful</strong>。<ul>
+<li><strong>learning is very</strong> 这三个词拼在一起，你会觉得它<strong>不是</strong>一个单位（图中标为 not constituent）。</li>
+<li><strong>deep learning</strong> 这两个词拼在一起，<strong>是</strong>一个单位。</li>
+<li><strong>very powerful</strong> 拼在一起，<strong>是</strong>一个单位。</li>
+<li>单个词 <strong>powerful</strong> 也是一个单位。</li>
+</ul>
+</li>
+<li>怎么知道几个词组在一起是不是 constituent？语言学上有一系列检验方法，本课不讲。老师的经验是：<strong>凭直觉判断往往就很准</strong>。即使没有受过语言学训练，凭直觉觉得「这是一个单位」的片段，八九不离十就是 constituent。</li>
+<li><strong>Constituency Parsing 要做的事：把句子里所有能组成 constituent、能组成一个单位的 span 全部找出来。</strong></li>
+<li><strong>每一个单独的词本身也算一个 constituent</strong>：deep、learning、is、very、powerful 都是。</li>
+</ul>
+<h3 id="22-每个-constituent-都有标签">2.2 每个 constituent 都有标签</h3>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_04.webp" alt="Penn Treebank 的句法标签表" /></p>
+<ul>
+<li><strong>每一个 constituent 都有一个 label（标签）</strong>。例如：<ul>
+<li><strong>deep learning</strong> 的标签是<strong>名词短语（NP）</strong>；</li>
+<li><strong>very powerful</strong> 的标签是<strong>形容词短语（ADJP）</strong>。</li>
+</ul>
+</li>
+<li>可能的标签来自 <strong>Penn Treebank</strong> 的句法标注（幻灯片 Table 1.2 <em>The Penn Treebank syntactic tagset</em>），再加上<strong>所有 POS tags</strong>：</li>
+</ul>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>标签</th>
+<th>含义</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>ADJP</td>
+<td>Adjective phrase（形容词短语）</td>
+</tr>
+<tr>
+<td>ADVP</td>
+<td>Adverb phrase（副词短语）</td>
+</tr>
+<tr>
+<td>NP</td>
+<td>Noun phrase（名词短语）</td>
+</tr>
+<tr>
+<td>PP</td>
+<td>Prepositional phrase（介词短语）</td>
+</tr>
+<tr>
+<td>S</td>
+<td>Simple declarative clause（简单陈述子句）</td>
+</tr>
+<tr>
+<td>SBAR</td>
+<td>Subordinate clause（从句）</td>
+</tr>
+<tr>
+<td>SBARQ</td>
+<td>Direct question introduced by wh-element（由 wh 词引导的直接问句）</td>
+</tr>
+<tr>
+<td>SINV</td>
+<td>Declarative sentence with subject-aux inversion（主谓倒装的陈述句）</td>
+</tr>
+<tr>
+<td>SQ</td>
+<td>Yes/no questions and subconstituent of SBARQ excluding wh-element（一般疑问句，以及 SBARQ 中去掉 wh 成分后的子成分）</td>
+</tr>
+<tr>
+<td>VP</td>
+<td>Verb phrase（动词短语）</td>
+</tr>
+<tr>
+<td>WHADVP</td>
+<td>Wh-adverb phrase（wh 副词短语）</td>
+</tr>
+<tr>
+<td>WHNP</td>
+<td>Wh-noun phrase（wh 名词短语）</td>
+</tr>
+<tr>
+<td>WHPP</td>
+<td>Wh-prepositional phrase（wh 介词短语）</td>
+</tr>
+<tr>
+<td>X</td>
+<td>Constituent of unknown or uncertain category（类别未知或不确定的成分）</td>
+</tr>
+<tr>
+<td>*</td>
+<td>“Understood” subject of infinitive or imperative（不定式或祈使句中被理解出来的主语）</td>
+</tr>
+<tr>
+<td>0</td>
+<td>Zero variant of <em>that</em> in subordinate clauses（从句中 that 的零形式）</td>
+</tr>
+<tr>
+<td>T</td>
+<td>Trace of wh-Constituent（wh 成分的语迹）</td>
+</tr>
+<tr>
+<td>+ All POS tags</td>
+<td>动词、名词、形容词、介词等所有词性标签</td>
+</tr>
+</tbody></table>
+</div><ul>
+<li>因为<strong>所有单个词也都是 constituent</strong>，所以它们的 <strong>POS tag</strong> 也都是可能的标签。</li>
+</ul>
+<h3 id="23-由小到大组合形成一棵树">2.3 由小到大组合，形成一棵树</h3>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_05.webp" alt="由 constituent 逐层组合成句法树" /></p>
+<p>Constituency Parsing 的过程可以这样理解：</p>
+<ol>
+<li>给你一个句子，句子里<strong>每一个词都是一个 constituent</strong>，它们的标签就是各自的 <strong>POS tag</strong>。</li>
+<li><strong>相邻的 constituent 可以组合起来，变成一个更大的单位</strong>：<ul>
+<li><strong>deep</strong> 与 <strong>learning</strong> 组合成 <strong>deep learning</strong>，标签是<strong>名词短语 NP</strong>；</li>
+<li><strong>very</strong> 与 <strong>powerful</strong> 组合成 <strong>very powerful</strong>，标签是<strong>形容词短语</strong>（树中写作 ADJV）；</li>
+<li><strong>is</strong> 与形容词短语 <strong>very powerful</strong> 组合成<strong>动词短语 VP</strong>；</li>
+<li>名词短语 <strong>deep learning</strong> 与动词短语 <strong>is very powerful</strong> 组合成<strong>句子 S</strong>。</li>
+</ul>
+</li>
+<li>把所有组合出来的 constituent 放在一起，就形成<strong>一棵树</strong>。</li>
+</ol>
+<p>幻灯片底部的两条要点：<strong>Each word is a constituent (their labels are POS tags)</strong>；<strong>Some consecutive constituents can form a larger one.</strong></p>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_06.webp" alt="每个 constituent 对应树中的一个节点" /></p>
+<ul>
+<li>如果把<strong>每一个 constituent 用树中的一个节点表示</strong>，就得到树状结构：<strong>每一个 constituent 就是树中的一个节点（Each constituent is a node）</strong>。图中 S、NP、VP、ADJV 被画成树的内部节点，词是叶子。</li>
+<li><strong>本课程假设每个节点只有两个分支</strong>，也就是只考虑<strong>二叉树</strong>。幻灯片顶部注明：<em>Only considering binary tree in this course for simplicity</em>。</li>
+<li>老师补充：真实的 Constituency Parsing 中，一个节点<strong>也可能分出多个分支</strong>，即多个小 constituent 拼成一个大 constituent。这里忽略这种情况，只考虑 constituent <strong>两两</strong>拼成更大单位的二叉树。</li>
+<li>课堂上有同学问是否会讲 CFG 用在深度学习上的做法。老师回答：会讲相关内容，但采用<strong>最简单的讲法</strong>，本课甚至不解释 CFG（上下文无关文法）这个缩写；不知道的同学可以自己查教科书。课程会<strong>尽量省略语言学专有名词，尽快进入深度学习主题</strong>。</li>
+<li><strong>本课要解的问题可以概括为两件事：决定哪些词组合起来会成为 constituent，以及每个 constituent 属于什么标签。</strong></li>
+</ul>
+<hr />
+<h2 id="3-chart-based-方法">3. Chart-based 方法</h2>
+<h3 id="31-名字的由来与基本思路">3.1 名字的由来与基本思路</h3>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_07.webp" alt="CKY chart parsing 示意图" /></p>
+<ul>
+<li>解这个问题有<strong>两大类方法</strong>，第一类叫 <strong>Chart-based（基于图表）</strong>。</li>
+<li>这个名字来自 <strong>CKY 的 chart parsing</strong>。老师说明本课<strong>不会讲 CKY chart parsing 的细节</strong>，但这套方法通常被归类为 Chart-based。</li>
+<li>幻灯片展示了 CKY chart 的样子：对句子 <em>Book the flight through Houston</em>，表格的每个格子对应一个 span，格子里记录该 span 能构成的成分（如 S、VP、NP、PP、Nominal、Det 等），右侧用箭头表示由短 span 向长 span 逐步填表。图源：Jurafsky &amp; Martin, <em>Speech and Language Processing</em> 第 13 章。</li>
+</ul>
+<h3 id="32-两个分类头是否为-constituent以及是什么标签">3.2 两个分类头：是否为 constituent，以及是什么标签</h3>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_08.webp" alt="Chart-based 分类器的两个输出头" /></p>
+<ul>
+<li>目标是找出句子里所有的 constituent，做法是<strong>训练一个分类器</strong>：给它一串 token，也就是一个 <strong>span</strong>，由它决定这个 span <strong>是不是 constituent</strong>。</li>
+<li>除了判断是否为 constituent，还要决定 constituent 的 <strong>label</strong>。做法同样是把这个 span 丢给分类器，让它说出这个 span 应该属于哪一个标签。</li>
+<li>于是分类器有两个头：<ul>
+<li><strong>Constituent?</strong>：<strong>二元分类（binary classification）</strong>，输出是或不是。</li>
+<li><strong>Which label?</strong>：<strong>多分类（multi-class classification）</strong>，输出名词短语、动词短语、形容词短语等标签之一。</li>
+</ul>
+</li>
+<li>然后把这个分类器<strong>跑在句子的所有 span 上</strong>，对每个 span 都判断一次，就结束了。</li>
+</ul>
+<h3 id="33-正例与反例">3.3 正例与反例</h3>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_09.webp" alt="正例：deep learning 为 NP，very powerful 为 ADJP" /></p>
+<ul>
+<li>把 <strong>deep learning</strong> 丢进分类器：它是 constituent，答案为 <strong>YES</strong>；标签是<strong>名词短语 NP</strong>。</li>
+<li>把 <strong>very powerful</strong> 丢进分类器：它是 constituent，答案为 <strong>YES</strong>；标签是<strong>形容词短语 ADJP</strong>。</li>
+</ul>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_10.webp" alt="反例：deep learning is 不是 constituent" /></p>
+<ul>
+<li>不是 constituent 的例子：<strong>deep learning is</strong> 丢进分类器，输出 <strong>NO</strong>，它不是 constituent。</li>
+<li>此时「它是哪一个标签」是 <strong>Don't Care</strong>：标签头输出什么都没关系，因为我们不会去读它。</li>
+</ul>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_11.webp" alt="反例：learning is very powerful 不是 constituent" /></p>
+<ul>
+<li><strong>learning is very powerful</strong> 也不是一个 constituent，所以输出 <strong>NO</strong>；它的标签同样是 <strong>Don't Care</strong>，多分类标签头输出什么都不在意。</li>
+</ul>
+<h3 id="34-分类器结构预训练模型--span-feature-extraction">3.4 分类器结构：预训练模型 + Span Feature Extraction</h3>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_12.webp" alt="Chart-based 分类器结构" /></p>
+<p>这个分类器与上一讲<strong>指代消解（Coreference Resolution）的分类器大同小异</strong>：</p>
+<ol>
+<li>输入一串文字 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.625em;vertical-align:-0.1944em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0269em;">w</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:-0.0269em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">1</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0269em;">w</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:-0.0269em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="minner">…</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0269em;">w</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:-0.0269em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">10</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span>，送进一个模型，得到一串 <strong>embedding 序列</strong>。幻灯片中这个模型是 <strong>Pre-trained Model</strong>，例如 <strong>ELMo、BERT</strong>。</li>
+<li>对当前关心的 span 做 <strong>Span Feature Extraction</strong>：例如关心 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.5806em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0269em;">w</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:-0.0269em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">4</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span> 到 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.5806em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0269em;">w</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:-0.0269em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">7</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span> 是不是 constituent，就把 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.5806em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0269em;">w</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:-0.0269em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">4</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span> 到 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.5806em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0269em;">w</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:-0.0269em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">7</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span> 对应的 embedding 用一个模块抽成<strong>一个代表这个 span 的向量</strong>。</li>
+<li>这个向量分成两路：<ul>
+<li>送进若干层 <strong>fully connected layer</strong>，输出 <strong>Yes/No</strong>，决定这个 span 是不是 constituent；</li>
+<li>送进另外若干层 <strong>fully connected layer</strong>，决定如果它是 constituent，标签应该是什么（<strong>Which Label?</strong>）。</li>
+</ul>
+</li>
+<li>然后 <strong>end-to-end 训练</strong>即可。</li>
+</ol>
+<p>训练为什么可行：<strong>训练时会给出 ground truth 的 parse tree</strong>。给你一个句子，同时给出它的句法分析正确答案，告诉你 constituent 长什么样。因此训练时<strong>完全知道每个 span 是不是 constituent，如果是，又是什么标签</strong>，直接端到端训练分类器就行。</p>
+<h3 id="35-直接逐-span-判断的致命问题矛盾">3.5 直接逐 span 判断的致命问题：矛盾</h3>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_13.webp" alt="两个重叠 span 同时被判为 constituent 造成矛盾" /></p>
+<ul>
+<li>表面上这个问题很简单：一个句子有 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.109em;">N</span></span></span></span> 个 token，只要把分类器跑</li>
+</ul>
+<span class="katex-display"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:2.113em;vertical-align:-0.686em;"></span><span class="mord"><span class="mopen nulldelimiter"></span><span class="mfrac"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.427em;"><span style="top:-2.314em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord">2</span></span></span><span style="top:-3.23em;"><span class="pstrut" style="height:3em;"></span><span class="frac-line" style="border-bottom-width:0.04em;"></span></span><span style="top:-3.677em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.109em;">N</span><span class="mopen">(</span><span class="mord mathnormal" style="margin-right:0.109em;">N</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">−</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mord">1</span><span class="mclose">)</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.686em;"><span></span></span></span></span></span><span class="mclose nulldelimiter"></span></span></span></span></span></span>
+<p>次（幻灯片写作 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.109em;">N</span><span class="mopen">(</span><span class="mord mathnormal" style="margin-right:0.109em;">N</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">−</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord">1</span><span class="mclose">)</span><span class="mord">/2</span></span></span></span>，口播说是「<span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.109em;">N</span></span></span></span> 取 2」的组合数），就能把所有 span 都拿来判断是不是 constituent。</p>
+<ul>
+<li><strong>但实际上问题没有这么简单，会遇到一个很大的问题：分类器并不完美。</strong> 跑完分类器后，可能制造出**矛盾（Contradiction!）**的状况。</li>
+<li>幻灯片的例子：左边分类器把 <strong>deep learning is</strong> 判为 <strong>YES</strong>，右边分类器把 <strong>is very powerful</strong> 判为 <strong>YES</strong>。这两个 span 在 <strong>is</strong> 上重叠，却互不包含。</li>
+<li><strong>矛盾在哪里</strong>：如果两个互相重叠、又互不包含的片段都被当成 constituent，就<strong>没有办法把找出来的 constituent 拼成一棵树</strong>。树要求成分之间要么不相交，要么一个包含另一个，<strong>两个 constituent 重叠是不允许的</strong>。</li>
+</ul>
+<h3 id="36-推理穷举合法树用分类器打分">3.6 推理：穷举合法树，用分类器打分</h3>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_14.webp" alt="推理时比较两棵候选树的得分" /></p>
+<p>怎么避免矛盾？<strong>实际使用训练好的分类器时，并不是逐个 span 独立做决定</strong>，而是：</p>
+<ol>
+<li>给定一个句子，<strong>先穷举所有可能的 Constituency Parsing 结果</strong>，也就是<strong>所有可能的合法树状结构</strong>。</li>
+<li>再用训练好的分类器，看<strong>哪一棵树得到的分数比较高</strong>。</li>
+</ol>
+<p><strong>先列出合法的树，再在合法的树里挑最好的一棵</strong>，这样就不会挑到矛盾的结果。</p>
+<p>例子：句子 <strong>I am good</strong> 只有三个词，可能的二叉树只有两种：</p>
+<ul>
+<li><strong>树 A（上）</strong>：<strong>I</strong> 与 <strong>am</strong> 先组成一个 constituent，再与 <strong>good</strong> 组成更大的整句 constituent。</li>
+<li><strong>树 B（下）</strong>：<strong>am</strong> 与 <strong>good</strong> 先组成一个 constituent，再与 <strong>I</strong> 组成更大的整句 constituent。</li>
+</ul>
+<p>分类器虽然是二元分类器，但<strong>不只输出 yes/no，也可以输出一个介于 0 到 1 之间的分数，代表它的信心</strong>：</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>候选树</th>
+<th>内部 span 的 constituent 分数</th>
+<th>整句 span 的分数</th>
+<th>树的总分</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>树 A：先组合 I am</td>
+<td>I am：<strong>0.1</strong></td>
+<td>I am good：<strong>0.9</strong></td>
+<td><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.7278em;vertical-align:-0.0833em;"></span><span class="mord">0.1</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">0.9</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">1.0</span></span></span></span></td>
+</tr>
+<tr>
+<td>树 B：先组合 am good</td>
+<td>am good：<strong>0.8</strong></td>
+<td>I am good：<strong>0.9</strong></td>
+<td><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.7278em;vertical-align:-0.0833em;"></span><span class="mord">0.8</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">0.9</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">1.7</span></span></span></span></td>
+</tr>
+</tbody></table>
+</div><ul>
+<li><strong>I am</strong> 被分类器认为是 constituent 的信心很低，只有 <strong>0.1</strong>。</li>
+<li><strong>am good</strong> 被分类器认为是 constituent 的信心很高，有 <strong>0.8</strong>。</li>
+<li>整句 <strong>I am good</strong> 在两棵树里都出现，分数都是 <strong>0.9</strong>。</li>
+<li>树 B 的总分更高，所以<strong>最终输出树 B</strong>。幻灯片在树 B 旁标了 <strong>WIN!</strong>。</li>
+<li>幻灯片标注这一思路来自 <strong>[Stern, et al., ACL'17]</strong>，即 <em>A Minimal Span-Based Neural Constituency Parser</em>。</li>
+</ul>
+<p>用公式写，设分类器给 span <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mord mathnormal">s</span></span></span></span> 是 constituent 的分数为 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.1076em;">f</span><span class="mopen">(</span><span class="mord mathnormal">s</span><span class="mclose">)</span></span></span></span>，一棵树 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.1389em;">T</span></span></span></span> 的分数就是它包含的 constituent 分数之和：</p>
+<span class="katex-display"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord"><span class="mord mathrm">score</span></span><span class="mopen">(</span><span class="mord mathnormal" style="margin-right:0.1389em;">T</span><span class="mclose">)</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:2.3717em;vertical-align:-1.3217em;"></span><span class="mop op-limits"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.05em;"><span style="top:-1.8557em;margin-left:0em;"><span class="pstrut" style="height:3.05em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mathnormal mtight">s</span><span class="mrel mtight">∈</span><span class="mord mathnormal mtight" style="margin-right:0.1389em;">T</span></span></span></span><span style="top:-3.05em;"><span class="pstrut" style="height:3.05em;"></span><span><span class="mop op-symbol large-op">∑</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:1.3217em;"><span></span></span></span></span></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord mathnormal" style="margin-right:0.1076em;">f</span><span class="mopen">(</span><span class="mord mathnormal">s</span><span class="mclose">)</span><span class="mpunct">,</span><span class="mspace" style="margin-right:2em;"></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord accent"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.9468em;"><span style="top:-3em;"><span class="pstrut" style="height:3em;"></span><span class="mord mathnormal" style="margin-right:0.1389em;">T</span></span><span style="top:-3.2523em;"><span class="pstrut" style="height:3em;"></span><span class="accent-body" style="left:-0.1667em;"><span class="mord">^</span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:1.716em;vertical-align:-0.966em;"></span><span class="mop">ar<span style="margin-right:0.0139em;">g</span></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mop op-limits"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.4306em;"><span style="top:-2.309em;margin-left:0em;"><span class="pstrut" style="height:3em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mathnormal mtight" style="margin-right:0.1389em;">T</span><span class="mrel mtight">∈</span><span class="mord mathcal mtight" style="margin-right:0.2542em;">T</span><span class="mopen mtight">(</span><span class="mord mathnormal mtight">x</span><span class="mclose mtight">)</span></span></span></span><span style="top:-3em;"><span class="pstrut" style="height:3em;"></span><span><span class="mop">max</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.966em;"><span></span></span></span></span></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord"><span class="mord mathrm">score</span></span><span class="mopen">(</span><span class="mord mathnormal" style="margin-right:0.1389em;">T</span><span class="mclose">)</span></span></span></span></span>
+<p>其中 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathcal" style="margin-right:0.2542em;">T</span><span class="mopen">(</span><span class="mord mathnormal">x</span><span class="mclose">)</span></span></span></span> 是句子 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mord mathnormal">x</span></span></span></span> 的所有合法树。</p>
+<h3 id="37-长句怎么办cky-动态规划">3.7 长句怎么办：CKY 动态规划</h3>
+<ul>
+<li>例子只有三个词，当然可以穷举所有树状结构。但如果句子很长，<strong>怎么穷举所有可能的树，再用分类器评估每棵树的分数？</strong></li>
+<li>这时需要 <strong>CKY parsing algorithm</strong>。<strong>CKY 是一个动态规划（dynamic programming）算法</strong>，它能在<strong>合理的时间内</strong>完成「穷举所有树状结构并用分类器给树打分」这件事。</li>
+<li>老师说明本课不展开 CKY 的细节，感兴趣的同学可以参考过去的文献。幻灯片上对应的提示是：<em>where you need CKY algorithm</em>。</li>
+</ul>
+<h3 id="38-训练不能只做二元分类训练与推理要匹配">3.8 训练不能只做二元分类：训练与推理要匹配</h3>
+<ul>
+<li>推理时既然是穷举所有树、看哪棵树分数最高，那么<strong>训练时也不完全把 Parsing 表述成简单的二元分类问题</strong>。</li>
+<li>原因是<strong>训练与推理会不匹配（mismatch）</strong>：如果训练时只是训练一个 span 分类器，而推理时是在评估整棵树的好坏，两边做的事情就不一样。</li>
+<li><strong>实际训练更复杂</strong>：训练目标是让分类器<strong>给正确的树最高的分数，给错误的树比较低的分数</strong>。</li>
+<li>因此真正的 loss <strong>不只是二元分类的 cross entropy</strong>，而是<strong>考虑树状结构</strong>的 loss：分类器输出的目标，是让正确的树得到较高分数、错误的树得到较低分数。</li>
+<li>老师说这部分讲起来比较复杂，与课程主轴不同；课程只想说明这些任务都可以用深度学习来做，细节留给有兴趣的同学自己研究。幻灯片左侧因此写着 <strong>Training?</strong>。</li>
+</ul>
+<hr />
+<h2 id="4-transition-based-方法">4. Transition-based 方法</h2>
+<h3 id="41-stackbuffer-与三种动作">4.1 Stack、Buffer 与三种动作</h3>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_15.webp" alt="论文中的 Transition-based 分析过程表" /></p>
+<ul>
+<li>另一类方法叫 <strong>Transition-based（基于转移）</strong>。它的精神是：把句子装进一个 <strong>buffer</strong>，再通过<strong>一连串操作（action）</strong> 做出 Constituency Parsing。</li>
+<li>幻灯片是从论文中截下来的过程表，输入为 <em>The hungry cat meows .</em>：</li>
+</ul>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Step</th>
+<th>Stack</th>
+<th>Buffer</th>
+<th>Action</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>0</td>
+<td></td>
+<td>The | hungry | cat | meows | .</td>
+<td>NT(S)</td>
+</tr>
+<tr>
+<td>1</td>
+<td>(S</td>
+<td>The | hungry | cat | meows | .</td>
+<td>NT(NP)</td>
+</tr>
+<tr>
+<td>2</td>
+<td>(S | (NP</td>
+<td>The | hungry | cat | meows | .</td>
+<td>SHIFT</td>
+</tr>
+<tr>
+<td>3</td>
+<td>(S | (NP | The</td>
+<td>hungry | cat | meows | .</td>
+<td>SHIFT</td>
+</tr>
+<tr>
+<td>4</td>
+<td>(S | (NP | The | hungry</td>
+<td>cat | meows | .</td>
+<td>SHIFT</td>
+</tr>
+<tr>
+<td>5</td>
+<td>(S | (NP | The | hungry | cat)</td>
+<td>meows | .</td>
+<td>REDUCE</td>
+</tr>
+<tr>
+<td>6</td>
+<td>(S | (NP The hungry cat)</td>
+<td>meows | .</td>
+<td>NT(VP)</td>
+</tr>
+<tr>
+<td>7</td>
+<td>(S | (NP The hungry cat) | (VP</td>
+<td>meows | .</td>
+<td>SHIFT</td>
+</tr>
+<tr>
+<td>8</td>
+<td>(S | (NP The hungry cat) | (VP meows</td>
+<td>.</td>
+<td>REDUCE</td>
+</tr>
+<tr>
+<td>9</td>
+<td>(S | (NP The hungry cat) (VP meows)</td>
+<td>.</td>
+<td>SHIFT</td>
+</tr>
+<tr>
+<td>10</td>
+<td>(S | (NP The hungry cat) (VP meows) | .</td>
+<td></td>
+<td>REDUCE</td>
+</tr>
+<tr>
+<td>11</td>
+<td>(S (NP The hungry cat) (VP meows) .)</td>
+<td></td>
+<td></td>
+</tr>
+</tbody></table>
+</div><p>图源：<a href="https://arxiv.org/pdf/1602.07776.pdf">https://arxiv.org/pdf/1602.07776.pdf</a> 。论文表中的 <strong>NT(X)</strong> 对应课堂上的 <strong>CREATE(X)</strong>。</p>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_16.webp" alt="Stack、Buffer 与三种动作的定义" /></p>
+<p>Transition-based 方法需要两个数据结构，幻灯片标注 <strong>[Dyer, et al., NAACL'16]</strong>：</p>
+<ul>
+<li><strong>Stack（栈）</strong>：<strong>一开始是空的</strong>，之后可以往里放东西。</li>
+<li><strong>Buffer（缓冲区）</strong>：放<strong>当前准备做 Parsing 的句子</strong>。</li>
+</ul>
+<p>可以采取的动作有三种：</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>动作</th>
+<th>作用</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>CREATE(X)</strong></td>
+<td><strong>创建一个 constituent X</strong>，X 可以是 NP、VP 等任何想创建的 constituent</td>
+</tr>
+<tr>
+<td><strong>SHIFT</strong></td>
+<td><strong>把一个 token 从 buffer 移到 stack</strong>（Move a token from buffer to stack）</td>
+</tr>
+<tr>
+<td><strong>REDUCE</strong></td>
+<td><strong>结束一个 constituent 的生成</strong>（Close a constituent），表示已经产生了一个完整的 constituent</td>
+</tr>
+</tbody></table>
+</div><h3 id="42-完整例子deep-learning-is-very-powerful">4.2 完整例子：deep learning is very powerful</h3>
+<p>这些定义比较抽象，老师用 <strong>deep learning is very powerful</strong> 逐步演示如何在 stack 里造出一棵 Constituency Parsing 树。每一步都<strong>根据 stack 里的内容和 buffer 里的内容决定采取什么动作</strong>。</p>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_17.webp" alt="第一步 CREATE(S)" /></p>
+<ol>
+<li>开始时 stack 为空，句子 deep learning is very powerful 被读入 buffer。</li>
+<li>第一个动作是 <strong>CREATE(S)</strong>，S 代表一个句子。老师说这是一个<strong>起手式</strong>：一开始一定要先创建一个句子。</li>
+<li>执行后，把 <strong>(S</strong> 放进 stack，表示现在要开始创造一个句子。</li>
+</ol>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_18.webp" alt="执行 CREATE(S) 之后，准备 CREATE(NP)" /></p>
+<ol start="4">
+<li>接着在这个句子里创建一个名词短语：<strong>CREATE(NP)</strong>，stack 变成 <strong>(S (NP</strong>。</li>
+<li>然后采取 <strong>SHIFT</strong>：把 buffer 的第一个 token <strong>deep</strong> 移到 stack，stack 变成 <strong>(S (NP deep</strong>。</li>
+<li>此时有两个尚未完成的 constituent（S 和 NP），结束符号还没有出现，所以这两个 constituent 都还没产生完。<strong>deep 被放进来后，就等于被放进了这个名词短语，也等于被放进了这个句子。</strong></li>
+</ol>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_19.webp" alt="CREATE(NP) 之后执行 SHIFT，把 deep 移入 stack" /></p>
+<ol start="7">
+<li>再执行一次 <strong>SHIFT</strong>，把 <strong>learning</strong> 拿进来，learning 被放进名词短语。</li>
+<li>接下来根据 stack 与 buffer 决定 <strong>REDUCE</strong>。REDUCE 的意思是<strong>完成了一个 constituent</strong>：<strong>最近一个被创建、尚未结束的 constituent 会被结束</strong>。于是 NP 完成，这个名词短语包含 <strong>deep</strong> 与 <strong>learning</strong> 两个 token，stack 中出现 <strong>)</strong>。</li>
+</ol>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_20.webp" alt="两次 SHIFT 后执行 REDUCE，完成 NP" /></p>
+<ol start="9">
+<li>下一个动作是 <strong>CREATE(VP)</strong>，创建一个动词短语。</li>
+<li>然后 <strong>SHIFT</strong>，把 <strong>is</strong> 从 buffer 移到 stack，is 被放进这个动词短语。</li>
+</ol>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_21.webp" alt="CREATE(VP)、SHIFT 读入 is，再 CREATE(ADJV) 并 SHIFT 读入 very" /></p>
+<ol start="11">
+<li>动词短语还没有结束，但模型决定创建一个形容词短语：<strong>CREATE(ADJV)</strong>。</li>
+<li><strong>SHIFT</strong>：把 <strong>very</strong> 从 buffer 移到 stack，形容词短语里多了 very。</li>
+<li>再 <strong>SHIFT</strong>：把 <strong>powerful</strong> 移到 stack，<strong>buffer 变空</strong>。形容词短语还没结束，所以 powerful 是形容词短语的一部分。</li>
+</ol>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_22.webp" alt="SHIFT 读入 powerful 后，第一次 REDUCE 结束 ADJV" /></p>
+<ol start="14">
+<li>buffer 已经空了，模型看 stack 后决定 <strong>REDUCE</strong>：结束最近一个尚未结束的 constituent，即<strong>形容词短语 ADJV</strong>。</li>
+<li>再 <strong>REDUCE</strong> 一次：动词短语 VP 还没结束，于是 VP 结束。从 is 到 powerful 这一范围都属于这个动词短语。</li>
+<li>最后再 <strong>REDUCE</strong> 一次：尚未结束的是整个句子，于是句子结束。从 deep 到 powerful 都属于这个句子。这样就产生了一棵 Constituency Parsing 树。</li>
+</ol>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_23.webp" alt="连续三次 REDUCE 完成整棵树" /></p>
+<p>最终 stack 中的结果就是括号形式的树：</p>
+<pre><code class="language-text">(S (NP deep learning ) (VP is (ADJV very powerful ) ) )
+</code></pre>
+<p>完整动作序列为：</p>
+<pre><code class="language-text">CREATE(S)  CREATE(NP)  SHIFT  SHIFT  REDUCE
+CREATE(VP) SHIFT  CREATE(ADJV)  SHIFT  SHIFT
+REDUCE  REDUCE  REDUCE
+</code></pre>
+<ul>
+<li>老师总结：<strong>即使刚才没有完全听懂也没关系</strong>，重点是：通过一连串操作，<strong>只需要定义 CREATE、SHIFT、REDUCE 三种动作，就可以创造出一棵 Constituency Parsing 树</strong>。</li>
+</ul>
+<h3 id="43-课堂插曲transition-based-与-rnn-的起源">4.3 课堂插曲：Transition-based 与 RNN 的起源</h3>
+<ul>
+<li>课堂上有同学（建成）分享一个说法：<strong>Transition-based 好像与 RNN 的设计构想或诞生有关系</strong>，因为各种 Transition-based 操作也许能对应到某种 latent state；意思是先有 Transition-based Parsing，人们再根据这个想法设计出 RNN。</li>
+<li>老师表示自己<strong>没有听过这个故事</strong>，觉得很有趣，并欢迎同学如果找到更好的资料来源，在社团上分享。</li>
+</ul>
+<h3 id="44-rnn-grammar用神经网络决定下一步动作">4.4 RNN Grammar：用神经网络决定下一步动作</h3>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_24.webp" alt="RNN Grammar 的动作预测结构" /></p>
+<ul>
+<li>到目前为止只讲了 Transition-based 方法<strong>怎么操作</strong>，还没讲深度学习在哪里。</li>
+<li><strong>关键问题是：怎么决定什么时候采取哪一个动作。</strong> 因此需要一个基于深度学习的模型来决定动作。</li>
+<li>Transition-based 方法并不是有了深度学习才出现的。在深度学习时代之前就有 Transition-based 方法，只是过去不用深度学习来决定动作。后来出现了 <strong>RNN Grammar</strong>（<strong>[Dyer, et al., NAACL'16]</strong>），<strong>用 RNN 来决定采取哪一个动作</strong>。</li>
+<li>决定动作的依据是 <strong>stack 里的内容</strong>和 <strong>buffer 里的内容</strong>，结构如下：<ul>
+<li><strong>Stack</strong> 是一个序列，用一个 <strong>RNN</strong> 读过去；</li>
+<li><strong>Buffer</strong> 是一个序列，用一个 <strong>RNN</strong> 读过去；</li>
+<li><strong>之前已经采取过的动作（Previous actions）</strong> 也是一个序列，也用一个 <strong>RNN</strong> 读过去；</li>
+<li>三个 RNN 各自取出<strong>最后一个时间步的输出</strong>，一起送进一个 <strong>Network</strong>；</li>
+<li>这个 Network 最终决定采取 <strong>CREATE(X)、SHIFT 还是 REDUCE</strong>。</li>
+</ul>
+</li>
+</ul>
+<h3 id="45-训练普通的监督分类不需要强化学习">4.5 训练：普通的监督分类，不需要强化学习</h3>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_25.webp" alt="RNN Grammar 的监督训练" /></p>
+<ul>
+<li>听到「动作（action）」，有人可能会以为要用<strong>强化学习（Reinforcement Learning）</strong>。老师强调：<strong>这里完全不需要强化学习，和强化学习没有关系。</strong></li>
+<li>原因是：<strong>训练时已经有 ground truth</strong>，有正确答案，所以知道<strong>每一种状况下应该采取什么动作才是对的</strong>。</li>
+<li>例子：stack 中是尚未结束的句子、尚未结束的名词短语，以及 deep、learning；buffer 中是 is very powerful；之前已经采取了 CREATE(S)、CREATE(NP)、SHIFT、SHIFT。根据训练数据的标注，知道下一个正确动作是<strong>结束这个名词短语</strong>，也就是 <strong>REDUCE</strong>（图中红框标为 Ground truth）。</li>
+<li>训练目标：RNN 读完 stack、已采取的动作和 buffer，经过 Network 后，<strong>输出应该是 REDUCE</strong>。</li>
+<li>所以整个问题<strong>就是一个一般的分类任务</strong>：把不同的动作当作不同的类别，训练方法与一般分类器一样，<strong>最小化 cross entropy</strong>。它是**监督学习（supervised learning）**问题，因为每种状况都有正确答案。幻灯片写着：<strong>typical classification task</strong>、<strong>RL is not needed</strong>。</li>
+</ul>
+<hr />
+<h2 id="5-seq2seqgrammar-as-a-foreign-language">5. Seq2Seq：Grammar as a Foreign Language</h2>
+<ul>
+<li>还有一种做法，老师也把它归类为 <strong>Transition-based</strong>，因为它与 Transition-based 方法非常类似，只是讲法略有不同。</li>
+<li>它比 RNN Grammar <strong>出现得更早</strong>，发表在 <strong>NIPS 2015</strong>，论文是 <strong>Grammar as a Foreign Language</strong>（Vinyals, Kaiser, Koo, Petrov, Sutskever, Hinton）。</li>
+<li>标题为什么这样取：2015 年时 Seq2Seq 还不像今天这样到处都是，当时 Seq2Seq 最常见的应用是<strong>机器翻译</strong>。发明 Seq2Seq 的团队把这项技术用到 Parsing 上时，认为 <strong>Parsing 也很像翻译问题</strong>，于是用 <strong>Seq2Seq 加 attention</strong>，把解析出来的 <strong>parse tree 当作外语（foreign language）</strong>。</li>
+</ul>
+<h3 id="51-把树表示成序列">5.1 把树表示成序列</h3>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_26.webp" alt="Grammar as a Foreign Language 论文首页" /></p>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_27.webp" alt="Tree to Sequence：按遍历顺序把树写成括号序列" /></p>
+<ul>
+<li>要做的事情是：看一串文字，根据这串文字产生一个树状结构。</li>
+<li><strong>树状结构可以表示成一个序列</strong>。表示方法有很多种，这里举论文当时的方法：<strong>由上而下、由左而右</strong>遍历。不一定非要这样，只要能把一棵树表示成序列即可。</li>
+<li>以 deep learning is very powerful 的树为例，遍历顺序如图中编号 1 到 13：</li>
+</ul>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>顺序</th>
+<th>访问位置</th>
+<th>写入序列的符号</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>1</td>
+<td>根节点 S 的左侧进入</td>
+<td>(S</td>
+</tr>
+<tr>
+<td>2</td>
+<td>S 的左孩子 NP</td>
+<td>(NP</td>
+</tr>
+<tr>
+<td>3</td>
+<td>NP 的左孩子 deep</td>
+<td>deep</td>
+</tr>
+<tr>
+<td>4</td>
+<td>NP 的右孩子 learning</td>
+<td>learning</td>
+</tr>
+<tr>
+<td>5</td>
+<td>NP 的孩子都表示完，用右括号结束</td>
+<td>)</td>
+</tr>
+<tr>
+<td>6</td>
+<td>回到 S，进入右孩子 VP</td>
+<td>(VP</td>
+</tr>
+<tr>
+<td>7</td>
+<td>VP 的左孩子 is</td>
+<td>is</td>
+</tr>
+<tr>
+<td>8</td>
+<td>VP 的右孩子 ADJV</td>
+<td>(ADJV</td>
+</tr>
+<tr>
+<td>9</td>
+<td>ADJV 的左孩子 very</td>
+<td>very</td>
+</tr>
+<tr>
+<td>10</td>
+<td>ADJV 的右孩子 powerful</td>
+<td>powerful</td>
+</tr>
+<tr>
+<td>11</td>
+<td>ADJV 结束</td>
+<td>)</td>
+</tr>
+<tr>
+<td>12</td>
+<td>VP 结束</td>
+<td>)</td>
+</tr>
+<tr>
+<td>13</td>
+<td>S 结束</td>
+<td>)</td>
+</tr>
+</tbody></table>
+</div><p>得到的序列是：</p>
+<pre><code class="language-text">(S (NP deep learning ) (VP is (ADJV very powerful ) ) )
+</code></pre>
+<ul>
+<li>逐步解释：<ol>
+<li>从树的 <strong>root</strong> 开始，root 是 S，就在序列里放 <strong>(S</strong>。</li>
+<li>每个节点有左孩子和右孩子，<strong>从左边开始</strong>。S 的左孩子是 NP，表示 S 下面左边是 NP。</li>
+<li>NP 下面也有左右孩子：左边是 <strong>deep</strong>，右边是 <strong>learning</strong>。</li>
+<li>NP 的孩子都产生完后，放一个符号表示结束，用<strong>右括号 )</strong> 代表 NP 里面的东西都产生完了。</li>
+<li>回到 S，左边的 NP 已经表示完，接着看右边，右边是 <strong>VP</strong>，于是放 <strong>(VP</strong>，表示进入 VP。</li>
+<li>VP 的左孩子是 <strong>is</strong>，右孩子是形容词短语 <strong>ADJV</strong>，依次写入。</li>
+<li>ADJV 里面有 <strong>very</strong> 和 <strong>powerful</strong>，写入后补 <strong>)</strong>，表示形容词短语产生完；再补 <strong>)</strong>，表示动词短语产生完；再补 <strong>)</strong>，表示句子产生完。</li>
+</ol>
+</li>
+<li>树已经转成序列后，<strong>只需要一个 Seq2Seq 模型</strong>：把 deep learning is very powerful 这个句子读进去，期待它产生上面这样的序列。</li>
+</ul>
+<h3 id="52-其他树遍历方式">5.2 其他树遍历方式</h3>
+<ul>
+<li>刚才的方法是<strong>由上而下、由左而右（top-down）</strong>。</li>
+<li>也可以用别的方法，不一定 top-down，可以 <strong>bottom-up</strong>：先产生 deep，再产生 learning，再产生 NP。</li>
+<li>也可以用 <strong>hybrid</strong>：例如先产生 deep，再产生 NP，再产生 learning。</li>
+<li>所以树遍历可以<strong>由上而下</strong>、<strong>由下而上</strong>，也可以<strong>既由上而下又由下而上的 hybrid</strong>。</li>
+<li>哪一种比较好？前人比较过。老师用一句俏皮话概括：<strong>由上而下是「见林不见树」，由下而上是「见树不见林」</strong>，既见树又见林的也许是 hybrid 比较好。<strong>文献里的结论是 hybrid 比较好。</strong> 总之各种方法都可以尝试。幻灯片标注：<em>Of course, you can try other tree traversal approaches</em>，并引用 <strong>[Liu, et al., TACL'17]</strong>。</li>
+</ul>
+<h3 id="53-seq2seq-与-rnn-grammar-的一一对应">5.3 Seq2Seq 与 RNN Grammar 的一一对应</h3>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_28.webp" alt="Seq2Seq 输出序列与 RNN Grammar 动作序列的对应" /></p>
+<ul>
+<li><strong>Seq2Seq 方法与 RNN Grammar 没有想象中那么不同。</strong></li>
+<li>Seq2Seq 要产生一串序列；RNN Grammar 要决定动作，但也可以看成模型<strong>产生了一串动作序列</strong>。</li>
+<li><strong>动作序列与 Seq2Seq 的树序列有一一对应关系</strong>：</li>
+</ul>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>树序列中的符号</th>
+<th>RNN Grammar 中的动作</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>左括号加短语标签，如 (S、(NP、(VP、(ADJV</td>
+<td><strong>CREATE(X)</strong>：要产生一个短语</td>
+</tr>
+<tr>
+<td>一个词</td>
+<td><strong>SHIFT</strong>：把一个词放进来</td>
+</tr>
+<tr>
+<td>右括号 )</td>
+<td><strong>REDUCE</strong>：结束一个 constituent</td>
+</tr>
+</tbody></table>
+</div><p>对应关系如下：</p>
+<pre><code class="language-text">(S          (NP          deep    learning  )       (VP          is
+CREATE(S)   CREATE(NP)   SHIFT   SHIFT     REDUCE  CREATE(VP)   SHIFT
+
+(ADJV          very    powerful  )       )       )
+CREATE(ADJV)   SHIFT   SHIFT     REDUCE  REDUCE  REDUCE
+</code></pre>
+<ul>
+<li>所以 <strong>Seq2Seq 与 RNN Grammar 要产生的东西根本一样，只是说法不同</strong>：一边说把树转成序列，另一边说采取一连串动作，而这些动作与树序列一一对应。</li>
+<li>直接看幻灯片会发现一个差别：Seq2Seq 看起来要<strong>把文字产生出来</strong>，而 RNN Grammar <strong>不用产生文字，只要产生 SHIFT</strong>，看到 SHIFT 就代表产生一个文字。</li>
+<li>但<strong>原始的 Seq2Seq 论文其实已经不要求模型产生词汇</strong>，而是把所有文字都用 <strong>XX</strong> 表示，论文称之为一种 <strong>normalization</strong>。模型只要产生 XX，就代表产生一个文字。</li>
+<li>为什么不让模型直接产生文字？因为很麻烦：把 deep learning is very powerful 读进去，如果模型输出的词不完全一样，就不知道该算对还是算错。<strong>Seq2Seq 有时难以掌控，不知道它会输出什么。</strong></li>
+</ul>
+<h3 id="54-括号不配对怎么办">5.4 括号不配对怎么办</h3>
+<ul>
+<li>有人可能会问：让 Seq2Seq 直接产生这棵树，会不会出现奇怪的问题？例如<strong>还没有产生足够的右括号，生成过程就结束了</strong>？</li>
+<li>这不是不可能，但<strong>发生的几率非常低</strong>。原始论文指出，这个几率<strong>大约 1%，甚至更低</strong>，所以几乎不会发生。</li>
+<li>如果真的发生了，<strong>用规则把它修正掉</strong>就可以了。</li>
+</ul>
+<hr />
+<h2 id="6-无监督句法分析">6. 无监督句法分析</h2>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_29.webp" alt="无监督句法分析是否可行" /></p>
+<ul>
+<li>到目前为止讲的 Parsing 都是**监督式（supervised）**的：训练时要给每个句子标上 Constituency Parsing 的树，模型才能训练。</li>
+<li>能不能做<strong>无监督</strong>学习？也就是给机器读一大堆句子之后，机器自动知道 <strong>deep learning 合起来应该是一个 constituent</strong>，<strong>very powerful 合起来应该是一个 constituent</strong>？</li>
+<li>老师的回答是：<strong>其实是有可能的（YES!）</strong>，但本课不细讲。</li>
+<li><strong>張永松助教在前一年的机器学习课程中讲过 unsupervised parsing</strong>，相关链接放在幻灯片上：<a href="https://youtu.be/YIuBHB9Ejok">https://youtu.be/YIuBHB9Ejok</a> 。</li>
+</ul>
+<hr />
+<h2 id="7-参考文献">7. 参考文献</h2>
+<ul>
+<li><strong>[Vinyals, et al., NIPS'15]</strong> Oriol Vinyals, Lukasz Kaiser, Terry Koo, Slav Petrov, Ilya Sutskever, Geoffrey Hinton. <em>Grammar as a foreign language</em>. NIPS, 2015.</li>
+<li><strong>[Dyer, et al., NAACL'16]</strong> Chris Dyer, Adhiguna Kuncoro, Miguel Ballesteros, Noah A. Smith. <em>Recurrent Neural Network Grammars</em>. NAACL, 2016.</li>
+<li><strong>[Stern, et al., ACL'17]</strong> Mitchell Stern, Jacob Andreas, Dan Klein. <em>A Minimal Span-Based Neural Constituency Parser</em>. ACL, 2017.</li>
+<li><strong>[Liu, et al., TACL'17]</strong> Jiangming Liu, Yue Zhang. <em>In-Order Transition-based Constituent Parsing</em>. TACL, 2017.</li>
+</ul>
+<hr />
+<h2 id="8-核心直觉与工程经验">8. 核心直觉与工程经验</h2>
+<ol>
+<li><strong>先把任务拆成两个标准分类问题。</strong> Constituency Parsing 的目标可以拆成「这个 span 是不是 constituent」和「它是什么标签」。前者是二元分类，后者是多分类。<strong>复杂的结构化任务，往往可以先还原成熟悉的分类任务</strong>，再考虑结构约束。</li>
+<li><strong>局部预测不等于全局合法。</strong> 对每个 span 独立分类，分类器一旦不完美，就可能同时选出互相重叠的 constituent，导致结果<strong>组不成树</strong>。工程上要记住：<strong>逐位置、逐片段的预测必须再经过一个保证结构合法的解码步骤。</strong></li>
+<li><strong>推理时先限定合法空间，再打分。</strong> Chart-based 的做法是先穷举合法树，再把树中各 constituent 的分类器分数相加，选总分最高的树。这样从机制上排除了矛盾结构。</li>
+<li><strong>穷举不等于暴力枚举。</strong> 合法二叉树的数量随句长快速增长，长句要靠 <strong>CKY 动态规划</strong>在合理时间内完成「枚举并打分」。结构化预测里，<strong>搜索算法本身就是模型的一部分</strong>。</li>
+<li><strong>训练目标要和推理目标对齐。</strong> 如果推理是比较整棵树的分数，训练却只优化单个 span 的二元 cross entropy，就会出现 train/inference mismatch。更合适的训练目标是<strong>让正确的树得分高于错误的树</strong>。</li>
+<li><strong>分类器可以复用指代消解的 span 架构。</strong> 预训练模型（ELMo、BERT）编码整句，Span Feature Extraction 把目标 span 汇成一个向量，再接两个全连接头。<strong>同一套 span 表示可以服务多种结构化 NLP 任务。</strong></li>
+<li><strong>不是 constituent 时，标签头用 Don't Care。</strong> 标签损失只应在正例 span 上计算，负例的标签输出没有意义。</li>
+<li><strong>Transition-based 用动作序列换掉全局搜索。</strong> 只定义 CREATE(X)、SHIFT、REDUCE 三种动作，就能从左到右构造出合法的树。它天然按构造过程保证结构，代价是决策是逐步的。</li>
+<li><strong>看到 action 不等于要用强化学习。</strong> 只要能从标注树还原出每一步的正确动作，动作预测就是<strong>普通的监督分类</strong>，用 cross entropy 训练即可。RNN Grammar 正是这样训练的。</li>
+<li><strong>动作决策要看三类上下文。</strong> RNN Grammar 同时编码 stack、buffer 和 previous actions，再由一个 Network 汇总。设计逐步决策模型时，<strong>当前部分结构、尚未处理的输入、历史决策</strong>都是有用信息。</li>
+<li><strong>Seq2Seq 做 Parsing 的关键是线性化。</strong> 把树按某种遍历写成括号序列，结构化输出就变成了序列生成。遍历顺序是可选项，文献中 hybrid 顺序较好。</li>
+<li><strong>输出词汇表要可控。</strong> 原始 Grammar as a Foreign Language 不要求生成原句词汇，而用 XX 代表词，避免模型生成错误单词带来的评价困难。<strong>生成任务里，能由规则确定的内容不必交给模型生成。</strong></li>
+<li><strong>生成结果可能不合法，但可以后处理。</strong> 括号不配对的概率约 1% 或更低，出现时用规则修正即可。</li>
+<li><strong>两种路线可以互相翻译。</strong> CREATE 对应左括号和标签，SHIFT 对应词，REDUCE 对应右括号。理解这种对应，就能看出 Seq2Seq Parsing 与 RNN Grammar 是同一件事的两种说法。</li>
+<li><strong>监督标注不是唯一出路。</strong> 无监督句法分析可以在没有标注树的情况下，从大量句子中发现 deep learning、very powerful 这类 constituent。</li>
+</ol>
+<hr />
+<h2 id="9-公式与数字核对--口播勘误">9. 公式与数字核对 / 口播勘误</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>项目</th>
+<th>课件 / 正确写法</th>
+<th>口播或识别情况</th>
+<th>说明</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>span 数量</td>
+<td>幻灯片：<span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.109em;">N</span><span class="mopen">(</span><span class="mord mathnormal" style="margin-right:0.109em;">N</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">−</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord">1</span><span class="mclose">)</span><span class="mord">/2</span></span></span></span></td>
+<td>口播：「<span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.109em;">N</span></span></span></span> 乘以 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.109em;">N</span></span></span></span> 减一除以 2」，「<span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.109em;">N</span></span></span></span> 取 2」</td>
+<td>按课件记录为 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.109em;">N</span><span class="mopen">(</span><span class="mord mathnormal" style="margin-right:0.109em;">N</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">−</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord">1</span><span class="mclose">)</span><span class="mord">/2</span></span></span></span>。若把所有长度至少为 1 的连续 span 都算上，数量是 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.109em;">N</span><span class="mopen">(</span><span class="mord mathnormal" style="margin-right:0.109em;">N</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord">1</span><span class="mclose">)</span><span class="mord">/2</span></span></span></span>；若只数长度至少为 2 的 span，则是 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.109em;">N</span><span class="mopen">(</span><span class="mord mathnormal" style="margin-right:0.109em;">N</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">−</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord">1</span><span class="mclose">)</span><span class="mord">/2</span></span></span></span>。单个词本身也是 constituent，但它们的标签由 POS 决定。</td>
+</tr>
+<tr>
+<td>矛盾例子</td>
+<td>幻灯片：deep learning is 与 is very powerful 都被判为 YES，二者在 is 上重叠</td>
+<td>转写中出现「learning is」</td>
+<td>以幻灯片为准：重叠的两个 span 是 <strong>deep learning is</strong> 与 <strong>is very powerful</strong>。</td>
+</tr>
+<tr>
+<td>候选树得分</td>
+<td>树 A：<span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.7278em;vertical-align:-0.0833em;"></span><span class="mord">0.1</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">0.9</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">1.0</span></span></span></span>；树 B：<span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.7278em;vertical-align:-0.0833em;"></span><span class="mord">0.8</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">0.9</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">1.7</span></span></span></span>，树 B 胜出</td>
+<td>口播后半句识别不清</td>
+<td>以幻灯片数字为准。</td>
+</tr>
+<tr>
+<td>形容词短语标签</td>
+<td>标签表与分类器输出写 <strong>ADJP</strong>；句法树与 Transition/Seq2Seq 例子写 <strong>ADJV</strong></td>
+<td>口播均为「形容词片语」</td>
+<td>两者都指形容词短语，笔记保留各图中的原写法。</td>
+</tr>
+<tr>
+<td>论文表中的动作名</td>
+<td>论文表写 NT(S)、NT(NP)、NT(VP)</td>
+<td>课堂定义写 CREATE(X)</td>
+<td>NT 即创建非终结符，对应课堂上的 CREATE。</td>
+</tr>
+<tr>
+<td>括号错误率</td>
+<td>约 1% 或更低</td>
+<td>口播：「大概 1% 或者甚至更低」</td>
+<td>指 Seq2Seq 生成的括号序列不合法的比例。</td>
+</tr>
+<tr>
+<td>课程范围</td>
+<td>只考虑二叉树；不展开 CFG 与 CKY 细节</td>
+<td>口播明确说明</td>
+<td>多分支节点在真实任务中存在，本课忽略。</td>
+</tr>
+<tr>
+<td>无监督参考</td>
+<td><a href="https://youtu.be/YIuBHB9Ejok">https://youtu.be/YIuBHB9Ejok</a></td>
+<td>口播提到前一年机器学习课由助教讲授</td>
+<td>链接按幻灯片记录。</td>
+</tr>
+</tbody></table>
+</div></article>
+ <div class="adjacent"><a href="../26-coreference-resolution/">上一节 <strong>指代消解</strong></a><a href="../28-dependency-parsing/">下一节 <strong>依存句法分析 →</strong></a></div>
+ </div><aside class="rail"><div><h3><svg aria-hidden="true" class="lucide lucide-list" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M3 5h.01" /> <path d="M3 12h.01" /> <path d="M3 19h.01" /> <path d="M8 5h13" /> <path d="M8 12h13" /> <path d="M8 19h13" /> </svg>本节目录</h3><nav class="toc" aria-label="本节目录"><a href="#目录">目录</a><a href="#1-为什么单独讲-parsing它在-nlp-任务版图中的位置">1. 为什么单独讲 Parsing：它在 NLP 任务版图中的位置</a><a href="#2-什么是-constituency-parsing">2. 什么是 Constituency Parsing</a><a href="#3-chart-based-方法">3. Chart-based 方法</a><a href="#4-transition-based-方法">4. Transition-based 方法</a><a href="#5-seq2seqgrammar-as-a-foreign-language">5. Seq2Seq：Grammar as a Foreign Language</a><a href="#6-无监督句法分析">6. 无监督句法分析</a><a href="#7-参考文献">7. 参考文献</a><a href="#8-核心直觉与工程经验">8. 核心直觉与工程经验</a><a href="#9-公式与数字核对--口播勘误">9. 公式与数字核对 / 口播勘误</a></nav>
+ <a class="more" href="../"><svg aria-hidden="true" class="lucide lucide-library" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="m16 6 4 14" /> <path d="M12 6v14" /> <path d="M8 8v12" /> <path d="M4 4v16" /> </svg>系列全部课时</a></div></aside></div>
+ <button id="top" aria-label="返回页首" hidden><svg aria-hidden="true" class="lucide lucide-arrow-up" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="m5 12 7-7 7 7" /> <path d="M12 19V5" /> </svg></button>
+ <dialog id="zoom" aria-label="查看大图"><button aria-label="关闭大图"><svg aria-hidden="true" class="lucide lucide-x" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M18 6 6 18" /> <path d="m6 6 12 12" /> </svg></button><img alt=""></dialog></main>
+<footer class="wrap"><div><b>ML Notes</b> · 李宏毅课程学习笔记</div><div><a class="" href="https://speech.ee.ntu.edu.tw/~hylee/" target="_blank" rel="noopener noreferrer">李宏毅主页</a> <a class="" href="https://vangong1999.github.io/ai-inference/" target="_blank" rel="noopener noreferrer">AI Inference</a> <a class="" href="https://github.com/VanGong1999/hung-yi-lee-learning-notes" target="_blank" rel="noopener noreferrer">GitHub <svg aria-hidden="true" class="lucide lucide-arrow-up-right" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M7 7h10v10" /> <path d="M7 17 17 7" /> </svg></a></div></footer>
+<dialog id="searchBox" aria-label="搜索课程"><div class="search-box"><svg aria-hidden="true" class="lucide lucide-search" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="m21 21-4.34-4.34" /> <circle cx="11" cy="11" r="8" /> </svg><input type="search" autocomplete="off" placeholder="搜课程、概念或关键词" aria-label="搜索关键词" autofocus><button aria-label="关闭搜索"><svg aria-hidden="true" class="lucide lucide-x" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M18 6 6 18" /> <path d="m6 6 12 12" /> </svg></button></div><div class="results"></div></dialog>
+</body></html>

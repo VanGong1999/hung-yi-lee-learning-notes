@@ -1,0 +1,981 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>问答系统（上） · 李宏毅机器学习笔记</title><meta name="description" content="问答系统到底在回答什么？先按答案形态和知识来源给任务分类，再看抽取式、生成式和知识库问答各自需要怎样的模型。">
+<link rel="canonical" href="https://vangong1999.github.io/hung-yi-lee-learning-notes/courses/dlhlp-2020/29-qa-1/"><link rel="icon" href="../../../assets/book.svg">
+<script>try{if(localStorage.getItem("lee:theme")==="dark")document.documentElement.dataset.theme="dark"}catch{}</script>
+<link rel="stylesheet" href="../../../assets/katex.css">
+<link rel="stylesheet" href="../../../assets/site.css">
+<script defer src="../../../assets/index.js"></script><script defer src="../../../assets/app.js"></script>
+</head>
+<body data-base="../../../" data-path="courses/dlhlp-2020/29-qa-1/">
+<a class="skip" href="#main">跳至正文</a>
+<header class="top"><div class="wrap bar">
+<a href="../../../" class="brand"><img src="../../../assets/book.svg" width="36" height="36" alt="">ML Notes</a>
+<nav><a href="../../../" >课程总览</a><a href="../../../lessons/" aria-current="page">课时索引</a><a href="../../../history/" >学习记录</a><a href="../../../about/" >关于</a></nav>
+<div class="actions"><button type="button" data-search aria-label="搜索课时"><svg aria-hidden="true" class="lucide lucide-search" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="m21 21-4.34-4.34" /> <circle cx="11" cy="11" r="8" /> </svg></button><button id="theme" aria-label="切换深浅模式"><svg aria-hidden="true" class="lucide lucide-moon" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401" /> </svg><svg aria-hidden="true" class="lucide lucide-sun" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <circle cx="12" cy="12" r="4" /> <path d="M12 2v2" /> <path d="M12 20v2" /> <path d="m4.93 4.93 1.41 1.41" /> <path d="m17.66 17.66 1.41 1.41" /> <path d="M2 12h2" /> <path d="M20 12h2" /> <path d="m6.34 17.66-1.41 1.41" /> <path d="m19.07 4.93-1.41 1.41" /> </svg></button><a class="github" href="https://github.com/VanGong1999/hung-yi-lee-learning-notes" target="_blank" rel="noopener noreferrer"><svg aria-hidden="true" class="lucide lucide-github" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M15 22v-4a4.8 4.8 0 0 0-1-3.5c3 0 6-2 6-5.5.08-1.25-.27-2.48-1-3.5.28-1.15.28-2.35 0-3.5 0 0-1 0-3 1.5-2.64-.5-5.36-.5-8 0C6 2 5 2 5 2c-.3 1.15-.3 2.35 0 3.5A5.403 5.403 0 0 0 4 9c0 3.5 3 5.5 6 5.5-.39.49-.68 1.05-.85 1.65-.17.6-.22 1.23-.15 1.85v4" /> <path d="M9 18c-4.51 2-5-2-7-2" /> </svg><span>GitHub</span></a></div>
+</div></header>
+<main id="main" class="wrap"><div class="progress"></div><div class="crumb"><a href="../../../">课程总览</a><svg aria-hidden="true" class="lucide lucide-chevron-right" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="m9 18 6-6-6-6" /> </svg><a href="../">人类语言处理深度学习</a></div>
+ <div class="reading"><div class="column">
+ <section class="lesson-head"><small class="eyebrow">第 29 讲 <i></i> 25 张配图</small><h1>问答系统（上）</h1><p>问答系统到底在回答什么？先按答案形态和知识来源给任务分类，再看抽取式、生成式和知识库问答各自需要怎样的模型。</p>
+ <div class="buttons"><a href="#notes" class="btn primary"><svg aria-hidden="true" class="lucide lucide-book-open" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M12 7v14" /> <path d="M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z" /> </svg>阅读笔记</a>
+ <a class="btn" href="https://www.youtube.com/watch?v=gRfTfXCe3LA" target="_blank" rel="noopener noreferrer"><svg aria-hidden="true" class="lucide lucide-youtube" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M2.5 17a24.12 24.12 0 0 1 0-10 2 2 0 0 1 1.4-1.4 49.56 49.56 0 0 1 16.2 0A2 2 0 0 1 21.5 7a24.12 24.12 0 0 1 0 10 2 2 0 0 1-1.4 1.4 49.55 49.55 0 0 1-16.2 0A2 2 0 0 1 2.5 17" /> <path d="m10 15 5-3-5-3z" /> </svg>YouTube 原课<svg aria-hidden="true" class="lucide lucide-arrow-up-right" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M7 7h10v10" /> <path d="M7 17 17 7" /> </svg></a>
+ <a class="btn" href="https://speech.ee.ntu.edu.tw/~tlkagk/courses/DLHLP20/QA%20(v12).pdf" target="_blank" rel="noopener noreferrer"><svg aria-hidden="true" class="lucide lucide-file-text" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z" /> <path d="M14 2v5a1 1 0 0 0 1 1h5" /> <path d="M10 9H8" /> <path d="M16 13H8" /> <path d="M16 17H8" /> </svg>讲义 PDF<svg aria-hidden="true" class="lucide lucide-arrow-up-right" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M7 7h10v10" /> <path d="M7 17 17 7" /> </svg></a></div><p class="resource">第 29、30 讲共用这份问答讲义。</p>
+ 
+ </section>
+ <details class="mobile-toc"><summary>本节目录</summary><nav class="toc" aria-label="本节目录"><a href="#目录">目录</a><a href="#1-问答系统的整体框架两个输入一个输出">1. 问答系统的整体框架：两个输入，一个输出</a><a href="#2-为什么这一讲不讲各种神奇的模型架构">2. 为什么这一讲不讲各种神奇的模型架构</a><a href="#3-答案是一个词babi">3. 答案是一个词：bAbI</a><a href="#4-把答案是一个词做成分类问题">4. 把「答案是一个词」做成分类问题</a><a href="#5-选择题multiple-choices">5. 选择题：Multiple Choices</a><a href="#6-答案是来源中的一个片段extraction-based-qa">6. 答案是来源中的一个片段：Extraction-based QA</a><a href="#7-answer-module-在-bert-之前与之后">7. Answer Module 在 BERT 之前与之后</a><a href="#8-自由形式的答案free-answer-generation">8. 自由形式的答案：Free Answer Generation</a><a href="#9-s-net从抽取答案走向生成答案">9. S-net：从抽取答案走向生成答案</a><a href="#10-把自由答案生成偷吃步做成抽取式-qa">10. 把自由答案生成「偷吃步」做成抽取式 QA</a><a href="#11-并不是所有问题都有答案猎人的试验">11. 并不是所有问题都有答案：《猎人》的试验</a><a href="#12-squad-20know-what-you-dont-know">12. SQuAD 2.0：Know what you don’t know</a><a href="#13-用-null-让机器学会不回答">13. 用 Null 让机器学会不回答</a><a href="#14-answerable-模块与-answer-verifier">14. Answerable 模块与 Answer Verifier</a><a href="#15-知识来源从一篇文章到整个网络">15. 知识来源：从一篇文章到整个网络</a><a href="#16-多篇文章中的答案验证v-net">16. 多篇文章中的答案验证：V-Net</a><a href="#17-知识来源是图片或视频visual-qa">17. 知识来源是图片或视频：Visual QA</a><a href="#18-知识来源是语音toefl-听力测验">18. 知识来源是语音：TOEFL 听力测验</a><a href="#19-语音版的-squad从-sod-qa-到-odsqa">19. 语音版的 SQuAD：从 SOD QA 到 ODSQA</a><a href="#20-应对语音识别错误的两项技术">20. 应对语音识别错误的两项技术</a><a href="#21-走向端到端的语音问答speechbert">21. 走向端到端的语音问答：SpeechBERT</a><a href="#22-多个来源一起回答movie-qa">22. 多个来源一起回答：Movie QA</a><a href="#23-本讲收束与下一讲预告">23. 本讲收束与下一讲预告</a><a href="#24-核心直觉与工程经验">24. 核心直觉与工程经验</a><a href="#25-参考文献">25. 参考文献</a><a href="#26-公式与数字核对--口播勘误">26. 公式与数字核对 / 口播勘误</a></nav></details>
+ <div id="notes" class="tools"><b>课堂笔记</b><button id="mark" aria-pressed="false"><svg aria-hidden="true" class="lucide lucide-circle-check" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <circle cx="12" cy="12" r="10" /> <path d="m9 12 2 2 4-4" /> </svg><span>标为已读</span></button><button data-font="-1" aria-label="缩小字号">A−</button><button data-font="1" aria-label="放大字号">A+</button><button id="print" aria-label="打印或另存为 PDF" title="打印或另存为 PDF"><svg aria-hidden="true" class="lucide lucide-printer" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2" /> <path d="M6 9V3a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v6" /> <rect x="6" y="14" width="12" height="8" rx="1" /> </svg></button></div>
+ <article><ul>
+<li>课程：台大《Deep Learning for Human Language Processing》（DLHLP 2020）</li>
+<li>讲者：李宏毅（Hung-yi Lee）</li>
+<li>视频：<a href="https://www.youtube.com/watch?v=gRfTfXCe3LA">https://www.youtube.com/watch?v=gRfTfXCe3LA</a></li>
+<li>时长：42:12</li>
+<li>本讲主题：<strong>Question Answering（问答系统）的上半部分</strong>。这一讲先把问答系统拆成「两个输入、一个输出」，再沿着 <strong>答案（answer）的形态</strong> 和 <strong>知识来源（knowledge source）的形态</strong> 两条线，把各种问答任务、代表数据集和对应的建模方式讲清楚。问题本身的类型（简单匹配、复杂推理、对话式问答）以及 BERT 之前各种注意力架构，留到下一讲。</li>
+</ul>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_01.webp" alt="课程标题页：Question Answering，Hung-yi Lee 李宏毅" /></p>
+<hr />
+<h2 id="目录">目录</h2>
+<ol>
+<li>问答系统的整体框架：两个输入，一个输出</li>
+<li>为什么这一讲不讲各种神奇的模型架构</li>
+<li>答案是一个词：bAbI</li>
+<li>把「答案是一个词」做成分类问题</li>
+<li>选择题：Multiple Choices</li>
+<li>答案是来源中的一个片段：Extraction-based QA</li>
+<li>Answer Module 在 BERT 之前与之后</li>
+<li>自由形式的答案：Free Answer Generation</li>
+<li>S-net：从抽取答案走向生成答案</li>
+<li>把自由答案生成「偷吃步」做成抽取式 QA</li>
+<li>并不是所有问题都有答案：《猎人》的试验</li>
+<li>SQuAD 2.0：Know what you don’t know</li>
+<li>用 Null 让机器学会不回答</li>
+<li>Answerable 模块与 Answer Verifier</li>
+<li>知识来源：从一篇文章到整个网络</li>
+<li>多篇文章中的答案验证：V-Net</li>
+<li>知识来源是图片或视频：Visual QA</li>
+<li>知识来源是语音：TOEFL 听力测验</li>
+<li>语音版的 SQuAD：从 SOD QA 到 ODSQA</li>
+<li>应对语音识别错误的两项技术</li>
+<li>走向端到端的语音问答：SpeechBERT</li>
+<li>多个来源一起回答：Movie QA</li>
+<li>本讲收束与下一讲预告</li>
+<li>核心直觉与工程经验</li>
+<li>参考文献</li>
+<li>公式与数字核对 / 口播勘误</li>
+</ol>
+<hr />
+<h2 id="1-问答系统的整体框架两个输入一个输出">1. 问答系统的整体框架：两个输入，一个输出</h2>
+<p>老师开场进入 <strong>Question Answering（问答）</strong> 这个主题。他先说明封面是会动的，那是 Office 365 自动配的图，他自己也不知道为什么配了这张麦田。随后进入正题。</p>
+<p><strong>问答系统有两个输入、一个输出。</strong></p>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_02.webp" alt="问答系统总览：知识来源与问题经过各自的模块和注意力，由答案模块输出 word、span、choice 或 paragraph" /></p>
+<h3 id="11-第一个输入问题question">1.1 第一个输入：问题（question）</h3>
+<p>问题可以有很多种不同的类型，从最简单到最难：</p>
+<ul>
+<li><strong>最简单的是事实型问题（factoid question）</strong>。这类问题<strong>有标准答案</strong>，答案往往就是一个词汇，而且<strong>没有什么争议</strong>。例如「谁现在是美国总统？」大家都知道是川普，没有特别争议。你只要找到有提到川普的文章，可能就可以告诉你这个问题的答案。</li>
+<li><strong>稍微难一点的问题</strong>，需要从好几个不同的来源多方找寻资讯，再进行比对，才有办法得到正确答案。例如「川普跟奥巴马，谁年纪比较大？」你可能分别找到川普的年纪和奥巴马的年纪，但<strong>要把两个人的年纪都找出来以后再进行比对</strong>，才能够得到正确答案。</li>
+<li><strong>也有一些问题没有标准答案</strong>。例如「约会的时候谁应该付钱？」老师开玩笑说，这种问题在八卦版是有标准答案的：所有关于感情的问题，一律建议分手。</li>
+</ul>
+<p>幻灯片上列出的三个例句是：</p>
+<ul>
+<li>Who is the U.S. president?</li>
+<li>Is Trump older than than Obama?</li>
+<li>Who should pay for the date, and why?</li>
+</ul>
+<h3 id="12-第二个输入知识来源knowledge-source">1.2 第二个输入：知识来源（knowledge source）</h3>
+<p>问题的答案从哪里来，这个来源叫做 <strong>knowledge source（知识来源）</strong>。它可以有很多种：</p>
+<ul>
+<li>一篇文章；</li>
+<li>整个网络；</li>
+<li>多媒体资讯，例如<strong>语音</strong>、<strong>影像</strong>或<strong>图片</strong>。</li>
+</ul>
+<h3 id="13-处理流程">1.3 处理流程</h3>
+<p>把 knowledge source 丢进一个模块里做处理。如果来源是文字，完全可以想象成：<strong>丢进 BERT，把每个 token 的 embedding 抽出来</strong>。问题也一样，丢进 BERT，把每一个 token 的 embedding 抽出来。两边在处理过程中可能互相做一些 <strong>attention</strong>。</p>
+<p>然后，把 source 处理后的结果和 question 处理后的结果，一起丢进一个负责找答案的模块，也就是 <strong>Module for Answer</strong>，由它把 answer 吐出来。</p>
+<h3 id="14-输出答案的几种形态">1.4 输出：答案的几种形态</h3>
+<p>答案有几种不同的形态：</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>答案形态</th>
+<th>含义</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>word</strong></td>
+<td>回答就是单一一个词汇</td>
+</tr>
+<tr>
+<td><strong>span in source</strong></td>
+<td>回答是 source 里面的一个片段</td>
+</tr>
+<tr>
+<td><strong>correct choice</strong></td>
+<td>做选择题，从数个选项里面选出正确的那一个</td>
+</tr>
+<tr>
+<td><strong>paragraph</strong></td>
+<td>答案没有任何限制，是一段话，甚至是一个段落</td>
+</tr>
+</tbody></table>
+</div><p>本讲的前半部分就<strong>从答案的形态开始讲</strong>，后半部分再讲知识来源的形态。</p>
+<hr />
+<h2 id="2-为什么这一讲不讲各种神奇的模型架构">2. 为什么这一讲不讲各种神奇的模型架构</h2>
+<p>讲到这里，老师预判听众可能会想：等一下是不是会讲各式各样神奇的 QA 模型、各式各样的网络架构？</p>
+<p>他的回答是：<strong>如果是在一两年前讲 QA，确实可能会聚焦在各式各样神奇的模型架构上。但是今天，BERT 基本上可以打趴过去所有各式各样奇妙的架构。</strong> 所以今天 QA 的研究，有点像是<strong>谁先找到一个比较大的 BERT，谁就赢了</strong>。这和课程作业的发表感觉差不多。</p>
+<p>老师用《封神演义》打比方：两个人物出来打架，通常会先用冷兵器对打几个回合，然后其中一个人会想要放法宝，比如翻天印，<strong>通常谁放法宝谁就赢了</strong>。BERT 在问答上的地位，就像这种一出手就决定胜负的法宝。</p>
+<p>因此，本讲先介绍 <strong>question answering 各种不同的形态</strong>，而不是逐一展开 BERT 之前那些复杂架构。那些架构会在后续讲问题类型时再回头看。</p>
+<hr />
+<h2 id="3-答案是一个词babi">3. 答案是一个词：bAbI</h2>
+<p>最简单的形式，是<strong>输出的答案就是一个词汇</strong>。</p>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_03.webp" alt="bAbI：被称为 QA 的 MNIST，20 种合成问题，并给出 Task 5、Task 10、Task 15 的例子" /></p>
+<h3 id="31-babi-是什么">3.1 bAbI 是什么</h3>
+<p>QA 里最早的一个 benchmark 叫做 <strong>bAbI</strong>。它甚至可以说是 <strong>QA 的 MNIST</strong>：做影像的时候，大家会用 MNIST 来测试各种东西；过去做 QA 的时候，往往会用 bAbI 来测试各种东西。</p>
+<p>bAbI 的特点：</p>
+<ul>
+<li><strong>MNIST of QA</strong></li>
+<li><strong>20 types of questions</strong>（20 种不同的任务 / 类型）</li>
+<li><strong>Synthesized</strong>（合成出来的）：文章和问题是由某一个 template 产生出来的</li>
+</ul>
+<p>幻灯片上的说明是：Whether a system can answer questions via <strong>chaining facts, simple induction, deduction</strong>, etc. 出处是 [Weston, et al., arXiv’15]。</p>
+<h3 id="32-三个任务例子">3.2 三个任务例子</h3>
+<p>老师举了 Task 5、Task 10 和 Task 15，让大家看看 bAbI 的感觉。</p>
+<p><strong>Task 5: Three Argument Relations</strong></p>
+<blockquote>
+<p>Mary gave the cake to Fred.<br />Fred gave the cake to Bill.<br />Jeff was given the milk by Bill.<br />Who gave the cake to Fred? <strong>A: Mary</strong><br />Who did Fred give the cake to? <strong>A: Bill</strong></p>
+</blockquote>
+<p>口播对应的是：Mary 把蛋糕给了 Fred，Fred 再把蛋糕给了 Bill，Bill 把牛奶给了 Jeff。问「谁把蛋糕给了 Fred？」答案是 Mary；问「Fred 把蛋糕给了谁？」答案是 Bill。<strong>答案都是一个词。</strong></p>
+<p><strong>Task 10: Indefinite Knowledge</strong></p>
+<blockquote>
+<p>John is either in the classroom or the playground.<br />Sandra is in the garden.<br />Is John in the classroom? <strong>A: maybe</strong><br />Is John in the office? <strong>A: no</strong></p>
+</blockquote>
+<p>这里的答案是 <strong>maybe</strong> 或 <strong>no</strong>，同样是一个词。文章只说 John 在教室或操场二者之一，所以「John 在教室吗？」不能确定，答案是 maybe；「John 在办公室吗？」则可以确定为 no。</p>
+<p><strong>Task 15: Basic Deduction</strong></p>
+<blockquote>
+<p>Sheep are afraid of wolves.<br />Cats are afraid of dogs.<br />Mice are afraid of cats.<br />Gertrude is a sheep.<br />What is Gertrude afraid of? <strong>A: wolves</strong></p>
+</blockquote>
+<p>这是基本演绎：羊怕狼，Gertrude 是羊，所以 Gertrude 怕的是 wolves。</p>
+<h3 id="33-今天为什么较少用-babi以及它当年的野心">3.3 今天为什么较少用 bAbI，以及它当年的野心</h3>
+<p>bAbI 在今天看起来已经有点太过简单。所以今天很多 QA 论文往往<strong>不是用 bAbI 当作 testing set</strong>，现在比较多用 SQuAD，比较不会用 bAbI 当作 benchmark。</p>
+<p>但当年创造 bAbI 的时候，其实有很大的野心。文章的标题是 <em>Towards AI-complete Question Answering</em>。他们希望制定出 <strong>20 个任务</strong>，用来比较全面地测试机器的能力：</p>
+<ul>
+<li>把不同的资讯<strong>连接</strong>起来；</li>
+<li>做<strong>归纳</strong>（induction）；</li>
+<li>做<strong>推理</strong>（deduction / reasoning）。</li>
+</ul>
+<p>期待有这 20 个任务，就可以从 20 个不同的面向，检验机器 20 种不同的 AI 能力。</p>
+<p>bAbI 是比较早的工作，是 <strong>2015 年</strong>提出的。刚刚提出来的时候，人们并不觉得这种简单的、用 template 产生的文章和问题，可以轻易地让机器抓到 pattern、轻易地回答出来。</p>
+<p><strong>不过今天，这 20 个不同的问题基本上都已经被深度学习解决了。</strong> 老师所说的「解决」，是指<strong>正确率都达到 95% 以上</strong>。</p>
+<p>但老师特别强调：<strong>用深度学习解掉，并不代表机器真的学到了推理、归纳，也不代表它真的可以读懂一篇文章。这是另外一回事。</strong> 课程之后会再回来看这个问题。也就是说，benchmark 上的高正确率，不等于获得了当初设计这些任务时所期待的能力。</p>
+<hr />
+<h2 id="4-把答案是一个词做成分类问题">4. 把「答案是一个词」做成分类问题</h2>
+<p>有了 bAbI 这个 benchmark，要做的事情就是回答一个答案，而这个答案就是一个词汇。怎么做？</p>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_04.webp" alt="答案是一个词时，Answer Module 对 John、Mary、Kitchen、No、Maybe 等候选给出分数，Mary 被框出" /></p>
+<p><strong>简单来讲，就是把它看作是一个分类问题（Classification problem!）。</strong></p>
+<p>对 Answer Module 来说，它要解的就是一个分类问题。<strong>所有可能的答案，每一个都是一个类别</strong>：John 是一个类别，Mary 是一个类别，Kitchen 是一个类别，No 是一个类别，Maybe 是一个类别。</p>
+<p>Answer Module 会给每一个类别一个 <strong>confidence score（信心分数）</strong>。幻灯片上用高低不同的柱子表示各类别的分数，其中 <strong>Mary</strong> 的柱子最高，并被红框标出。</p>
+<p>接下来看哪一个类别的分数最高。<strong>分数最高的那个类别，也就是分数最高的那个词汇，就是答案。</strong> bAbI 通常就是这么解的。</p>
+<p>可以把这个过程写成：</p>
+<span class="katex-display"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6944em;"></span><span class="mord accent"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.6944em;"><span style="top:-3em;"><span class="pstrut" style="height:3em;"></span><span class="mord mathnormal">a</span></span><span style="top:-3em;"><span class="pstrut" style="height:3em;"></span><span class="accent-body" style="left:-0.25em;"><span class="mord">^</span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:1.5217em;vertical-align:-0.7717em;"></span><span class="mop">ar<span style="margin-right:0.0139em;">g</span></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mop op-limits"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.4306em;"><span style="top:-2.3557em;margin-left:0em;"><span class="pstrut" style="height:3em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mathnormal mtight">a</span><span class="mrel mtight">∈</span><span class="mord mathcal mtight">A</span></span></span></span><span style="top:-3em;"><span class="pstrut" style="height:3em;"></span><span><span class="mop">max</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.7717em;"><span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord mathnormal">s</span><span class="mopen">(</span><span class="mord mathnormal">a</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">∣</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord text"><span class="mord">source</span></span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord text"><span class="mord">question</span></span><span class="mclose">)</span></span></span></span></span>
+<p>其中 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathcal">A</span></span></span></span> 是所有可能答案词汇构成的类别集合，<span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal">s</span><span class="mopen">(</span><span class="mord mathnormal">a</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">∣</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord">⋅</span><span class="mclose">)</span></span></span></span> 是 Answer Module 给类别 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mord mathnormal">a</span></span></span></span> 的分数。</p>
+<hr />
+<h2 id="5-选择题multiple-choices">5. 选择题：Multiple Choices</h2>
+<p>另外一种类型是 <strong>multiple choice（选择题）</strong>。选择题里通常有文章、有问题，还有数个选项，希望机器从数个选项里面选出正确的答案。</p>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_05.webp" alt="选择题：知识来源、问题和一个选项分别进入三个模块，Answer Module 输出 Yes / No" /></p>
+<h3 id="51-一次看一个选项做成二元分类">5.1 一次看一个选项：做成二元分类</h3>
+<p>除了要处理 source 和 question 以外，还可能要有一个模块去处理选项，也就是 <strong>Module for Choice</strong>。例如把某一个选项 Choice A 丢进这个模块，得到选项里面各个 token 的 embedding。</p>
+<p>这三个模块之间可能互相做一些 attention。幻灯片右上角注明 <strong>(Ignoring attention here for simplicity)</strong>，所以图上没有把这些 attention 画出来。</p>
+<p>然后 Answer Module 把这个问题当作一个<strong>二元分类</strong>问题，决定：输入的这个选项，到底是对的还是错的，输出 <strong>Yes / No</strong>。</p>
+<p>假设有四个选项，就把四个选项通通拿来跑一遍，每个选项得到一个信心分数。</p>
+<h3 id="52-一次丢进全部选项做成多类分类">5.2 一次丢进全部选项：做成多类分类</h3>
+<p>另外一个解法是：把四个选项 A、B、C、D 通通丢进模型。这时对 Answer Module 来说，就变成一个分类问题，有 4 个类别，需要决定 A、B、C、D 里面哪一个才是对的，希望它吐出正确的类别。</p>
+<h3 id="53-为什么二元分类更有弹性">5.3 为什么二元分类更有弹性</h3>
+<p>老师认为，<strong>把它表述成 binary classification 可能比较有弹性</strong>。原因是：<strong>不同的选择题，选项数目根本就不一样多。</strong> 如果把它当成一个固定类别数的分类问题，类别数就会不断改变，不太好处理。</p>
+<p>如果当作二元分类，每次只丢一个选项进来，得到 Yes / No，或者得到一个信心分数，再看几个选项里面<strong>哪一个选项的信心分数最高，就选那个选项</strong>。这样，模型可以用在<strong>选项数量不固定</strong>的状况下。</p>
+<p>工程上可以记成：</p>
+<span class="katex-display"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6944em;"></span><span class="mord accent"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.6944em;"><span style="top:-3em;"><span class="pstrut" style="height:3em;"></span><span class="mord mathnormal">c</span></span><span style="top:-3em;"><span class="pstrut" style="height:3em;"></span><span class="accent-body" style="left:-0.1944em;"><span class="mord">^</span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:1.716em;vertical-align:-0.966em;"></span><span class="mop">ar<span style="margin-right:0.0139em;">g</span></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mop op-limits"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.4306em;"><span style="top:-2.309em;margin-left:0em;"><span class="pstrut" style="height:3em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mathnormal mtight">c</span><span class="mrel mtight">∈</span><span class="mopen mtight">{</span><span class="mord mtight"><span class="mord mathnormal mtight">c</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3173em;"><span style="top:-2.357em;margin-left:0em;margin-right:0.0714em;"><span class="pstrut" style="height:2.5em;"></span><span class="sizing reset-size3 size1 mtight"><span class="mord mtight">1</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.143em;"><span></span></span></span></span></span></span><span class="mpunct mtight">,</span><span class="minner mtight">…</span><span class="mpunct mtight">,</span><span class="mord mtight"><span class="mord mathnormal mtight">c</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3448em;"><span style="top:-2.3567em;margin-left:0em;margin-right:0.0714em;"><span class="pstrut" style="height:2.5em;"></span><span class="sizing reset-size3 size1 mtight"><span class="mord mathnormal mtight" style="margin-right:0.109em;">M</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.1433em;"><span></span></span></span></span></span></span><span class="mclose mtight">}</span></span></span></span><span style="top:-3em;"><span class="pstrut" style="height:3em;"></span><span><span class="mop">max</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.966em;"><span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord mathnormal">s</span><span class="mopen">(</span><span class="mord text"><span class="mord">Yes</span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">∣</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord text"><span class="mord">source</span></span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord text"><span class="mord">question</span></span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord mathnormal">c</span><span class="mclose">)</span></span></span></span></span>
+<p>其中 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.109em;">M</span></span></span></span> 是这一题的选项数，可以随题目变化。</p>
+<hr />
+<h2 id="6-答案是来源中的一个片段extraction-based-qa">6. 答案是来源中的一个片段：Extraction-based QA</h2>
+<p>接下来进入大家最常见的 <strong>SQuAD</strong> 和 <strong>DRCD</strong>。老师提到，课程作业里用的就是 DRCD。</p>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_06.webp" alt="抽取式问答：每个 token 有起始分数和结束分数，起始最大在 w3、结束最大在 w5，答案是 w3 w4 w5" /></p>
+<ul>
+<li><strong>SQuAD</strong> [Rajpurkar, et al., EMNLP’16] 是英文里最具代表性的抽取式问答数据集。</li>
+<li><strong>DRCD</strong> [Shao, et al., arXiv’18] 是中文里比较具有代表性的数据集，由台达电做的。当初做 DRCD，就是仿造 SQuAD，做一个中文版的 SQuAD。</li>
+</ul>
+<p>SQuAD 要做的事情，是<strong>从输入的文章里面找出答案</strong>。输出的答案，一定是输入文章里面的其中一段。这样的 QA 类型又叫做 <strong>extraction-based QA（抽取式问答）</strong>，也就是幻灯片标题 <strong>Span in Source / Extraction-based</strong>。</p>
+<h3 id="61-起始分数与结束分数">6.1 起始分数与结束分数</h3>
+<p>输入的文章是一堆 token：<span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.625em;vertical-align:-0.1944em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0269em;">w</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:-0.0269em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">1</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0269em;">w</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:-0.0269em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="minner">…</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0269em;">w</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:-0.0269em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">7</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span>。模型要给<strong>每一个 token 一个作为起始的分数（Start Score）</strong>，也要给<strong>每一个 token 一个作为结尾的分数（End Score）</strong>。</p>
+<p>幻灯片上的数值是：</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th></th>
+<th><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.5806em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0269em;">w</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:-0.0269em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">1</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span></th>
+<th><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.5806em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0269em;">w</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:-0.0269em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span></th>
+<th><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.5806em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0269em;">w</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:-0.0269em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">3</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span></th>
+<th><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.5806em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0269em;">w</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:-0.0269em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">4</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span></th>
+<th><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.5806em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0269em;">w</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:-0.0269em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">5</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span></th>
+<th><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.5806em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0269em;">w</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:-0.0269em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">6</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span></th>
+<th><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.5806em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0269em;">w</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:-0.0269em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">7</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span></th>
+</tr>
+</thead>
+<tbody><tr>
+<td>End Score</td>
+<td>0.0</td>
+<td>0.0</td>
+<td>0.0</td>
+<td>0.2</td>
+<td><strong>0.6</strong></td>
+<td>0.2</td>
+<td>0.0</td>
+</tr>
+<tr>
+<td>Start Score</td>
+<td>0.1</td>
+<td>0.1</td>
+<td><strong>0.7</strong></td>
+<td>0.1</td>
+<td>0.0</td>
+<td>0.0</td>
+<td>0.0</td>
+</tr>
+</tbody></table>
+</div><ul>
+<li>第三个 token <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.5806em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0269em;">w</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:-0.0269em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">3</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span> 作为起始的分数最大，是 0.7；</li>
+<li>第五个 token <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.5806em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0269em;">w</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:-0.0269em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">5</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span> 作为结尾的分数最大，是 0.6。</li>
+</ul>
+<p>于是答案就是把第三个 token 当作开头、把第五个 token 当作结尾：</p>
+<blockquote>
+<p>The answer is <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.5806em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0269em;">w</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:-0.0269em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">3</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span> <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.5806em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0269em;">w</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:-0.0269em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">4</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span> <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.5806em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0269em;">w</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:-0.0269em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">5</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span></p>
+</blockquote>
+<p>这就是今天常见的解这种 QA 的方法。老师说，他第一次看到这样的解法时，心里想过：这样圈得起来吗？当然现在大家都知道这个方法是做得起来的。</p>
+<p>形式化地写，若第 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6595em;"></span><span class="mord mathnormal">i</span></span></span></span> 个 token 的起始分数为 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1.0522em;vertical-align:-0.2587em;"></span><span class="mord"><span class="mord mathnormal">s</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.7936em;"><span style="top:-2.4413em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">i</span></span></span><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord text mtight"><span class="mord mtight">start</span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.2587em;"><span></span></span></span></span></span></span></span></span></span>、结束分数为 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1.1078em;vertical-align:-0.2587em;"></span><span class="mord"><span class="mord mathnormal">s</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.8491em;"><span style="top:-2.4413em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">i</span></span></span><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord text mtight"><span class="mord mtight">end</span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.2587em;"><span></span></span></span></span></span></span></span></span></span>，则</p>
+<span class="katex-display"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.7387em;"></span><span class="mord"><span class="mord mathnormal">i</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.7387em;"><span style="top:-3.113em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mbin mtight">⋆</span></span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:1.5712em;vertical-align:-0.7277em;"></span><span class="mop">ar<span style="margin-right:0.0139em;">g</span></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mop op-limits"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.4306em;"><span style="top:-2.3723em;margin-left:0em;"><span class="pstrut" style="height:3em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">i</span></span></span><span style="top:-3em;"><span class="pstrut" style="height:3em;"></span><span><span class="mop">max</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.7277em;"><span></span></span></span></span></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord"><span class="mord mathnormal">s</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.8436em;"><span style="top:-2.453em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">i</span></span></span><span style="top:-3.113em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord text mtight"><span class="mord mtight">start</span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.247em;"><span></span></span></span></span></span></span><span class="mpunct">,</span><span class="mspace" style="margin-right:2em;"></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0572em;">j</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.7387em;"><span style="top:-3.113em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mbin mtight">⋆</span></span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:1.7629em;vertical-align:-0.8638em;"></span><span class="mop">ar<span style="margin-right:0.0139em;">g</span></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mop op-limits"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.4306em;"><span style="top:-2.3723em;margin-left:0em;"><span class="pstrut" style="height:3em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight" style="margin-right:0.0572em;">j</span></span></span><span style="top:-3em;"><span class="pstrut" style="height:3em;"></span><span><span class="mop">max</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.8638em;"><span></span></span></span></span></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord"><span class="mord mathnormal">s</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.8991em;"><span style="top:-2.453em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight" style="margin-right:0.0572em;">j</span></span></span><span style="top:-3.113em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord text mtight"><span class="mord mtight">end</span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.3831em;"><span></span></span></span></span></span></span></span></span></span></span>
+<p>答案片段就是 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.7167em;vertical-align:-0.2861em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0269em;">w</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3117em;"><span style="top:-2.55em;margin-left:-0.0269em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight"><span class="mord mathnormal mtight">i</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.6183em;"><span style="top:-2.786em;margin-right:0.0714em;"><span class="pstrut" style="height:2.5em;"></span><span class="sizing reset-size3 size1 mtight"><span class="mbin mtight">⋆</span></span></span></span></span></span></span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="minner">…</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0269em;">w</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3117em;"><span style="top:-2.55em;margin-left:-0.0269em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight"><span class="mord mathnormal mtight" style="margin-right:0.0572em;">j</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.6183em;"><span style="top:-2.786em;margin-right:0.0714em;"><span class="pstrut" style="height:2.5em;"></span><span class="sizing reset-size3 size1 mtight"><span class="mbin mtight">⋆</span></span></span></span></span></span></span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.2861em;"><span></span></span></span></span></span></span></span></span></span>。实际实现时还会限制 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8831em;vertical-align:-0.1944em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0572em;">j</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.6887em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mbin mtight">⋆</span></span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">≥</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6887em;"></span><span class="mord"><span class="mord mathnormal">i</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.6887em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mbin mtight">⋆</span></span></span></span></span></span></span></span></span></span></span>，并在多个候选 span 之间比较起始分数与结束分数之和；课堂上用的是「分别取最大」这个最直观的版本。</p>
+<hr />
+<h2 id="7-answer-module-在-bert-之前与之后">7. Answer Module 在 BERT 之前与之后</h2>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_07.webp" alt="抽取式问答的模块结构：BERT 之前 Answer Module 是 LSTM，BERT 之后只剩 start 与 end 两个向量" /></p>
+<p>过去文献里最常见的做法是这样的：</p>
+<ol>
+<li>有一个 knowledge source，有一个 question。两者在处理过程中互相会有 attention。</li>
+<li>knowledge source 被处理以后，变成一个 <strong>vector sequence</strong>。通常每一个 vector、每一个 embedding，就代表输入的一个 token。</li>
+<li>接下来有一个 <strong>Answer Module</strong>，把这一排 embedding 吃进去。</li>
+<li>Answer Module 给每一个 embedding <strong>两个数字</strong>：一个代表这个 embedding 是答案<strong>起始</strong>的几率（或分数），另一个代表它是答案<strong>结束</strong>的几率（或分数）。</li>
+</ol>
+<p>所以 Answer Module 会把 knowledge source 的每一个 token 的 embedding 读进去，根据每一个 token 的 embedding 给出两个数值。</p>
+<h3 id="71-bert-之前多层-lstm">7.1 BERT 之前：多层 LSTM</h3>
+<p>Answer Module 里面是什么？<strong>在还没有 BERT 的年代，通常这个 Answer Module 就是好几层的 LSTM。</strong> 用好几层 LSTM 把输入的 vector sequence 读进去，然后给每一个 vector 两个数字。</p>
+<p>这其实是一个很典型的 <strong>sequence labeling（序列标注）</strong> 问题：对序列中的每个位置标注它作为 start 和作为 end 的分数。</p>
+<h3 id="72-bert-之后两个向量做点积">7.2 BERT 之后：两个向量做点积</h3>
+<p><strong>在有了 BERT 的年代，因为 source 的模块已经很复杂了，所以 Answer Module 往往不需要做太多事，就可以正确找出答案。</strong></p>
+<p>这时 Answer Module 里面往往<strong>只有两个向量</strong>：一个是代表 <strong>start</strong> 的向量，一个是代表 <strong>end</strong> 的向量。</p>
+<ul>
+<li>把代表 start 的向量和每一个 embedding 做 <strong>dot product（点积）</strong>，就得到代表起始的分数；</li>
+<li>把代表 end 的向量和每一个 embedding 做点积，就得到代表结束的分数。</li>
+</ul>
+<p>若 token <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6595em;"></span><span class="mord mathnormal">i</span></span></span></span> 的表示为 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8444em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal">h</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3117em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">i</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span>，start 向量为 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.5806em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0359em;">v</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.2806em;"><span style="top:-2.55em;margin-left:-0.0359em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord text mtight"><span class="mord mtight">start</span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span>，end 向量为 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.5806em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0359em;">v</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3361em;"><span style="top:-2.55em;margin-left:-0.0359em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord text mtight"><span class="mord mtight">end</span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span>，则</p>
+<span class="katex-display"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1.0906em;vertical-align:-0.247em;"></span><span class="mord"><span class="mord mathnormal">s</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.8436em;"><span style="top:-2.453em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">i</span></span></span><span style="top:-3.113em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord text mtight"><span class="mord mtight">start</span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.247em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:1.1461em;vertical-align:-0.247em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0359em;">v</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.8991em;"><span style="top:-2.453em;margin-left:-0.0359em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord text mtight"><span class="mord mtight">start</span></span></span></span></span><span style="top:-3.113em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">⊤</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.247em;"><span></span></span></span></span></span></span><span class="mord"><span class="mord mathnormal">h</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3117em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">i</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mpunct">,</span><span class="mspace" style="margin-right:2em;"></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord"><span class="mord mathnormal">s</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.8991em;"><span style="top:-2.453em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">i</span></span></span><span style="top:-3.113em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord text mtight"><span class="mord mtight">end</span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.247em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:1.1461em;vertical-align:-0.247em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0359em;">v</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.8991em;"><span style="top:-2.453em;margin-left:-0.0359em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord text mtight"><span class="mord mtight">end</span></span></span></span></span><span style="top:-3.113em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">⊤</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.247em;"><span></span></span></span></span></span></span><span class="mord"><span class="mord mathnormal">h</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3117em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">i</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span></span>
+<p>幻灯片右侧把这两种情况并排写出来：<strong>Before BERT: LSTM</strong>；<strong>After BERT: start / end</strong> 两个向量。上方画出的分数是结束分数 0.0、0.0、0.2、0.6、0.2，以及起始分数 0.0、0.7、0.1、0.1、0.1，用来示意每个位置仍然得到两个分数。</p>
+<p><strong>核心变化是：BERT 把「读懂文章和问题、并让两者互相看见」这件事做得很强，输出头就可以变得非常简单。</strong></p>
+<hr />
+<h2 id="8-自由形式的答案free-answer-generation">8. 自由形式的答案：Free Answer Generation</h2>
+<p>还有一种比 extraction-based QA 更 general 的情况，就是 <strong>Free Answer Generation（自由答案生成）</strong>。产生出来的答案<strong>没有任何限制</strong>：它可能在文章里面，也可能不在文章里面。</p>
+<p>代表数据集：</p>
+<ul>
+<li>英文：<strong>MS MARCO</strong> [Bajaj, et al., NIPS’16]，微软做的；</li>
+<li>中文：<strong>DuReader</strong> [He, et al., ACL workshop’18]，百度做的。</li>
+</ul>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_08.webp" alt="自由答案生成的四种情况：答案词来自多个片段、来自文章和问题、部分不在文章或问题中、全部不在文章或问题中" /></p>
+<p>MS MARCO 里，答案有几种类型。</p>
+<h3 id="81-答案里的词都在文章中但来自多个片段">8.1 答案里的词都在文章中，但来自多个片段</h3>
+<p>幻灯片原文：</p>
+<blockquote>
+<p><strong>All words in the answer are in the passage but from multiple text spans.</strong><br />Q: who did odysseus see in the underworld<br />P1: The souls that Odysseus saw in the Underworld On seeing Achilles’ soul, said Odysseus: Achilles, the most fortunate man that ever was or will be honored as though you were a god and now you are a mighty prince among the dead.<br />P2: Odysseus talked to his mother Anticlea, who died of grief when he did not return home after the Trojan War. Odysseus was also surprised to see <strong>Elphenor</strong>, the youngest member of his crew, in the Underworld.<br />A: Elphenor and Achilles.</p>
+</blockquote>
+<p>答案里的词汇在文章里都找得到，但<strong>这些词汇没有连在一起</strong>，而是出现在文章的不同位置。刚才那种 span-based、extraction-based 的方法，<strong>没办法解这种问题</strong>。抽取式方法要求答案一定是文章里面<strong>连续</strong>的几个词汇。如果答案的词分布在文章里不同的位置，抽取一段连续文字就得不到完整答案。</p>
+<h3 id="82-答案里的词都在文章和问题中">8.2 答案里的词都在文章和问题中</h3>
+<blockquote>
+<p><strong>All words in the answer are in the passage and question.</strong><br />Q: what do producers need to make food<br />P: Plants are producers. Producers are living things that can make their own food using air, light, soil, and water. Plants use a process called photosynthesis to make food.<br />A: Producers need air, light, soil, and water to make food.</p>
+</blockquote>
+<p>答案的文字一部分出现在文章里面，一部分出现在问题里面。这里 “Producers need” 来自问题的说法，后面的 air, light, soil, and water 来自文章。</p>
+<h3 id="83-答案里有一部分词不在文章或问题中">8.3 答案里有一部分词不在文章或问题中</h3>
+<blockquote>
+<p><strong>Part of words in the answer are not found in the passage or question.</strong><br />Q: why conversion observed in body<br />P: Conversion disorder <strong>symptoms</strong> may appear suddenly after a stressful event or trauma, whether physical or psychological. Signs and symptoms that affect movement function may include: 1 Weakness or paralysis. 2 Abnormal movement, such as tremors or difficulty walking. 3 Loss of balance.<br />A: Due to symptoms in the body</p>
+</blockquote>
+<p>答案里有一些关键词汇出现在文章里面，但也有一些词汇没有出现在文章里面。</p>
+<h3 id="84-答案里的词完全不在文章或问题中">8.4 答案里的词完全不在文章或问题中</h3>
+<blockquote>
+<p><strong>All Words in the answer are not found in the passages or question.</strong><br />Q: is there an age limit for learning speech<br />P: Age is not a detriment to language learning, and by all accounts, learning a second (or third etc) language actually keeps the older language learners mind active. People of all ages can benefit from learning languages.<br />A: No</p>
+</blockquote>
+<p>答案没有出现在文章的任何地方。<strong>特别容易出现这种状况的，是 yes/no question。</strong> 答案是 Yes 或 No，但 Yes 或 No 这两个字眼可能根本没有出现在文章里面。</p>
+<h3 id="85-yesno-问题的两种特殊解法">8.5 yes/no 问题的两种特殊解法</h3>
+<p><strong>第一种：把 yes 和 no 加进文章。</strong> 有人会在每一篇文章的结尾都放一个 yes、放一个 no。这样就可以把 yes/no 问题 <strong>reduce 成 extraction-based</strong> 问题：答案如果是 Yes，就抽取那个补上的 yes；答案如果是 No，就抽取那个补上的 no。可以这么做，也确实有人这么做。</p>
+<p><strong>第二种：先做问题分类。</strong> 事先对问题做一些分类。yes/no question 很特别：它的答案一定不在文章里面，但它其实又是一个简单的二元分类问题。于是先训练一个分类器，决定一个问题是不是 yes/no question，也就是决定这个问题的答案是不是应该输出 Yes/No。</p>
+<p>如果只是要把答案为 Yes/No 的问题找出来，这个分类器的正确率可以做到很高，<strong>做到 99% 什么的都是很有可能的</strong>。先用问题分类器找出那些 yes/no 问题，再把它们特别拿出来，当作 binary classification 直接做下去就结束了。</p>
+<hr />
+<h2 id="9-s-net从抽取答案走向生成答案">9. S-net：从抽取答案走向生成答案</h2>
+<p>事实上，像 MS MARCO 这种数据集，直觉上会想到用 <strong>sequence-to-sequence model</strong> 来产生答案。一个特别具有代表性的模型叫做 <strong>S-net</strong> [Tan, et al., AAAI’18]。论文全名是 <em>S-Net: From Answer Extraction to Answer Generation for Machine Reading Comprehension</em>。</p>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_09.webp" alt="S-net 结构：问题编码器和文章编码器，解码器用 GRU、attention、maxout 与 softmax 生成答案" /></p>
+<p>S-net 的结构可以分成几块看。</p>
+<h3 id="91-上方流程">9.1 上方流程</h3>
+<p>Question 和 Passage 进入 <strong>Evidence Extraction</strong>，得到 <strong>Evidence Snippets</strong>，再经过 <strong>Synthesis &amp; Generation</strong>，得到 Answer。也就是先从文章中抽出和问题相关的证据片段，再把证据综合起来生成答案。</p>
+<h3 id="92-question-encoder-与-passage-encoder">9.2 Question Encoder 与 Passage Encoder</h3>
+<ul>
+<li><strong>Question Encoder</strong> 是双向结构，输入问题的词 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1.2255em;vertical-align:-0.2663em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0269em;">w</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.9592em;"><span style="top:-2.4337em;margin-left:-0.0269em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">1</span></span></span><span style="top:-3.1809em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">Q</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.2663em;"><span></span></span></span></span></span></span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="minner">…</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0269em;">w</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.9592em;"><span style="top:-2.4337em;margin-left:-0.0269em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">6</span></span></span><span style="top:-3.1809em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">Q</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.2663em;"><span></span></span></span></span></span></span></span></span></span>，得到 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1.2255em;vertical-align:-0.2663em;"></span><span class="mord"><span class="mord mathnormal">h</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.9592em;"><span style="top:-2.4337em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">1</span></span></span><span style="top:-3.1809em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">Q</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.2663em;"><span></span></span></span></span></span></span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="minner">…</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord"><span class="mord mathnormal">h</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.9592em;"><span style="top:-2.4337em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">6</span></span></span><span style="top:-3.1809em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">Q</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.2663em;"><span></span></span></span></span></span></span></span></span></span>。</li>
+<li><strong>Passage Encoder</strong> 同样是双向结构，输入文章的词 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1.0894em;vertical-align:-0.2481em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0269em;">w</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.8413em;"><span style="top:-2.4519em;margin-left:-0.0269em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">1</span></span></span><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight" style="margin-right:0.1389em;">P</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.2481em;"><span></span></span></span></span></span></span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="minner">…</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0269em;">w</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.8413em;"><span style="top:-2.4519em;margin-left:-0.0269em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">6</span></span></span><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight" style="margin-right:0.1389em;">P</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.2481em;"><span></span></span></span></span></span></span></span></span></span>，并且文章一侧除了 Word 以外还有 <strong>Features</strong>，得到 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1.0894em;vertical-align:-0.2481em;"></span><span class="mord"><span class="mord mathnormal">h</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.8413em;"><span style="top:-2.4519em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">1</span></span></span><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight" style="margin-right:0.1389em;">P</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.2481em;"><span></span></span></span></span></span></span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="minner">…</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord"><span class="mord mathnormal">h</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.8413em;"><span style="top:-2.4519em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">6</span></span></span><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight" style="margin-right:0.1389em;">P</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.2481em;"><span></span></span></span></span></span></span></span></span></span>。</li>
+</ul>
+<p>两个编码器的输出都会送到解码器。</p>
+<h3 id="93-decoder-与初始化">9.3 Decoder 与初始化</h3>
+<p><strong>Decoder</strong> 要把答案输出来。图中解码器包含：</p>
+<ul>
+<li>上一步的上下文 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6389em;vertical-align:-0.2083em;"></span><span class="mord"><span class="mord mathnormal">c</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mathnormal mtight">t</span><span class="mbin mtight">−</span><span class="mord mtight">1</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.2083em;"><span></span></span></span></span></span></span></span></span></span>、状态 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6389em;vertical-align:-0.2083em;"></span><span class="mord"><span class="mord mathnormal">s</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mathnormal mtight">t</span><span class="mbin mtight">−</span><span class="mord mtight">1</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.2083em;"><span></span></span></span></span></span></span></span></span></span> 和上一步输出 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6389em;vertical-align:-0.2083em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0359em;">y</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:-0.0359em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mathnormal mtight">t</span><span class="mbin mtight">−</span><span class="mord mtight">1</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.2083em;"><span></span></span></span></span></span></span></span></span></span>；</li>
+<li><strong>GRU</strong> 更新当前状态 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.5806em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal">s</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.2806em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">t</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span>；</li>
+<li><strong>Attention</strong> 根据 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.5806em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal">s</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.2806em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">t</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span> 得到当前上下文 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.5806em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal">c</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.2806em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">t</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span>；</li>
+<li><strong>maxout</strong> 综合这些信息；</li>
+<li><strong>softmax</strong> 输出当前答案词 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.625em;vertical-align:-0.1944em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0359em;">y</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.2806em;"><span style="top:-2.55em;margin-left:-0.0359em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">t</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span>。</li>
+</ul>
+<p><strong>Decoder Initialization</strong> 把问题编码器的表示和文章编码器的表示，例如图中的 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1.2255em;vertical-align:-0.2663em;"></span><span class="mord"><span class="mord mathnormal">h</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.9592em;"><span style="top:-2.4337em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">1</span></span></span><span style="top:-3.1809em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">Q</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.2663em;"><span></span></span></span></span></span></span></span></span></span> 与 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1.0894em;vertical-align:-0.2481em;"></span><span class="mord"><span class="mord mathnormal">h</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.8413em;"><span style="top:-2.4519em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">1</span></span></span><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight" style="margin-right:0.1389em;">P</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.2481em;"><span></span></span></span></span></span></span></span></span></span>，送进 <strong>MLP</strong>，用来初始化解码器。</p>
+<p>所以 S-net 就是一个 sequence-to-sequence 模型：有 question encoder，有 passage encoder（passage 就是文章），把文章和问题读过之后，由 decoder 把答案输出来，从而产生各种不同的答案。</p>
+<hr />
+<h2 id="10-把自由答案生成偷吃步做成抽取式-qa">10. 把自由答案生成「偷吃步」做成抽取式 QA</h2>
+<p>老师接着说：当然可以这样用 seq2seq 来解。不过他看 MS MARCO 的解法时，发现<strong>很多人用的是一种「偷吃步」的做法</strong>。</p>
+<h3 id="101-为什么硬做成抽取式也能得分">10.1 为什么硬做成抽取式也能得分</h3>
+<p>做法是：<strong>把整个 MS MARCO 当作一个 extraction-based 问题来做。</strong> 因为 extraction-based QA 绝对比用 sequence-to-sequence 模型容易。</p>
+<p>有人会问：如果把它当作 extraction-based 问题，那些答案不在文章里面的情况，不是会很惨吗？</p>
+<p>但是，答案里的那些文字，往往在文章里面还是有出现一些。用 extraction-based 方法，仍然可以抽出一段。那一段虽然和正确答案不是一模一样，但和正确答案有好几个相似的词汇。</p>
+<p>而在 <strong>MS MARCO 的 evaluation 里面，只要你和正确答案相同的词汇越多，分数就越高。</strong> 所以这样做至少可以「蒙」到一堆分。很多人在解 MS MARCO 的时候，都当作 extraction-based QA 来做。</p>
+<h3 id="102-训练时正确答案不在文章里标签从哪来">10.2 训练时正确答案不在文章里，标签从哪来</h3>
+<p>还有一个问题：如果把 MS MARCO 当作 extraction-based QA，可是正确答案在哪里并不知道。如果答案根本不在文章里面，训练一个从文章里抽段落的模型时，根本不知道该抽哪里。</p>
+<p>这个问题早就有人解了。做法是：</p>
+<p><strong>在文章里面找一段文字，看看哪一段文字和标准答案的 overlap（重叠）最大，就把那一段文字当作 extraction-based QA 的标准答案，拿去训练。</strong></p>
+<p>这样就可以把整个 MS MARCO 都当作 extraction-based QA 来解。</p>
+<p>可以把它理解成：对文章中每一个候选片段 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mord mathnormal">u</span></span></span></span>，计算它和参考答案 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mord mathnormal">a</span></span></span></span> 的重叠，选取</p>
+<span class="katex-display"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.7387em;"></span><span class="mord"><span class="mord mathnormal">u</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.7387em;"><span style="top:-3.113em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mbin mtight">⋆</span></span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:1.5973em;vertical-align:-0.8473em;"></span><span class="mop">ar<span style="margin-right:0.0139em;">g</span></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mop op-limits"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.4306em;"><span style="top:-2.3888em;margin-left:0em;"><span class="pstrut" style="height:3em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mathnormal mtight">u</span><span class="mrel mtight">⊆</span><span class="mord text mtight"><span class="mord mtight">passage</span></span></span></span></span><span style="top:-3em;"><span class="pstrut" style="height:3em;"></span><span><span class="mop">max</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.8473em;"><span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mop"><span class="mord mathrm">overlap</span></span><span class="mopen">(</span><span class="mord mathnormal">u</span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord mathnormal">a</span><span class="mclose">)</span></span></span></span></span>
+<p>再用 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6887em;"></span><span class="mord"><span class="mord mathnormal">u</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.6887em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mbin mtight">⋆</span></span></span></span></span></span></span></span></span></span></span> 作为抽取模型的监督信号。课堂上强调的是「重叠最大」这个原则。</p>
+<hr />
+<h2 id="11-并不是所有问题都有答案猎人的试验">11. 并不是所有问题都有答案：《猎人》的试验</h2>
+<p>到目前为止，已经讲了好几种 QA 的形态。但是有一种例外状况需要考虑：<strong>并不是所有问题都有答案。</strong></p>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_10.webp" alt="猎人漫画上半：拦路的老婆婆提问，雷欧利发怒" /></p>
+<p>老师用《猎人》试验里的一个关卡来说明。有一个拦路的老婆婆，会问你一个问题，回答了才能够通过。</p>
+<p>例如她问：你的母亲和女友被坏人抓住了，你只能救一个人出来，你会救母亲还是救女友？有一个人想顺着老婆婆的意思，回答了「母亲」。老婆婆就说「过去吧」。他就通过了这个关卡，往前走了。</p>
+<p>接下来轮到主角群。老婆婆问：你的儿子和女儿被绑架了，你只能救回其中一个人，你会救女儿还是儿子？主角群里有一个人叫<strong>雷欧利</strong>，他生气了，说「死老太婆，你还玩」，抽出木棒，准备打那个老人。</p>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_11.webp" alt="猎人漫画下半：库拉皮卡指出沉默才是正确答案，先前通过的人已被魔兽吃掉" /></p>
+<p>这时被另一个人<strong>库拉皮卡</strong>阻止。库拉皮卡说，我们其实已经答对了。为什么？<strong>因为没有正确答案。</strong> 评审说我们只能回答一或二，也就是<strong>不回答、沉默才是正确答案</strong>。</p>
+<p>那刚才那个回答「母亲」的人是怎么回事呢？评审并没有说他答对，评审只是叫他过去而已。刚才听到一声惨叫：<strong>刚才通过的人已经被魔兽吃掉了。</strong> 所以那一条路不是正确的路。</p>
+<p>老师总结：<strong>看看这个多可怕。一个问题如果没有答案，你硬是回答的话，你就会被魔兽吃掉。</strong> 但是今天的 QA 系统没有这种能力。你问它什么问题，它都一定会给你一个答案，所以它很容易被魔兽吃掉。</p>
+<p><strong>因此，我们需要机器具备「不回答没有答案的问题」的能力，这样可以避免机器被魔兽吃掉。</strong></p>
+<hr />
+<h2 id="12-squad-20know-what-you-dont-know">12. SQuAD 2.0：Know what you don’t know</h2>
+<p>怎么让机器看到一个问题、而这个问题没有答案的时候，保持沉默、选择不回答呢？</p>
+<p>有一个 benchmark 叫做 <strong>SQuAD 2.0</strong> [Rajpurkar, et al., ACL’18]，就是想要测验机器不回答的能力。幻灯片标题是 <strong>Know what you don’t know</strong>。</p>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_12.webp" alt="SQuAD 2.0 例子：关于 Endangered Species Act 的两个没有答案的问题，以及看似合理的错误答案" /></p>
+<p>SQuAD 2.0 里面有很多<strong>假的问题</strong>，那些问题是没有答案的。如果你回答了，就是错了，就会被魔兽吃掉。这些问题正确的处理方式，是<strong>没有答案、选择不回答，或者拒答</strong>。</p>
+<p>幻灯片上的例子：</p>
+<blockquote>
+<p><strong>Article:</strong> Endangered Species Act<br /><strong>Paragraph:</strong> “…Other legislation followed, including the Migratory Bird Conservation Act of 1929, a <em>1937 treaty prohibiting the hunting of right and gray whales</em>, and the <em>Bald Eagle Protection Act of 1940</em>. These later laws had a low cost to society—the species were relatively rare—and little <em>opposition</em> was raised.”</p>
+<p><strong>Question 1:</strong> “Which laws faced significant opposition?”<br /><strong>Plausible Answer:</strong> later laws</p>
+<p><strong>Question 2:</strong> “What was the name of the 1937 treaty?”<br /><strong>Plausible Answer:</strong> Bald Eagle Protection Act</p>
+</blockquote>
+<p><strong>Question 1</strong> 问有哪些法案遭到了巨大的反对。但这篇文章里面<strong>没有任何法案被反对</strong>。它虽然提到了 opposition 这个字眼，但意思是这些法案<strong>很少</strong>被反对（little opposition was raised）。对一般的机器来说，它可能很愚蠢地随便拿一些法案的名字当作答案，例如看似合理的 <strong>later laws</strong>。那就错了。机器要知道这个问题是没有答案的。</p>
+<p><strong>Question 2</strong> 问 1937 年的那个 treaty 叫什么名字。文章提到了 1937 treaty，但<strong>根本没有提到这个 1937 treaty 的名字</strong>。一般的模型可能随便找一个条约或法案的名字出来当作答案，例如看似合理的 <strong>Bald Eagle Protection Act</strong>，那其实是 1940 年的法案。聪明的机器要像库拉皮卡一样，知道这题的答案是「没有答案」。</p>
+<hr />
+<h2 id="13-用-null-让机器学会不回答">13. 用 Null 让机器学会不回答</h2>
+<p>怎么让机器做到这件事？<strong>在最原始的 BERT 论文里面，就已经试图处理这个问题了。</strong></p>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_13.webp" alt="在来源末尾加入 Null：Null 的起始分数 0.7、结束分数 0.6 都最大，原始 BERT 把 CLS 当作 Null" /></p>
+<p>原版 BERT 让机器选择不回答的做法是：</p>
+<ol>
+<li>在文章里面加入一个特别的 token，这里叫做 <strong>Null</strong>。</li>
+<li>接下来和一般的 extraction-based QA 一样，<strong>每一个 token，包括 Null 这个 token，都会得到一个作为起始的分数和一个作为结束的分数</strong>。</li>
+<li>如果最后发现 <strong>Null 的起始分数最大，结束分数也最大</strong>，就代表模型觉得 Null 才是答案。模型就会保持沉默：<strong>没有答案才是正确的答案。</strong></li>
+</ol>
+<p>幻灯片上的数值：</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th></th>
+<th><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.5806em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0269em;">w</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:-0.0269em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">1</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span></th>
+<th><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.5806em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0269em;">w</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:-0.0269em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span></th>
+<th><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.5806em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0269em;">w</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:-0.0269em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">3</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span></th>
+<th><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.5806em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0269em;">w</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:-0.0269em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">4</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span></th>
+<th><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.5806em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0269em;">w</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:-0.0269em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">5</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span></th>
+<th><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.5806em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0269em;">w</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:-0.0269em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">6</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span></th>
+<th><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.5806em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0269em;">w</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:-0.0269em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">7</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span></th>
+<th>Null</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>End Score</td>
+<td>0.0</td>
+<td>0.0</td>
+<td>0.0</td>
+<td>0.2</td>
+<td>0.0</td>
+<td>0.2</td>
+<td>0.0</td>
+<td><strong>0.6</strong></td>
+</tr>
+<tr>
+<td>Start Score</td>
+<td>0.1</td>
+<td>0.1</td>
+<td>0.0</td>
+<td>0.1</td>
+<td>0.0</td>
+<td>0.0</td>
+<td>0.0</td>
+<td><strong>0.7</strong></td>
+</tr>
+</tbody></table>
+</div><p>Null 的 Start Score 是 0.7，End Score 是 0.6，都是各自那一行里最大的，所以判定为无答案。</p>
+<p>幻灯片注明：<strong>This is used in the original BERT paper by considering [CLS] as Null.</strong> [Devlin, et al., NAACL’19]</p>
+<p>也就是说，原始 BERT 把 <strong>[CLS]</strong> 当作 Null。如果模型给 [CLS] 最大的起始分数和最大的结束分数，BERT 就会回答：这个问题是没有答案的。</p>
+<h3 id="131-实作细节阈值">13.1 实作细节：阈值</h3>
+<p>老师特别提醒，<strong>实作的时候还有很多小细节要调</strong>。例如，很难遇到 Null <strong>同时</strong>得到最高起始分数和最高结束分数的状况。</p>
+<p>所以很多时候，只要这两个分数<strong>超过某一个 threshold（阈值）</strong>，就算是 Null。它<strong>不需要是全部位置里最大的</strong>。超过某一个阈值，就当作没有答案。</p>
+<p>但这个阈值就变成需要自己手动调的超参数。</p>
+<p>可以写成：当 Null 的起始分数与结束分数都足够高，或者 Null 的分数相对最佳答案片段足够高时，输出「无答案」。课堂上给出的原则是：<strong>用阈值代替「必须同时是全局最大」。</strong></p>
+<hr />
+<h2 id="14-answerable-模块与-answer-verifier">14. Answerable 模块与 Answer Verifier</h2>
+<p>还有很多其他做法。</p>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_14.webp" alt="下方是只看文章和问题的 Answerable 模块，上方是同时看文章、问题和答案的 Answer Verifier" /></p>
+<h3 id="141-另外训练一个判断能否回答的模块">14.1 另外训练一个判断能否回答的模块</h3>
+<p>一个直觉的做法是：另外再训练一个决定「问题能不能被回答」的模块。幻灯片上这个模块叫 <strong>Answerable?</strong>，出处标为 [Liu, et al., arXiv’18]。</p>
+<p>它会看问题和文章的 embedding，然后回答 <strong>Yes / No</strong>：这个问题可以回答，还是不能回答。这是一个<strong>二元分类</strong>问题。</p>
+<p>它的输入来自 Module for Source 和 Module for Question 的结果，和产生答案的 Module for Answer 是分开的。Module for Answer 仍然输出一个 answer；Answerable? 则判断这个问题是否 answerable。</p>
+<h3 id="142-把模型给出的答案也考虑进来">14.2 把模型给出的答案也考虑进来</h3>
+<p>另外一种做法的出发点是：像这种 Answerable 模块，<strong>只看了文章，只看了问题，还没有看机器给出的答案</strong>。也许机器的答案可以告诉我们，这个问题能不能被回答。</p>
+<p>例如，也许机器的答案非常荒谬。它根本找不出一个好的答案，所以硬是答了一个非常荒谬的答案。如果这个答案和这个问题不匹配、答非所问，那么这个问题可能就是不能回答的。</p>
+<p>所以另外一个做法是再训练一个 <strong>Answer Verifier</strong> [Hu, et al., AAAI’19]。它把三样东西都当作输入：</p>
+<ul>
+<li>knowledge source（文章）</li>
+<li>question（问题）</li>
+<li>answer（模型得到的答案）</li>
+</ul>
+<p>然后回答 <strong>Yes / No</strong>。</p>
+<p>和 Answerable 模块不一样的地方是：</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>模块</th>
+<th>看什么</th>
+<th>输出</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>Answerable?</strong></td>
+<td>只看问题和文章，还没有看答案</td>
+<td>Yes / No，问题能否被回答</td>
+</tr>
+<tr>
+<td><strong>Answer Verifier</strong></td>
+<td>文章、问题，以及模型得到的答案</td>
+<td>Yes / No，这个答案是否可接受 / 问题是否可回答</td>
+</tr>
+</tbody></table>
+</div><p>Answer Verifier 可以把答案也考虑进来，再决定 Yes 或 No。</p>
+<p>讲到这里，老师停下来问大家有没有问题，然后进入 knowledge source 的部分。</p>
+<hr />
+<h2 id="15-知识来源从一篇文章到整个网络">15. 知识来源：从一篇文章到整个网络</h2>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_15.webp" alt="总览图中 Knowledge source 被红框标出，接下来讨论答案的来源可以是文章、网络、语音或影像" /></p>
+<p>有哪些可能的 knowledge source？<strong>最常见的就是给你一篇文章</strong>当作 knowledge source。课程作业里做的，就是给你一篇文章，叫你找出答案。</p>
+<p>但是老师认为，这个设定其实有点不切实际。你可能会觉得：看一篇文章找答案的实际应用是什么？一篇文章给我，我自己不会看吗？一眼就看完了，就得到答案了，干嘛还要问机器？</p>
+<p><strong>真正使用 question answering 的状况，可能更像是：人提出一个问题，但我们不是只要从某一篇文章找答案。我们根本不知道那篇文章在哪里，整个 internet 就是我们的 knowledge source。</strong></p>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_16.webp" alt="DrQA：问题先经 Document Retriever 从 Wikipedia 找出文章，再由 Document Reader 读出答案 833,500" /></p>
+<p>这张图来自 <strong>DrQA</strong> 这篇论文 [Chen, et al., ACL’17]，论文是 <em>Reading Wikipedia to Answer Open-Domain Questions</em>。</p>
+<p>图中的问题是：</p>
+<blockquote>
+<p>Q: How many of Warsaw’s inhabitants spoke Polish in 1933?</p>
+</blockquote>
+<p>流程是：</p>
+<ol>
+<li>从 <strong>Wikipedia, The Free Encyclopedia</strong> 出发；</li>
+<li><strong>Document Retriever</strong> 根据问题找出相关文章；</li>
+<li><strong>Document Reader</strong> 阅读这些文章，输出答案 <strong>833,500</strong>。</li>
+</ol>
+<p>在 DrQA 这篇论文里，它没有用整个 internet，而是<strong>把整个 Wikipedia 当作 knowledge source</strong>。</p>
+<p>因此需要先有一个搜寻系统，根据这个问题，找出一些有可能包含答案、和问题比较相关的文章。例如抽出十篇。然后 QA 模型再去阅读那十篇文章，决定最终的答案是什么。</p>
+<p><strong>所以实际上做 QA 的时候，可能会把从问题到答案的过程拆成两个步骤：</strong></p>
+<ol>
+<li><strong>第一个步骤</strong>：从一个很大的资料库里面找出相关的文章；</li>
+<li><strong>第二个步骤</strong>：根据这些相关的文章去找出问题的答案。</li>
+</ol>
+<p>老师提到的 <strong>MS MARCO</strong> 和 <strong>DuReader</strong>，都是这样的设计。幻灯片底部也写着：<strong>MS MARCO and DuReader also have several documents for each question.</strong></p>
+<p>在 MS MARCO 和 DuReader 里面，每一个问题其实都提供了数篇文章，要从那数篇文章里面找出正确答案。那些文章是哪来的？例如在 MS MARCO 里面，那些文章就是 <strong>Bing</strong> 这个搜寻引擎的搜寻结果：输入一个问题，搜寻引擎回传一大堆文章，把<strong>前十名</strong>拿出来，要求 QA 模型在那前十名的文档里面找出正确答案。</p>
+<h3 id="151-不是所有检索到的文章都相关">15.1 不是所有检索到的文章都相关</h3>
+<p>这样会遇到的问题是：<strong>不是所有搜寻引擎找出来的文章都是有关系的，不是所有文章都有正确答案。</strong> 幻灯片标题旁边就写着 <strong>Not all the documents are relevant</strong>。</p>
+<p>所以 QA 模型需要做一个额外的判断：现在读的这一篇文章到底可不可信。它应该只相信那个可信的文章，把无关的、可能会得到错误答案的文章滤掉。</p>
+<p><strong>怎么把这些比较无关、比较没有包含正确答案的文章滤掉，是一个还值得研究的问题。</strong></p>
+<hr />
+<h2 id="16-多篇文章中的答案验证v-net">16. 多篇文章中的答案验证：V-Net</h2>
+<p>老师举的例子叫做 <strong>V-Net</strong> [Wang, et al., ACL’18]，论文是 <em>Multi-Passage Machine Reading Comprehension with Cross-Passage Answer Verification</em>。</p>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_17.webp" alt="V-Net：对多个 passage 分别做编码、问答匹配、答案边界预测和答案内容建模，再通过跨文章注意力做答案验证" /></p>
+<p>看这张图，就可以大概知道它在做什么。输入一个问题，旁边有很多 passage，也就是很多篇文章。每一篇文章都给出一个答案。有 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mord mathnormal">n</span></span></span></span> 篇文章，就有 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8333em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal">A</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">1</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span> 到 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8333em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal">A</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.1514em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">n</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span> 这 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mord mathnormal">n</span></span></span></span> 个答案。到底哪一个答案才是正确的？需要想办法评估每一个答案的可信度，选出正确的答案。</p>
+<p>图中的层次是：</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>层次</th>
+<th>作用</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>Encoding</strong></td>
+<td>问题编码为 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8413em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.109em;">U</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8413em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">Q</span></span></span></span></span></span></span></span></span></span></span>，各篇文章编码为 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1.0358em;vertical-align:-0.1944em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.109em;">U</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8413em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight"><span class="mord mathnormal mtight" style="margin-right:0.1389em;">P</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3173em;"><span style="top:-2.357em;margin-left:-0.1389em;margin-right:0.0714em;"><span class="pstrut" style="height:2.5em;"></span><span class="sizing reset-size3 size1 mtight"><span class="mord mtight">1</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.143em;"><span></span></span></span></span></span></span></span></span></span></span></span></span></span></span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.109em;">U</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8413em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight"><span class="mord mathnormal mtight" style="margin-right:0.1389em;">P</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3173em;"><span style="top:-2.357em;margin-left:-0.1389em;margin-right:0.0714em;"><span class="pstrut" style="height:2.5em;"></span><span class="sizing reset-size3 size1 mtight"><span class="mord mtight">2</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.143em;"><span></span></span></span></span></span></span></span></span></span></span></span></span></span></span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="minner">…</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.109em;">U</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8413em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight"><span class="mord mathnormal mtight" style="margin-right:0.1389em;">P</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.1645em;"><span style="top:-2.357em;margin-left:-0.1389em;margin-right:0.0714em;"><span class="pstrut" style="height:2.5em;"></span><span class="sizing reset-size3 size1 mtight"><span class="mord mathnormal mtight">n</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.143em;"><span></span></span></span></span></span></span></span></span></span></span></span></span></span></span></span></span></span></td>
+</tr>
+<tr>
+<td><strong>Q-P Matching</strong></td>
+<td>问题和每一篇文章做匹配，得到 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1.0358em;vertical-align:-0.1944em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.2222em;">V</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8413em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight"><span class="mord mathnormal mtight" style="margin-right:0.1389em;">P</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3173em;"><span style="top:-2.357em;margin-left:-0.1389em;margin-right:0.0714em;"><span class="pstrut" style="height:2.5em;"></span><span class="sizing reset-size3 size1 mtight"><span class="mord mtight">1</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.143em;"><span></span></span></span></span></span></span></span></span></span></span></span></span></span></span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.2222em;">V</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8413em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight"><span class="mord mathnormal mtight" style="margin-right:0.1389em;">P</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3173em;"><span style="top:-2.357em;margin-left:-0.1389em;margin-right:0.0714em;"><span class="pstrut" style="height:2.5em;"></span><span class="sizing reset-size3 size1 mtight"><span class="mord mtight">2</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.143em;"><span></span></span></span></span></span></span></span></span></span></span></span></span></span></span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="minner">…</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.2222em;">V</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8413em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight"><span class="mord mathnormal mtight" style="margin-right:0.1389em;">P</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.1645em;"><span style="top:-2.357em;margin-left:-0.1389em;margin-right:0.0714em;"><span class="pstrut" style="height:2.5em;"></span><span class="sizing reset-size3 size1 mtight"><span class="mord mathnormal mtight">n</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.143em;"><span></span></span></span></span></span></span></span></span></span></span></span></span></span></span></span></span></span></td>
+</tr>
+<tr>
+<td><strong>Answer Boundary Prediction</strong></td>
+<td>对每篇文章预测 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.1389em;">P</span><span class="mopen">(</span><span class="mord text"><span class="mord">start</span></span><span class="mclose">)</span></span></span></span> 和 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.1389em;">P</span><span class="mopen">(</span><span class="mord text"><span class="mord">end</span></span><span class="mclose">)</span></span></span></span>，得到答案 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8778em;vertical-align:-0.1944em;"></span><span class="mord"><span class="mord mathnormal">A</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">1</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord"><span class="mord mathnormal">A</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="minner">…</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord"><span class="mord mathnormal">A</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.1514em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">n</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span></td>
+</tr>
+<tr>
+<td><strong>Answer Content Modeling</strong></td>
+<td>对答案内容建模，得到 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.1389em;">P</span><span class="mopen">(</span><span class="mord text"><span class="mord">content</span></span><span class="mclose">)</span></span></span></span>，并用 weighted sum 汇总</td>
+</tr>
+<tr>
+<td><strong>Answer Verification</strong></td>
+<td>各篇文章的答案表示 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8778em;vertical-align:-0.1944em;"></span><span class="mord"><span class="mord mathnormal">A</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">1</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord"><span class="mord mathnormal">A</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="minner">…</span></span></span></span> 之间做 Attention，分别得到 Score 1、Score 2、Score 3，最后选出 Final Answer</td>
+</tr>
+</tbody></table>
+</div><h3 id="161-类似投票的想法">16.1 类似投票的想法</h3>
+<p>V-Net 比较有趣的想法是：它认为<strong>多数文章其实都有正确答案</strong>。所以可以用一个类似<strong>投票</strong>的概念。</p>
+<p>假设有十篇文章，如果有八篇都得到一样的答案，那这个答案可能就是正确的。假设有某一篇文章得出来的答案和别人都不一样，那这篇文章的答案很有可能就是错误的。</p>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_18.webp" alt="V-Net 在 MS MARCO 上的例子：问题询问 mixed culture 与 pure culture 的差异，第一篇文章的答案谈的是社会文化" /></p>
+<h3 id="162-例子mixed-culture-和-pure-culture">16.2 例子：mixed culture 和 pure culture</h3>
+<p>问题是：</p>
+<blockquote>
+<p><strong>Question:</strong> What is the difference between a mixed and pure culture?</p>
+</blockquote>
+<p>老师说，他本来以为这里的 culture 指的是文化，也就是单纯的文化和混杂的文化之间的差异。后来发现这个 culture <strong>不是指文化</strong>，而是和生物比较有关系，和培养细菌比较有关系。总之它不是指文化。</p>
+<p>现在有 6 篇文章，根据这 6 篇文章会得到 6 个答案。粗体字是每一篇文章预测出的答案候选。</p>
+<blockquote>
+<p><strong>[1]</strong> A <strong>culture is a society’s total way of living and a society is a group that live in a defined territory and participate in common culture.</strong> While the answer given is in essence true, societies originally form for the express purpose to enhance …<br /><strong>[2]</strong> … There has been resurgence in the economic system known as capitalism during the past two decades. 4. <strong>The mixed economy is a balance between socialism and capitalism.</strong> As a result, some institutions are owned and maintained by …<br /><strong>[3]</strong> A <strong>pure culture is one in which only one kind of microbial species is found whereas in mixed culture two or more microbial species formed colonies.</strong> Culture on the other hand, is the lifestyle that the people in the country …<br /><strong>[4] Best Answer:</strong> <strong>A pure culture comprises a single species or strains. A mixed culture is taken from a source and may contain multiple strains or species.</strong> A contaminated culture contains organisms that derived from some place …<br /><strong>[5]</strong> … It will be at that time when we can truly obtain a pure culture. <strong>A pure culture is a culture consisting of only one strain.</strong> You can obtain a pure culture by picking out a small portion of the mixed culture …<br /><strong>[6]</strong> A <strong>pure culture is one in which only one kind of microbial species is found whereas in mixed culture two or more microbial species formed colonies.</strong> A pure culture is a culture consisting of only one strain. …  </p>
+<p><strong>Reference Answer:</strong> A pure culture is one in which only one kind of microbial species is found whereas in mixed culture two or more microbial species formed colonies.</p>
+</blockquote>
+<p>图下说明：</p>
+<blockquote>
+<p>Table 1: An example from MS-MARCO. The text in bold is the predicted answer candidate from each passage according to the boundary model. The candidate from [1] is chosen as the final answer by this model, while the correct answer is from [6] and can be verified by the answers from [3], [4], [5].</p>
+</blockquote>
+<p>老师的讲解是：</p>
+<ul>
+<li><strong>第一篇文章给出的答案和其他文章特别不一样。</strong> 它解释的是和社会、文化有关的东西，所以是错的。这里的 culture 不是社会文化。</li>
+<li><strong>正确答案是第六篇文章提供的内容</strong>：pure culture 是只找到一种微生物的培养，而 mixed culture 是两种或更多微生物形成的菌落。</li>
+<li>第三、第四、第五篇文章得到的答案，也和第六篇差不多。</li>
+<li>第一篇就算信心分数再高，因为其他 passage 得到的答案和它不一样，依旧会被看作是错的。</li>
+<li>第六篇的答案和第三、四、五篇都像，所以第六篇的答案比较可能是正确答案。</li>
+</ul>
+<p>图注还指出一个现象：只根据 boundary model，这个例子里最终被选中的是 <strong>[1]</strong> 的候选，而正确答案来自 <strong>[6]</strong>，并且可以由 [3]、[4]、[5] 的答案来验证。这正说明<strong>只看单篇文章的边界分数不够，还要看不同文章的答案是否互相支持</strong>。</p>
+<p>这就是 V-Net 的基本想法。</p>
+<hr />
+<h2 id="17-知识来源是图片或视频visual-qa">17. 知识来源是图片或视频：Visual QA</h2>
+<p>刚才讲的都是拿文字当作输入。有没有可能有其他类型的输入？有可能。可以拿图片当作输入，也可以拿影片当作输入。</p>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_19.webp" alt="视觉问答：图片经模型后每个区域得到一个向量，并列出关于足球比赛图片的问题" /></p>
+<p>例如给机器看一张图片，然后问一些和这张图片有关的问题。幻灯片上的问题包括：</p>
+<ul>
+<li>What is in the image?</li>
+<li>Are there any humans?</li>
+<li>What sport is being played?</li>
+<li>Who has the ball?</li>
+<li>How many players are in the image?</li>
+<li>Who are the teams?</li>
+<li>Is it raining?</li>
+</ul>
+<p>图片来源标注为 <a href="http://visualqa.org/">http://visualqa.org/</a> 。图中是一场足球比赛。</p>
+<h3 id="171-图片也可以表示成一堆向量">17.1 图片也可以表示成一堆向量</h3>
+<p>怎么处理这样的图片？一个常见的做法是：<strong>把图片丢进 CNN，CNN 会给图片的每一小块一个向量。</strong> 幻灯片上写着 <strong>A vector for each region</strong>，并画出图片被分成区域、每个区域对应一根柱状向量。</p>
+<p>所以一张图片也被表示成一堆向量。这就好像对 BERT 而言，一篇文章输进去就是一堆 embedding。现在有一个预先训练好的 CNN，把一张图片丢进去，它也会产生一堆向量。</p>
+<p><strong>接下来用的 QA 方法，就和文字上没有什么差别。</strong> 因为 source 都是一堆 embedding：不管 source 是文字还是影像，通通都会变成一堆 embedding。所以接下来回答问题的方法，在文字上和在影像上其实没有那么大的差异。</p>
+<p>来源可以是 <strong>picture/video</strong>。</p>
+<hr />
+<h2 id="18-知识来源是语音toefl-听力测验">18. 知识来源是语音：TOEFL 听力测验</h2>
+<p>老师的实验室尝试做了很多以 <strong>audio</strong> 当作输入的 QA。网络上不是只有文字、不是只有影像，还有很多声音。这些声音里往往包含很重要的资讯，例如新闻、线上课程。也许可以从线上课程或者新闻里面，截取出重要的资讯来当作问题的答案。</p>
+<p>怎么做语音的 QA？<strong>最简单的想法，就是先做语音识别，把声音讯号识别成文字，然后根据这些语音识别的结果来回答问题。</strong></p>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_20.webp" alt="语音问答：TOEFL Listening Comprehension Test by Machine，听力故事配一道四选一问题" /></p>
+<p>实验室最早尝试让机器去做<strong>托福的听力测验</strong>。这篇文章其实蛮早的，是 <strong>2016 年</strong>的文章 [Tseng, et al., INTERSPEECH’16]，题目是 <em>Towards Machine Comprehension of Spoken Content: Initial TOEFL Listening Comprehension Test by Machine</em>。资料链接：<a href="https://github.com/iamyuanchung/TOEFL-QA">https://github.com/iamyuanchung/TOEFL-QA</a></p>
+<p>做这个研究的时候，<strong>连 SQuAD 都还没有，那个时候只有 bAbI</strong>。老师想：能不能让机器听一段声音，例如线上的课程，然后回答问题？怎么开始做呢？他就想到托福的听力测验。</p>
+<p>当时有一个很强的同学<strong>曾柏翔</strong>，去网络上搜集了很多托福听力测验的问题。他去补习班相关网站查了好几百题。好几百题今天听起来好像很少，但当年会觉得不错：有快 1000 题，应该可以训练一个模型。他查了<strong>近千题</strong>托福听力测验的考古题，然后用这些考古题训练模型，看看能不能让机器回答托福听力测验的问题。</p>
+<p>托福听力测验大概是这个样子：给机器听一段声音，问机器一个问题，然后给四个选项，希望机器选出正确的答案。幻灯片注明原始故事有 5 分钟长：<strong>The original story is 5 min long.</strong></p>
+<blockquote>
+<p><strong>Question:</strong> “What is a possible origin of Venus’ clouds?”<br /><strong>Choices:</strong><br />(A) gases released as a result of volcanic activity<br />(B) chemical reactions caused by high surface temperatures<br />(C) bursts of radio energy from the plane's surface<br />(D) strong winds that blow dust into the atmosphere</p>
+</blockquote>
+<p>当年没有 BERT，不过没有关系。做法是训练一个 <strong>recurrent</strong> 模型，把语音识别的结果读过，把问题和识别结果读过，再把四个选项读过，从 4 个选项里面选一个正确的答案。今天看起来，这就是一个一般的 QA 问题。但在连 SQuAD 都还没有的年代，可以让机器回答托福听力测验的问题，是非常让人兴奋的。</p>
+<hr />
+<h2 id="19-语音版的-squad从-sod-qa-到-odsqa">19. 语音版的 SQuAD：从 SOD QA 到 ODSQA</h2>
+<p>后来有了 SQuAD 以后，实验室就想：来做一个<strong>语音版的 SQuAD</strong> 吧。SQuAD 是有文章、有问题、有答案。那就找人来念一些文章，找人来念一些问题，这样就有语音版的 SQuAD，可以做 audio QA 相关的研究。</p>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_21.webp" alt="语音版 SQuAD 数据集：ODSQA 与 DRCD-TTS 的统计，以及从 SOD QA 改名为 ODS QA" /></p>
+<p>在把这个语音版数据集发表之前，名字取作 <strong>Spoken Open-Domain Question Answering</strong>，缩写就是 <strong>SOD QA</strong>。老师开玩笑说，他不知道 SOD 是什么，但觉得这个名字太棒了，就想用这个名字发表。如果发表时有人露出奇怪的笑容，他就要斥责对方。</p>
+<p>但是学生后来觉得心里过不去，还是把 SOD 改了：把本来的 Spoken Open-Domain 改成 <strong>Open-Domain Spoken Question Answering</strong>。做这个的同学是<strong>佳轩</strong>。佳轩后来把 SOD QA 改成了 <strong>ODS QA</strong>，也就是 <strong>ODSQA</strong>。</p>
+<ul>
+<li>链接：<a href="https://github.com/chiahsuan156/ODSQA">https://github.com/chiahsuan156/ODSQA</a></li>
+<li>出处：[Lee, et al., SLT’18]，<em>ODSQA: Open-domain Spoken Question Answering Dataset</em></li>
+</ul>
+<p>幻灯片上的统计表：</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Dataset</th>
+<th>QA-pairs</th>
+<th>Hours</th>
+<th>M-spkrs</th>
+<th>F-spkrs</th>
+<th>WER-D(%)</th>
+<th>WER-Q(%)</th>
+<th>Avg D Len</th>
+<th>AvgQ Len</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>ODSQA</td>
+<td>3654</td>
+<td>25.28</td>
+<td>7</td>
+<td>13</td>
+<td>19.11</td>
+<td>18.57</td>
+<td>428</td>
+<td>22</td>
+</tr>
+<tr>
+<td>DRCD-TTS</td>
+<td>16746</td>
+<td>--</td>
+<td>--</td>
+<td>--</td>
+<td>33.63</td>
+<td>--</td>
+<td>332</td>
+<td>20</td>
+</tr>
+</tbody></table>
+</div><p>可以这样读这张表：</p>
+<ul>
+<li><strong>ODSQA</strong> 有 3654 个问答对，共 25.28 小时；男性说话人 7 位，女性说话人 13 位；文章的词错误率 WER-D 为 19.11%，问题的词错误率 WER-Q 为 18.57%；平均文章长度 428，平均问题长度 22。</li>
+<li><strong>DRCD-TTS</strong> 有 16746 个问答对，是用语音合成得到的对照数据；文章词错误率 33.63%；平均文章长度 332，平均问题长度 20。说话人数量和问题词错误率没有给出。</li>
+</ul>
+<hr />
+<h2 id="20-应对语音识别错误的两项技术">20. 应对语音识别错误的两项技术</h2>
+<p>刚才说，做这种 audio question answering，很简单的做法就是先做语音识别。但是语音识别有一个问题：<strong>语音识别会有错误。</strong> 所以需要想办法，让 QA 模型能够处理语音识别的错误。</p>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_22.webp" alt="音频问答的两项技术：用子词或音素单位表示语音识别结果，以及用对抗学习做领域适配" /></p>
+<p>老师列了两项文献给大家参考。</p>
+<h3 id="201-subword-units改用更小的单位">20.1 Subword Units：改用更小的单位</h3>
+<p>一个思考方向是：语音 QA <strong>不一定要读文字，也许可以读 subword units（子词单位）</strong>。出处是 [Lee, et al., INTERSPEECH’18]。</p>
+<p>以中文为例：如果单纯看中文的字，语音识别可能把某个词识别成另一个同音或近音的字，<strong>字的层级会有比较大的辨识错误</strong>。但是如果再降一级，看注音符号这一级，也许就不会错了。机器虽然不知道是哪一个字，但发音是对的，就可以正确辨识出这段声音的注音符号。</p>
+<p>所以也许可以让机器在<strong>注音符号的 level</strong> 去做 question answering。这样可能得到不一样的答案，得到和用文字做 question answering <strong>互补</strong>的结果。</p>
+<p>幻灯片左侧画出这条路径：</p>
+<ol>
+<li>语音识别得到的文字，例如 “Spoken”；</li>
+<li>经过 <strong>Phoneme Dictionary</strong>，变成音素序列；</li>
+<li>音素序列查 <strong>Phoneme embedding matrix</strong>；</li>
+<li>经过 <strong>Filter F</strong> 做卷积一类的处理，得到中间的 <strong>Intermediate Phoneme Embedding</strong>；</li>
+<li>再得到表示 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mord mathnormal" style="margin-right:0.044em;">z</span></span></span></span>，经过 <strong>Max Pool</strong>；</li>
+<li>和其他 filter 的结果合在一起，并与 <strong>Word Embedding</strong> 结合，成为 <strong>Input of model</strong>。</li>
+</ol>
+<p>重点是：<strong>把识别结果从字降到音素或子词，减轻「字错了但音还对」造成的损失，并和词向量一起作为模型输入。</strong></p>
+<h3 id="202-adversarial-learning用文字-qa-帮助语音-qa">20.2 Adversarial Learning：用文字 QA 帮助语音 QA</h3>
+<p>另外一项技术是使用 <strong>adversarial learning（对抗学习）</strong> 来做 <strong>domain adaptation（领域适配）</strong>。出处是 [Lee, et al., ICASSP’19]。</p>
+<p>为什么语音 QA 会需要 domain adaptation？因为做语音 QA 的时候，<strong>语音的训练资料很少</strong>。所以期待文字的资料可以帮一些忙：<strong>文字 QA 的 data 很多，语音 QA 的 data 只有一点点。</strong></p>
+<p>但是文字 QA 的那些文章<strong>没有语音识别错误</strong>，而语音 QA 的识别结果<strong>有语音识别错误</strong>。两者中间有一个 <strong>mismatch（不匹配）</strong>。于是期待用 domain adaptation 的方法来解这个问题。</p>
+<p>幻灯片右侧把文字领域当作 <strong>Source</strong>，把语音领域当作 <strong>Target</strong>：</p>
+<ul>
+<li>两边都有 Question 和 Document：Source 是 Question <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.625em;vertical-align:-0.1944em;"></span><span class="mord mathnormal" style="margin-right:0.0359em;">q</span></span></span></span>、Doc <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6944em;"></span><span class="mord mathnormal">d</span></span></span></span>；Target 是 Question <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.625em;vertical-align:-0.1944em;"></span><span class="mord mathnormal" style="margin-right:0.0359em;">q</span></span></span></span>、Doc <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6944em;"></span><span class="mord mathnormal">d</span></span></span></span>。</li>
+<li>经过各自的 <strong>Embedding Encoder</strong>。</li>
+<li>再经过 <strong>Source / Target Context Query Attention Layer</strong>。</li>
+<li>再经过 <strong>Source / Target Model Encoder Layer</strong>。</li>
+<li>再经过 <strong>Source / Target Output Layer</strong>，分别得到 Answer，以及 Answer 加上 Tied / Untied。</li>
+<li>旁边有一个 <strong>Domain Discriminator</strong>，判断表示是 From Source 还是 From Target。</li>
+</ul>
+<p>对抗学习的作用，是让领域判别器难以分辨表示来自文字还是来自语音，从而把大量文字 QA 的知识迁移到资料较少、又带有识别错误的语音 QA 上。图中的红色双向箭头表示两个领域的对应层之间存在对抗或对齐关系。</p>
+<hr />
+<h2 id="21-走向端到端的语音问答speechbert">21. 走向端到端的语音问答：SpeechBERT</h2>
+<p>更进一步：真的一定要做语音识别吗？有没有可能<strong>跳过语音识别</strong>，做一个真正 <strong>end-to-end</strong> 的语音 QA？</p>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_23.webp" alt="SpeechBERT：文字问题经词向量查找，语音内容经 Audio Encoder，直接预测答案在声音中的 Start 和 End" /></p>
+<p>这是张同学做的 <strong>SpeechBERT</strong> [Chuang, et al., arXiv’19]，论文是 <em>SpeechBERT: An Audio-and-text Jointly Learned Language Model for End-to-end Spoken Question Answering</em>。</p>
+<p>SpeechBERT <strong>吃问题、吃声音，没有做语音识别</strong>，直接告诉你答案落在声音讯号的哪里到哪里，端到端地训练下去，就可以让机器回答问题。</p>
+<p>图中：</p>
+<ul>
+<li>下方左边是 <strong>Text Question</strong>，形式为 [CLS] Which NFL ... 50? [SEP]，经过 <strong>Word Embedding Lookup</strong>，得到问题一侧的表示；</li>
+<li>下方右边是 <strong>Audio Context</strong>，是一段波形，经过 <strong>Audio Encoder</strong>，得到声音一侧的表示 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8778em;vertical-align:-0.1944em;"></span><span class="mord"><span class="mord mathnormal">A</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">1</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord"><span class="mord mathnormal">A</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="minner">…</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord"><span class="mord mathnormal">A</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.1514em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">n</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span>；</li>
+<li>中间是 <strong>SpeechBERT</strong>；</li>
+<li>上方输出序列上标出 <strong>Start</strong> 和 <strong>End</strong>，表示答案在声音讯号中的起止位置。</li>
+</ul>
+<h3 id="211-效果略差但互补而且在高错误率时可能更好">21.1 效果：略差，但互补，而且在高错误率时可能更好</h3>
+<p>老师说，直接这样做，得到的正确率<strong>不可能和有做语音识别的一样高</strong>，还是比有做语音识别<strong>稍微差一点</strong>。</p>
+<p>但是有两个发现：</p>
+<ol>
+<li><strong>直接端到端的 SpeechBERT，和有做语音识别的状况是互补的。</strong> 把有做语音识别的模型和没有做语音识别的模型的结果 <strong>ensemble</strong> 起来，还是有进步的。</li>
+<li><strong>在语音识别错误率特别大的那些语音档里，SpeechBERT 的表现甚至可以比有做语音识别的表现稍微好一点。</strong></li>
+</ol>
+<p>也就是说，语音识别一旦错得很严重，后面的文字 QA 就很难挽回；跳过识别、直接在声音上找答案，反而可能避开这种错误传递。</p>
+<hr />
+<h2 id="22-多个来源一起回答movie-qa">22. 多个来源一起回答：Movie QA</h2>
+<p>刚才讲的都是从<strong>单一的来源</strong>来回答问题。有没有可能从<strong>多个不同的来源</strong>来回答问题？是有可能的。</p>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_24.webp" alt="Movie QA：电影片段同时提供剧情文字、视频和字幕，下方是选择题；右上是 QACNN 结构" /></p>
+<p>有一个比赛叫做 <strong>Movie QA</strong> [Tapaswi, et al., CVPR’16]。它期望机器看一个电影的片段，然后回答问题。一部电影其实包含不同的资讯：</p>
+<ul>
+<li><strong>影像</strong>资讯；</li>
+<li><strong>文字</strong>资讯，例如<strong>字幕</strong>；</li>
+<li>还有一些对于<strong>剧情</strong>的文字资讯。</li>
+</ul>
+<p>所以在 Movie QA 这个比赛里，回答一个问题，其实提供了各种不同来源的资讯，有影像的，也有文字的。</p>
+<p>幻灯片把这些来源标成：</p>
+<ul>
+<li><strong>Plot</strong>：剧情文字；</li>
+<li><strong>Video</strong>：视频画面；</li>
+<li><strong>Subtitle Scripts / DVS</strong>：字幕。</li>
+</ul>
+<p>时间轴上依次出现电影片段和对应文字，下方 <strong>Quiz</strong> 给出问题，例如：</p>
+<ul>
+<li>What is the Matrix?</li>
+<li>Who kills Neo in the Matrix?</li>
+<li>Why does Cypher betray Morpheus?</li>
+<li>How does the movie end?</li>
+</ul>
+<p>每个问题下面有若干选项。</p>
+<h3 id="221-比赛结果文字太强影像几乎帮不上忙">22.1 比赛结果：文字太强，影像几乎帮不上忙</h3>
+<p>后来实际比赛发现：<strong>文字的资讯有点太强了。</strong> 只用影像几乎没办法回答问题，而且<strong>影像对文字几乎没有帮助</strong>。如果要做出最好的结果，用文字就够了，<strong>用文字的结果其实是最好的</strong>。</p>
+<h3 id="222-实验室的参赛结果qacnn">22.2 实验室的参赛结果：QACNN</h3>
+<p>实验室的吴侑学、刘子健同学，大学的时候有去参加这个比赛，而且在比赛结束的时候<strong>排名第二</strong>。那个时候他们其实<strong>只用了文字的资讯</strong>。他们设计了一个很复杂的模型，叫 <strong>QACNN</strong> [Liu, et al., ICCV workshop’18]，论文是 <em>Query-based Attention CNN for Text Similarity Map</em>。</p>
+<p>老师没有细讲这个模型，只把结构图放在这里，表示它很复杂。<strong>那个还没有 BERT 的年代，流行叠这种很复杂的模型，去处理文章和问题，然后得到正确的答案。</strong></p>
+<hr />
+<h2 id="23-本讲收束与下一讲预告">23. 本讲收束与下一讲预告</h2>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_25.webp" alt="回到总览图，问题部分被红框标出，表示下一讲开始讲问题的类型" /></p>
+<p>老师最后说：<strong>接下来是有关问题的部分。</strong> 讲到这里正好告一个段落，所以停在这里，看看大家有没有问题要提出来。</p>
+<p>因此，第 29 讲（上）的范围是：</p>
+<ol>
+<li><strong>答案的形态</strong>：一个词、选择题、来源中的片段、自由生成的段落，以及「没有答案」；</li>
+<li><strong>知识来源的形态</strong>：一篇文章、整个网络或多篇文章、图片或视频、语音，以及电影中的多种来源。</li>
+</ol>
+<p>问题的类型——简单的 Match &amp; Extract、需要推理的 Complex Question、Dialogue QA——以及 BERT 之前的注意力架构，属于后续内容。</p>
+<hr />
+<h2 id="24-核心直觉与工程经验">24. 核心直觉与工程经验</h2>
+<ol>
+<li><p><strong>先分清两个输入和一个输出。</strong> 问答不是只有「文章加问题」。输入是 question 和 knowledge source，输出是 answer。任务差异主要来自答案长什么样、知识从哪里来。</p>
+</li>
+<li><p><strong>答案是一个词时，把它当成分类。</strong> 每个可能的答案词是一个类别，取分数最高的词。bAbI 就是这种设定。它简单，但 20 个任务正确率超过 95%，也不等于机器真的会推理。</p>
+</li>
+<li><p><strong>选择题优先做成「逐个选项的二元分类」。</strong> 选项数目不固定时，固定类别数的多类分类不好处理。对每个选项打一个是否正确的分数，再选分数最高的选项，模型才能用于选项数变化的题目。</p>
+</li>
+<li><p><strong>抽取式问答的标准做法是预测起点和终点。</strong> 每个 token 两个分数：Start Score 和 End Score。起点取起始分数最大的位置，终点取结束分数最大的位置，中间的连续片段就是答案。答案必须是来源中的连续片段，这是 extraction-based 的限制。</p>
+</li>
+<li><p><strong>BERT 之后，输出头可以非常薄。</strong> BERT 之前，Answer Module 常常是多层 LSTM，把找起终点当成 sequence labeling。BERT 已经把来源和问题编码、并对齐得很好，所以后面往往只需要 start、end 两个向量，分别和每个 token 的表示做点积。</p>
+</li>
+<li><p><strong>自由答案生成不能只用连续片段。</strong> 答案词可能散落在多个片段，可能一部分来自问题，可能有文章里没有的词，也可能完全是 Yes/No。seq2seq 可以生成不受原文片段限制的答案，S-net 就是代表。</p>
+</li>
+<li><p><strong>评测指标会决定「偷吃步」是否划算。</strong> MS MARCO 按和参考答案重叠的词来给分，所以把任务硬做成抽取式，抽出一段和答案有较多共同词的文字，也能拿到分数。训练时若标准答案不是原文片段，就选和标准答案 overlap 最大的片段当标签。</p>
+</li>
+<li><p><strong>Yes/No 问题可以先分流。</strong> 一种办法是在文章末尾补上 yes 和 no，把问题还原成抽取。另一种办法是先用问题分类器找出 Yes/No 问题，再单独做二元分类。老师认为，只判断一个问题是不是 Yes/No，正确率做到 99% 是很有可能的。</p>
+</li>
+<li><p><strong>没有答案时，硬答就是错。</strong> 普通 QA 系统总会吐出一个答案。SQuAD 2.0 专门放入无法回答的问题，正确答案是不回答。表面词重叠很危险：文章出现 opposition，不代表有法案遭到反对；出现 1937 treaty，不代表写出了这个条约的名字。</p>
+</li>
+<li><p><strong>Null / [CLS] 是让抽取模型学会拒答的办法。</strong> 在序列中加入 Null，原始 BERT 用 [CLS] 充当 Null。若 Null 的起始分数和结束分数都最大，就输出无答案。实作中两者很少同时是全局最大，所以改成超过阈值就判为无答案，阈值需要手动调。</p>
+</li>
+<li><p><strong>拒答还可以另训分类器。</strong> Answerable 模块只看文章和问题。Answer Verifier 再看模型给出的答案：如果答案荒谬、答非所问，这个问题可能本来就不能回答。</p>
+</li>
+<li><p><strong>真实的开放域问答通常是「先检索，再阅读」。</strong> 只给一篇文章并不符合真实使用。DrQA 用 Wikipedia，先由 Document Retriever 找相关文章，再由 Document Reader 作答。MS MARCO 的文章来自 Bing 的前十名结果。检索结果里会混入无关文章，模型必须判断哪一篇可信。</p>
+</li>
+<li><p><strong>多篇文章可以用答案之间的一致性来验证。</strong> V-Net 的想法接近投票：多数文章给出相近答案，这个答案更可信；某一篇即使自身信心很高，只要和其他文章的答案不一致，就可能是错的。mixed / pure culture 的例子里，错误答案把 culture 理解成社会文化，正确的是微生物学意义上的培养。</p>
+</li>
+<li><p><strong>换一种知识来源，关键是先把它变成一串向量。</strong> 图片经过 CNN 后，每个区域一个向量，后面的问答方法和文字类似。语音最简单的路线是先识别成文字再问答，但识别错误会传下去。</p>
+</li>
+<li><p><strong>语音识别错误可以从表示和领域两方面缓解。</strong> 子词或音素单位可以保留「字错了但发音还在」的信息，和文字表示互补。文字 QA 资料多、语音 QA 资料少，但文字没有识别错误，所以用对抗领域适配，把文字领域的能力迁到语音领域。</p>
+</li>
+<li><p><strong>端到端不一定全面超过流水线，但可能互补。</strong> SpeechBERT 不做语音识别，直接预测答案在声音中的起止位置。整体正确率略低于先识别再问答，但两者 ensemble 会更好；在识别错误率特别高的音频上，端到端甚至可能更好。</p>
+</li>
+<li><p><strong>多模态不等于每个模态都有用。</strong> Movie QA 同时提供剧情、视频和字幕，但比赛中文字资讯太强，只用影像几乎答不出来，影像对文字几乎没有帮助。实验室排名第二的系统只用了文字。做多来源问答时，要检查每个来源是否真的提供了额外信息。</p>
+</li>
+<li><p><strong>复杂架构的价值要放在时代里看。</strong> BERT 出现之前，QA 流行堆叠复杂的注意力和 CNN，例如 QACNN。BERT 之后，很多任务变成预训练模型加上很简单的输出头。模型变简单，不代表任务本身的歧义、拒答、检索噪声和识别错误消失了。</p>
+</li>
+</ol>
+<hr />
+<h2 id="25-参考文献">25. 参考文献</h2>
+<p>本讲幻灯片中出现、或课程参考文献页列出的相关文献如下。</p>
+<ul>
+<li>Jason Weston, Antoine Bordes, Sumit Chopra, Alexander M. Rush, Bart van Merriënboer, Armand Joulin and Tomas Mikolov. <em>Towards AI Complete Question Answering: A Set of Prerequisite Toy Tasks</em>, arXiv, 2015</li>
+<li>Pranav Rajpurkar, Jian Zhang, Konstantin Lopyrev, Percy Liang. <em>SQuAD: 100,000+ Questions for Machine Comprehension of Text</em>, EMNLP, 2016</li>
+<li>Payal Bajaj, et al. <em>MS MARCO: A Human Generated MAchine Reading COmprehension Dataset</em>, NIPS, 2016</li>
+<li>Chih Chieh Shao, Trois Liu, Yuting Lai, Yiying Tseng, Sam Tsai. <em>DRCD: a Chinese Machine Reading Comprehension Dataset</em>, arXiv, 2018</li>
+<li>Wei He, et al. <em>DuReader: a Chinese Machine Reading Comprehension Dataset from Real-world Applications</em>, ACL workshop, 2018</li>
+<li>Chuanqi Tan, Furu Wei, Nan Yang, Bowen Du, Weifeng Lv, Ming Zhou. <em>S-Net: From Answer Extraction to Answer Generation for Machine Reading Comprehension</em>, AAAI, 2018</li>
+<li>Danqi Chen, Adam Fisch, Jason Weston, Antoine Bordes. <em>Reading Wikipedia to Answer Open-Domain Questions</em>, ACL, 2017</li>
+<li>Pranav Rajpurkar, Robin Jia, Percy Liang. <em>Know What You Don't Know: Unanswerable Questions for SQuAD</em>, ACL, 2018</li>
+<li>Yizhong Wang, Kai Liu, Jing Liu, Wei He, Yajuan Lyu, Hua Wu, Sujian Li, Haifeng Wang. <em>Multi-Passage Machine Reading Comprehension with Cross-Passage Answer Verification</em>, ACL, 2018</li>
+<li>Bo-Hsiang Tseng, Sheng-syun Shen, Hung-Yi Lee, Lin-Shan Lee. <em>Towards Machine Comprehension of Spoken Content: Initial TOEFL Listening Comprehension Test by Machine</em>, INTERSPEECH, 2016</li>
+<li>Chia-Hsuan Lee, Szu-Lin Wu, Chi-Liang Liu, Hung-yi Lee. <em>Spoken SQuAD: A Study of Mitigating the Impact of Speech Recognition Errors on Listening Comprehension</em>, INTERSPEECH, 2018</li>
+<li>Chia-Hsuan Lee, Yun-Nung Chen, Hung-Yi Lee. <em>Mitigating the Impact of Speech Recognition Errors on Spoken Question Answering by Adversarial Domain Adaptation</em>, ICASSP, 2019</li>
+<li>Chia-Hsuan Lee, Shang-Ming Wang, Huan-Cheng Chang, Hung-Yi Lee. <em>ODSQA: Open-domain Spoken Question Answering Dataset</em>, SLT, 2018</li>
+<li>Yung-Sung Chuang, Chi-Liang Liu, Hung-Yi Lee, Lin-shan Lee. <em>SpeechBERT: An Audio-and-text Jointly Learned Language Model for End-to-end Spoken Question Answering</em>, arXiv, 2019</li>
+<li>Tzu-Chien Liu, Yu-Hsueh Wu, Hung-Yi Lee. <em>Query-based Attention CNN for Text Similarity Map</em>, ICCV workshop, 2018</li>
+<li>Jacob Devlin, Ming-Wei Chang, Kenton Lee, Kristina Toutanova. <em>BERT: Pre-training of Deep Bidirectional Transformers for Language Understanding</em>, NAACL, 2019</li>
+<li>Minghao Hu, Furu Wei, Yuxing Peng, Zhen Huang, Nan Yang, Dongsheng Li. <em>Read + Verify: Machine Reading Comprehension with Unanswerable Questions</em>, AAAI, 2019</li>
+<li>Xiaodong Liu, Wei Li, Yuwei Fang, Aerin Kim, Kevin Duh, Jianfeng Gao. <em>Stochastic Answer Networks for SQuAD 2.0</em>, arXiv, 2018</li>
+<li>Makarand Tapaswi, Yukun Zhu, Rainer Stiefelhagen, Antonio Torralba, Raquel Urtasun, Sanja Fidler. <em>MovieQA: Understanding Stories in Movies through Question-Answering</em>, CVPR, 2016</li>
+</ul>
+<p>说明：Answerable 模块在幻灯片上标注为 [Liu, et al., arXiv’18]，与参考文献中的 Stochastic Answer Networks for SQuAD 2.0 相对应。MovieQA 的完整作者信息按该比赛论文补全，幻灯片上只写了 [Tapaswi, et al., CVPR’16]。</p>
+<hr />
+<h2 id="26-公式与数字核对--口播勘误">26. 公式与数字核对 / 口播勘误</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>项目</th>
+<th>幻灯片 / 正确写法</th>
+<th>说明</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>答案形态</td>
+<td>word、span in source、correct choice、paragraph</td>
+<td>与总览页一致。口播把 factoid 识别成了近似音，笔记按「事实型问题」理解。</td>
+</tr>
+<tr>
+<td>例句</td>
+<td>Who is the U.S. president? / Is Trump older than than Obama? / Who should pay for the date, and why?</td>
+<td>第二句幻灯片原文重复了 than，笔记照录。当时的美国总统口播为川普。</td>
+</tr>
+<tr>
+<td>bAbI</td>
+<td>MNIST of QA；20 types；Synthesized；2015 年</td>
+<td>口播「baby」即 bAbI。</td>
+</tr>
+<tr>
+<td>bAbI 解决标准</td>
+<td>正确率 95% 以上</td>
+<td>老师说 20 个问题基本上都被深度学习解决，指正确率达到 95% 以上；并强调这不等于学会推理。</td>
+</tr>
+<tr>
+<td>Task 5 人名</td>
+<td>Mary、Fred、Bill、Jeff</td>
+<td>口播识别有偏差，按幻灯片。</td>
+</tr>
+<tr>
+<td>Task 10 答案</td>
+<td>maybe；no</td>
+<td>与幻灯片一致。</td>
+</tr>
+<tr>
+<td>Task 15 答案</td>
+<td>wolves</td>
+<td>与幻灯片一致。</td>
+</tr>
+<tr>
+<td>单词答案分类</td>
+<td>John、Mary、Kitchen、No、Maybe，Mary 最高</td>
+<td>按分类页。</td>
+</tr>
+<tr>
+<td>抽取式分数</td>
+<td>Start：0.1, 0.1, <strong>0.7</strong>, 0.1, 0.0, 0.0, 0.0；End：0.0, 0.0, 0.0, 0.2, <strong>0.6</strong>, 0.2, 0.0</td>
+<td>答案为 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.5806em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0269em;">w</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:-0.0269em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">3</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span> <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.5806em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0269em;">w</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:-0.0269em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">4</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span> <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.5806em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0269em;">w</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:-0.0269em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">5</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span>。</td>
+</tr>
+<tr>
+<td>BERT 前后</td>
+<td>Before BERT: LSTM；After BERT: start / end 两个向量，与 embedding 做点积</td>
+<td>口播「大 part」即 dot product。</td>
+</tr>
+<tr>
+<td>SQuAD / DRCD</td>
+<td>SQuAD [Rajpurkar, et al., EMNLP’16]；DRCD [Shao, et al., arXiv’18]，台达电仿 SQuAD 做的中文版</td>
+<td>口播「挂」「DRCD」按此核对。</td>
+</tr>
+<tr>
+<td>自由答案数据集</td>
+<td>MS MARCO [Bajaj, et al., NIPS’16]；DuReader [He, et al., ACL workshop’18]</td>
+<td>口播「NS marco」「doread」即此二者。</td>
+</tr>
+<tr>
+<td>Yes/No 分类器</td>
+<td>正确率做到 99% 什么的很有可能</td>
+<td>指判断问题是否为 Yes/No 问题，不是指回答 Yes/No 本身。</td>
+</tr>
+<tr>
+<td>S-net</td>
+<td>[Tan, et al., AAAI’18]</td>
+<td>从答案抽取走向答案生成。</td>
+</tr>
+<tr>
+<td>猎人人物</td>
+<td>雷欧利、库拉皮卡</td>
+<td>口播识别可能偏差，按漫画情节与通行译名。沉默、不回答才是正确答案。</td>
+</tr>
+<tr>
+<td>SQuAD 2.0</td>
+<td>[Rajpurkar, et al., ACL’18]</td>
+<td>Question 1 的看似合理答案是 later laws；Question 2 的看似合理答案是 Bald Eagle Protection Act。</td>
+</tr>
+<tr>
+<td>Null</td>
+<td>Start 0.7、End 0.6 均最大；原始 BERT 把 [CLS] 当作 Null [Devlin, et al., NAACL’19]</td>
+<td>口播「诺」「COS token」即 Null、[CLS]。</td>
+</tr>
+<tr>
+<td>阈值</td>
+<td>不必同时是全局最大，超过 threshold 即可判为无答案</td>
+<td>口播「fresh hole」即 threshold。</td>
+</tr>
+<tr>
+<td>Answerable / Verifier</td>
+<td>Answerable? [Liu, et al., arXiv’18]；Answer Verifier [Hu, et al., AAAI’19]</td>
+<td>前者不看答案，后者看文章、问题和答案。</td>
+</tr>
+<tr>
+<td>DrQA</td>
+<td>[Chen, et al., ACL’17]；答案 833,500</td>
+<td>知识来源是 Wikipedia，不是整个 internet。</td>
+</tr>
+<tr>
+<td>检索篇数</td>
+<td>前十名</td>
+<td>MS MARCO 取 Bing 搜寻结果的前十名。</td>
+</tr>
+<tr>
+<td>V-Net</td>
+<td>[Wang, et al., ACL’18]</td>
+<td>问题是 What is the difference between a mixed and pure culture? 正确内容来自 [6]，可由 [3][4][5] 验证；boundary model 在该例中选了 [1]。</td>
+</tr>
+<tr>
+<td>TOEFL</td>
+<td>[Tseng, et al., INTERSPEECH’16]；原始故事 5 分钟；近千题</td>
+<td>当时还没有 SQuAD，只有 bAbI。选项 (D) 幻灯片为 strong winds that blow dust into the atmosphere。</td>
+</tr>
+<tr>
+<td>ODSQA</td>
+<td>3654 对，25.28 小时，7 男 13 女，WER-D 19.11%，WER-Q 18.57%，平均长度 428 / 22</td>
+<td>DRCD-TTS：16746 对，WER-D 33.63%，平均长度 332 / 20。</td>
+</tr>
+<tr>
+<td>数据集名称</td>
+<td>Spoken Open-Domain Question Answering → SOD QA；改为 Open-Domain Spoken Question Answering → ODS QA</td>
+<td>[Lee, et al., SLT’18]。</td>
+</tr>
+<tr>
+<td>子词与对抗学习</td>
+<td>Subword Units [Lee, et al., INTERSPEECH’18]；Adversarial Learning [Lee, et al., ICASSP’19]</td>
+<td>子词部分以中文注音为例，说明字错而音可能仍对。</td>
+</tr>
+<tr>
+<td>SpeechBERT</td>
+<td>[Chuang, et al., arXiv’19]</td>
+<td>不做语音识别，预测声音上的 Start / End。整体略差于先识别再问答，但可互补；高识别错误率时可能更好。</td>
+</tr>
+<tr>
+<td>Movie QA</td>
+<td>[Tapaswi, et al., CVPR’16]；QACNN [Liu, et al., ICCV workshop’18]</td>
+<td>实验室同学比赛结束时排名第二，只用文字。口播人名按实验室常见写法记为吴侑学、刘子健。</td>
+</tr>
+<tr>
+<td>本讲边界</td>
+<td>停在知识来源讲完，下一讲开始讲问题的类型</td>
+<td>课件后半的 Types of Questions、BiDAF、QANet 等不属于这一段视频。</td>
+</tr>
+</tbody></table>
+</div><p>口播转写中的同音误差不影响上述幻灯片文字与数字。笔记中的专有名词、公式、表格和例子均以课堂幻灯片为准。</p>
+</article>
+ <div class="adjacent"><a href="../28-dependency-parsing/">上一节 <strong>依存句法分析</strong></a><a href="../30-qa-2/">下一节 <strong>问答系统（下） →</strong></a></div>
+ </div><aside class="rail"><div><h3><svg aria-hidden="true" class="lucide lucide-list" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M3 5h.01" /> <path d="M3 12h.01" /> <path d="M3 19h.01" /> <path d="M8 5h13" /> <path d="M8 12h13" /> <path d="M8 19h13" /> </svg>本节目录</h3><nav class="toc" aria-label="本节目录"><a href="#目录">目录</a><a href="#1-问答系统的整体框架两个输入一个输出">1. 问答系统的整体框架：两个输入，一个输出</a><a href="#2-为什么这一讲不讲各种神奇的模型架构">2. 为什么这一讲不讲各种神奇的模型架构</a><a href="#3-答案是一个词babi">3. 答案是一个词：bAbI</a><a href="#4-把答案是一个词做成分类问题">4. 把「答案是一个词」做成分类问题</a><a href="#5-选择题multiple-choices">5. 选择题：Multiple Choices</a><a href="#6-答案是来源中的一个片段extraction-based-qa">6. 答案是来源中的一个片段：Extraction-based QA</a><a href="#7-answer-module-在-bert-之前与之后">7. Answer Module 在 BERT 之前与之后</a><a href="#8-自由形式的答案free-answer-generation">8. 自由形式的答案：Free Answer Generation</a><a href="#9-s-net从抽取答案走向生成答案">9. S-net：从抽取答案走向生成答案</a><a href="#10-把自由答案生成偷吃步做成抽取式-qa">10. 把自由答案生成「偷吃步」做成抽取式 QA</a><a href="#11-并不是所有问题都有答案猎人的试验">11. 并不是所有问题都有答案：《猎人》的试验</a><a href="#12-squad-20know-what-you-dont-know">12. SQuAD 2.0：Know what you don’t know</a><a href="#13-用-null-让机器学会不回答">13. 用 Null 让机器学会不回答</a><a href="#14-answerable-模块与-answer-verifier">14. Answerable 模块与 Answer Verifier</a><a href="#15-知识来源从一篇文章到整个网络">15. 知识来源：从一篇文章到整个网络</a><a href="#16-多篇文章中的答案验证v-net">16. 多篇文章中的答案验证：V-Net</a><a href="#17-知识来源是图片或视频visual-qa">17. 知识来源是图片或视频：Visual QA</a><a href="#18-知识来源是语音toefl-听力测验">18. 知识来源是语音：TOEFL 听力测验</a><a href="#19-语音版的-squad从-sod-qa-到-odsqa">19. 语音版的 SQuAD：从 SOD QA 到 ODSQA</a><a href="#20-应对语音识别错误的两项技术">20. 应对语音识别错误的两项技术</a><a href="#21-走向端到端的语音问答speechbert">21. 走向端到端的语音问答：SpeechBERT</a><a href="#22-多个来源一起回答movie-qa">22. 多个来源一起回答：Movie QA</a><a href="#23-本讲收束与下一讲预告">23. 本讲收束与下一讲预告</a><a href="#24-核心直觉与工程经验">24. 核心直觉与工程经验</a><a href="#25-参考文献">25. 参考文献</a><a href="#26-公式与数字核对--口播勘误">26. 公式与数字核对 / 口播勘误</a></nav>
+ <a class="more" href="../"><svg aria-hidden="true" class="lucide lucide-library" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="m16 6 4 14" /> <path d="M12 6v14" /> <path d="M8 8v12" /> <path d="M4 4v16" /> </svg>系列全部课时</a></div></aside></div>
+ <button id="top" aria-label="返回页首" hidden><svg aria-hidden="true" class="lucide lucide-arrow-up" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="m5 12 7-7 7 7" /> <path d="M12 19V5" /> </svg></button>
+ <dialog id="zoom" aria-label="查看大图"><button aria-label="关闭大图"><svg aria-hidden="true" class="lucide lucide-x" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M18 6 6 18" /> <path d="m6 6 12 12" /> </svg></button><img alt=""></dialog></main>
+<footer class="wrap"><div><b>ML Notes</b> · 李宏毅课程学习笔记</div><div><a class="" href="https://speech.ee.ntu.edu.tw/~hylee/" target="_blank" rel="noopener noreferrer">李宏毅主页</a> <a class="" href="https://vangong1999.github.io/ai-inference/" target="_blank" rel="noopener noreferrer">AI Inference</a> <a class="" href="https://github.com/VanGong1999/hung-yi-lee-learning-notes" target="_blank" rel="noopener noreferrer">GitHub <svg aria-hidden="true" class="lucide lucide-arrow-up-right" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M7 7h10v10" /> <path d="M7 17 17 7" /> </svg></a></div></footer>
+<dialog id="searchBox" aria-label="搜索课程"><div class="search-box"><svg aria-hidden="true" class="lucide lucide-search" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="m21 21-4.34-4.34" /> <circle cx="11" cy="11" r="8" /> </svg><input type="search" autocomplete="off" placeholder="搜课程、概念或关键词" aria-label="搜索关键词" autofocus><button aria-label="关闭搜索"><svg aria-hidden="true" class="lucide lucide-x" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M18 6 6 18" /> <path d="m6 6 12 12" /> </svg></button></div><div class="results"></div></dialog>
+</body></html>

@@ -1,0 +1,1192 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>对话状态追踪 · 李宏毅机器学习笔记</title><meta name="description" content="订餐厅时，系统怎样记住人数、时间和地点？把对话状态追踪看成问答，看模型如何从多轮对话里抽出每个槽位的当前值。">
+<link rel="canonical" href="https://vangong1999.github.io/hung-yi-lee-learning-notes/courses/dlhlp-2020/32-dialogue-state-tracking/"><link rel="icon" href="../../../assets/book.svg">
+<script>try{if(localStorage.getItem("lee:theme")==="dark")document.documentElement.dataset.theme="dark"}catch{}</script>
+<link rel="stylesheet" href="../../../assets/katex.css">
+<link rel="stylesheet" href="../../../assets/site.css">
+<script defer src="../../../assets/index.js"></script><script defer src="../../../assets/app.js"></script>
+</head>
+<body data-base="../../../" data-path="courses/dlhlp-2020/32-dialogue-state-tracking/">
+<a class="skip" href="#main">跳至正文</a>
+<header class="top"><div class="wrap bar">
+<a href="../../../" class="brand"><img src="../../../assets/book.svg" width="36" height="36" alt="">ML Notes</a>
+<nav><a href="../../../" >课程总览</a><a href="../../../lessons/" aria-current="page">课时索引</a><a href="../../../history/" >学习记录</a><a href="../../../about/" >关于</a></nav>
+<div class="actions"><button type="button" data-search aria-label="搜索课时"><svg aria-hidden="true" class="lucide lucide-search" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="m21 21-4.34-4.34" /> <circle cx="11" cy="11" r="8" /> </svg></button><button id="theme" aria-label="切换深浅模式"><svg aria-hidden="true" class="lucide lucide-moon" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401" /> </svg><svg aria-hidden="true" class="lucide lucide-sun" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <circle cx="12" cy="12" r="4" /> <path d="M12 2v2" /> <path d="M12 20v2" /> <path d="m4.93 4.93 1.41 1.41" /> <path d="m17.66 17.66 1.41 1.41" /> <path d="M2 12h2" /> <path d="M20 12h2" /> <path d="m6.34 17.66-1.41 1.41" /> <path d="m19.07 4.93-1.41 1.41" /> </svg></button><a class="github" href="https://github.com/VanGong1999/hung-yi-lee-learning-notes" target="_blank" rel="noopener noreferrer"><svg aria-hidden="true" class="lucide lucide-github" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M15 22v-4a4.8 4.8 0 0 0-1-3.5c3 0 6-2 6-5.5.08-1.25-.27-2.48-1-3.5.28-1.15.28-2.35 0-3.5 0 0-1 0-3 1.5-2.64-.5-5.36-.5-8 0C6 2 5 2 5 2c-.3 1.15-.3 2.35 0 3.5A5.403 5.403 0 0 0 4 9c0 3.5 3 5.5 6 5.5-.39.49-.68 1.05-.85 1.65-.17.6-.22 1.23-.15 1.85v4" /> <path d="M9 18c-4.51 2-5-2-7-2" /> </svg><span>GitHub</span></a></div>
+</div></header>
+<main id="main" class="wrap"><div class="progress"></div><div class="crumb"><a href="../../../">课程总览</a><svg aria-hidden="true" class="lucide lucide-chevron-right" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="m9 18 6-6-6-6" /> </svg><a href="../">人类语言处理深度学习</a></div>
+ <div class="reading"><div class="column">
+ <section class="lesson-head"><small class="eyebrow">第 32 讲 <i></i> 30 张配图</small><h1>对话状态追踪</h1><p>订餐厅时，系统怎样记住人数、时间和地点？把对话状态追踪看成问答，看模型如何从多轮对话里抽出每个槽位的当前值。</p>
+ <div class="buttons"><a href="#notes" class="btn primary"><svg aria-hidden="true" class="lucide lucide-book-open" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M12 7v14" /> <path d="M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z" /> </svg>阅读笔记</a>
+ <a class="btn" href="https://www.youtube.com/watch?v=tRDF_w700Uw" target="_blank" rel="noopener noreferrer"><svg aria-hidden="true" class="lucide lucide-youtube" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M2.5 17a24.12 24.12 0 0 1 0-10 2 2 0 0 1 1.4-1.4 49.56 49.56 0 0 1 16.2 0A2 2 0 0 1 21.5 7a24.12 24.12 0 0 1 0 10 2 2 0 0 1-1.4 1.4 49.55 49.55 0 0 1-16.2 0A2 2 0 0 1 2.5 17" /> <path d="m10 15 5-3-5-3z" /> </svg>YouTube 原课<svg aria-hidden="true" class="lucide lucide-arrow-up-right" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M7 7h10v10" /> <path d="M7 17 17 7" /> </svg></a>
+ <a class="btn" href="https://speech.ee.ntu.edu.tw/~tlkagk/courses/DLHLP20/DSTQA%20(v6).pdf" target="_blank" rel="noopener noreferrer"><svg aria-hidden="true" class="lucide lucide-file-text" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z" /> <path d="M14 2v5a1 1 0 0 0 1 1h5" /> <path d="M10 9H8" /> <path d="M16 13H8" /> <path d="M16 17H8" /> </svg>讲义 PDF<svg aria-hidden="true" class="lucide lucide-arrow-up-right" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M7 7h10v10" /> <path d="M7 17 17 7" /> </svg></a></div>
+ 
+ </section>
+ <details class="mobile-toc"><summary>本节目录</summary><nav class="toc" aria-label="本节目录"><a href="#目录">目录</a><a href="#1-为什么讲-dst">1. 为什么讲 DST</a><a href="#2-为什么需要-dst状态是对话的摘要">2. 为什么需要 DST：状态是对话的摘要</a><a href="#3-状态的组成keyvaluedomainslot">3. 状态的组成：key、value、domain、slot</a><a href="#4-dst-的形式化定义">4. DST 的形式化定义</a><a href="#5-常用语料">5. 常用语料</a><a href="#6-挑战一value-几乎无穷">6. 挑战一：value 几乎无穷</a><a href="#7-把-dst-看成-qa">7. 把 DST 看成 QA</a><a href="#8-挑战二新服务">8. 挑战二：新服务</a><a href="#9-trade可迁移的对话状态生成器">9. TRADE：可迁移的对话状态生成器</a><a href="#10-用描述文本得到-embedding">10. 用描述文本得到 embedding</a><a href="#11-slot-carryover-prediction">11. Slot Carryover Prediction</a><a href="#12-dstqakey-之间并不独立">12. DSTQA：key 之间并不独立</a><a href="#13-simpletod直接用语言模型生成状态">13. SimpleTOD：直接用语言模型生成状态</a><a href="#14-参考文献与全课回顾">14. 参考文献与全课回顾</a><a href="#15-核心直觉与工程经验">15. 核心直觉与工程经验</a><a href="#16-公式与数字核对--口播勘误">16. 公式与数字核对 / 口播勘误</a></nav></details>
+ <div id="notes" class="tools"><b>课堂笔记</b><button id="mark" aria-pressed="false"><svg aria-hidden="true" class="lucide lucide-circle-check" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <circle cx="12" cy="12" r="10" /> <path d="m9 12 2 2 4-4" /> </svg><span>标为已读</span></button><button data-font="-1" aria-label="缩小字号">A−</button><button data-font="1" aria-label="放大字号">A+</button><button id="print" aria-label="打印或另存为 PDF" title="打印或另存为 PDF"><svg aria-hidden="true" class="lucide lucide-printer" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2" /> <path d="M6 9V3a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v6" /> <rect x="6" y="14" width="12" height="8" rx="1" /> </svg></button></div>
+ <article><ul>
+<li>课程：李宏毅《[DLHLP 2020] Deep Learning for Human Language Processing》</li>
+<li>讲者：Hung-yi Lee 李宏毅</li>
+<li>视频：<a href="https://www.youtube.com/watch?v=tRDF_w700Uw">https://www.youtube.com/watch?v=tRDF_w700Uw</a></li>
+<li>时长：42:51</li>
+<li>本讲定位：这是本课程的最后一讲。老师说明，这一讲<strong>不是回顾对话状态追踪的全部历史</strong>，而是说明：<strong>今天的 Dialogue State Tracking（DST）往往被看成一个 Question Answering（QA）问题</strong>。</li>
+</ul>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_01.webp" alt="课程标题页 Dialogue State Tracking as Question Answering" /></p>
+<h2 id="目录">目录</h2>
+<ol>
+<li>为什么讲 DST：任务导向对话中的位置，以及 DSTC 的名字由来</li>
+<li>为什么需要 DST：把冗长对话摘要成状态表</li>
+<li>状态的组成：key、value、domain、slot</li>
+<li>DST 的形式化定义</li>
+<li>常用语料：MultiWOZ、WOZ、SGD、CrossWOZ</li>
+<li>挑战一：value 几乎无穷</li>
+<li>把 DST 看成 QA</li>
+<li>挑战二：新服务与零样本迁移</li>
+<li>TRADE：可迁移的对话状态生成器</li>
+<li>用描述文本得到 slot / service 的 embedding</li>
+<li>Slot Carryover Prediction</li>
+<li>DSTQA：key 之间并不独立</li>
+<li>SimpleTOD：直接用语言模型生成状态</li>
+<li>参考文献与全课回顾</li>
+<li>核心直觉与工程经验</li>
+<li>公式与数字核对 / 口播勘误</li>
+</ol>
+<hr />
+<h2 id="1-为什么讲-dst">1. 为什么讲 DST</h2>
+<h3 id="11-任务导向对话的模块化流程">1.1 任务导向对话的模块化流程</h3>
+<p>在介绍各种 NLP 任务时，课程已经提过 <strong>task-oriented dialogue（任务导向对话）</strong>。它本质上也是：<strong>输入目前对话已经说过的多个句子，机器给出一个回复</strong>。</p>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_02.webp" alt="任务导向对话的模块流程" /></p>
+<p>一般会把任务导向对话拆成几个模块：</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>模块</th>
+<th>作用</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>ASR</strong></td>
+<td>把用户语音变成文字，得到 User Input</td>
+</tr>
+<tr>
+<td><strong>NLU</strong></td>
+<td>过去的 state tracker 里往往有一个 NLU，state tracker 根据 NLU 的输出决定 state</td>
+</tr>
+<tr>
+<td><strong>State Tracker</strong></td>
+<td>根据目前对话已经说过的内容，以及 Dialogue History，产生现在的对话 <strong>state</strong></td>
+</tr>
+<tr>
+<td><strong>Policy</strong></td>
+<td>根据 state 决定 action</td>
+</tr>
+<tr>
+<td><strong>NLG</strong></td>
+<td>把 action 转成人能看懂的文字，得到 System Output</td>
+</tr>
+<tr>
+<td><strong>TTS</strong></td>
+<td>把系统文字合成为语音</td>
+</tr>
+</tbody></table>
+</div><p>图中用红框标出了 State Tracker 及其输出的 <strong>state</strong>。老师特别指出：今天 DST 的研究已经走向<strong>拿掉 NLU，做 end-to-end，直接根据文字产生 state</strong>。本讲要讲的，就是 state tracker 如何根据现在的对话内容产生对话状态。</p>
+<p>从输入输出看，任务导向对话属于：<strong>Input: several sequences, Output: a sequence</strong>。</p>
+<p>任务导向对话本身很广，每个模块都可以单独讲一堂课。本讲选择 DST，有两个理由。</p>
+<h3 id="12-dst-是任务导向对话的关键技术dstc-的故事">1.2 DST 是任务导向对话的关键技术：DSTC 的故事</h3>
+<p><strong>Dialogue State Tracking</strong> 常缩写为 <strong>DST</strong>。它有多关键，可以从一个比赛的名字看出来。</p>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_03.webp" alt="DST 是任务导向对话的核心，DSTC 在 2017 年前指 Dialog State Tracking Challenge" /></p>
+<ul>
+<li>有一个与对话有关、每年举办的比赛叫 <strong>DSTC</strong>。</li>
+<li>现在 DSTC 是 <strong>Dialog System Technology Challenge</strong> 的缩写。幻灯片上的第九届写作 “The Ninth Dialog System Technology Challenge”。</li>
+<li><strong>2017 年以前，DSTC 是 Dialog State Tracking Challenge 的缩写。</strong> 后来觉得只做 dialogue state tracking 太局限，才改成 Dialog System Technology。</li>
+<li>由此可见 DST 在整个对话系统里扮演的重要角色。</li>
+</ul>
+<p>另一个、也是更主要的理由是：<strong>今天的 DST 被看作一个 QA 问题</strong>。课程已经花了很多时间讲 QA，所以应当接着讲 DST。</p>
+<p>老师还强调这门课的期待：不要只记住“语音有哪些任务、NLP 有哪些任务、每个任务用什么技术”，而要<strong>融会贯通</strong>。不同任务往往有共同的问题、共同的解法。知道哪些任务有相同的问题和相同的解法，才算真正了解这门学问。<strong>把 DST 看成 QA，就是这种融会贯通的例子。</strong></p>
+<hr />
+<h2 id="2-为什么需要-dst状态是对话的摘要">2. 为什么需要 DST：状态是对话的摘要</h2>
+<h3 id="21-一段很长的订房订餐叫车对话">2.1 一段很长的订房、订餐、叫车对话</h3>
+<p>先看为什么需要做 DST。下面是一则很长的对话。老师开玩笑说，如果拿给机器看，它可能会说“请在 20 个字之内给我”，因为不想看这么长的东西。</p>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_04.webp" alt="一段跨旅馆、餐厅与计程车的长对话" /></p>
+<p>对话原文如下（加粗处是幻灯片标出的关键信息）：</p>
+<ul>
+<li>User: I will be traveling to Cambridge and cannot wait to try the restaurants, but could you help me with finding a hotel?</li>
+<li>Agent: Would you prefer a guesthouse? The Acorn guest house is in the north and moderately priced. 4 starts with free internet and parking.</li>
+<li>User: I would prefer a <strong>hotel type hotel</strong>, it just needs to be in the <strong>moderate price range</strong> and does not need to have free parking, but <strong>needs wifi</strong>.</li>
+<li>Agent: Sure! I found <strong>Ashley hotel</strong>. It is located at 74 Chesterton road. Would that work for you?</li>
+<li>User: Yes, that sounds like a good place. I appreciate the information.</li>
+<li>Agent: You are welcome. Would you like a room, or perhaps I could help you with something else?</li>
+<li>User: Yes, can you tell me the star rating of that hotel?</li>
+<li>Agent: It has 2 stars.</li>
+<li>User: Thanks, I also need a restaurant in the <strong>centre</strong> that serves <strong>European food</strong>. It needs to be in the <strong>same price range as hotel</strong>.</li>
+<li>Agent: How about the <strong>Galleria</strong>?</li>
+<li>User: <strong>Sounds good</strong>. I would like to make a reservation for <strong>Friday</strong> at <strong>17:15</strong> for <strong>4 people</strong>.</li>
+<li>Agent: Okay I was able to make a reservation and your reference number is DWMSURSO.</li>
+<li>User: Could you also book me a taxi that <strong>arrives at the restaurant by the time of my reservation</strong>?</li>
+<li>Agent: Where will you be departing from?</li>
+<li>User: <strong>From the hotel</strong>. I would like to get a contact number for the taxi also, just in case something changes.</li>
+<li>Agent: I was able to book that taxi for you. ... contact number is 07236475648. That will be a yellow Honda. Can I assist you with anything else today?</li>
+<li>User: No, that will be all. Thank you, goodbye.</li>
+</ul>
+<h3 id="22-dst-把对话摘要成一张表">2.2 DST 把对话摘要成一张表</h3>
+<p><strong>DST 做的就是摘要。</strong> 它把一段很冗长的对话写成类似报表的形式，做成表格，让人一目了然。</p>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_05.webp" alt="DST 把长对话摘要成状态表" /></p>
+<p>即使不看冗长对话，只看这张状态表，也能知道对话里发生了什么：</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>key</th>
+<th>value</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>hotel type</td>
+<td>hotel</td>
+</tr>
+<tr>
+<td>hotel price range</td>
+<td>moderate</td>
+</tr>
+<tr>
+<td>hotel internet</td>
+<td>yes</td>
+</tr>
+<tr>
+<td>hotel name</td>
+<td>Ashley hotel</td>
+</tr>
+<tr>
+<td>restaurant area</td>
+<td>centre</td>
+</tr>
+<tr>
+<td>restaurant food</td>
+<td>European</td>
+</tr>
+<tr>
+<td>restaurant price range</td>
+<td>moderate</td>
+</tr>
+<tr>
+<td>restaurant name</td>
+<td>Galleria</td>
+</tr>
+<tr>
+<td>restaurant book day</td>
+<td>Friday</td>
+</tr>
+<tr>
+<td>restaurant book time</td>
+<td>17:15</td>
+</tr>
+<tr>
+<td>restaurant book people</td>
+<td>4</td>
+</tr>
+<tr>
+<td>taxi departure</td>
+<td>Ashley hotel</td>
+</tr>
+<tr>
+<td>taxi destination</td>
+<td>Galleria</td>
+</tr>
+<tr>
+<td>taxi arrive by</td>
+<td>17:15</td>
+</tr>
+</tbody></table>
+</div><p>例如，已经知道顾客想订的 hotel name 是 Ashley hotel，想吃 European 的食物，想要中等价位的餐厅。这些信息都已经包含在 DST 的输出里。</p>
+<p>因此：</p>
+<ul>
+<li><strong>state 就是对整个对话到目前为止的摘要。</strong></li>
+<li><strong>真正好的 state，可以让我们把对话内容丢掉，直接根据 state 做决策。</strong></li>
+<li>对后端的 policy 来说，只要看 DST 给出的 state，就知道接下来该做什么。</li>
+<li>如果有一个好的 dialogue state tracker，在比较简单的任务导向对话里，后面的 policy 甚至<strong>不需要训练</strong>，直接根据清楚的 state 写规则，也可能做出正确决策。</li>
+</ul>
+<p>这再次说明 <strong>DST 是很关键的技术</strong>。</p>
+<hr />
+<h2 id="3-状态的组成keyvaluedomainslot">3. 状态的组成：key、value、domain、slot</h2>
+<h3 id="31-状态是一组-key-value-pair">3.1 状态是一组 key-value pair</h3>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_06.webp" alt="状态是一组 key-value，value 从预定义选项中选择" /></p>
+<p><strong>Dialogue state 是一组 (key, value)。</strong></p>
+<p>例如：</p>
+<ul>
+<li>key = <strong>hotel price range</strong></li>
+<li>value = <strong>moderate</strong></li>
+</ul>
+<p>意思是：使用者要订的旅馆价位是中等。</p>
+<p>关于 key 和 value，老师给出两条设计原则：</p>
+<ol>
+<li><strong>Key: Defined before developing your system.</strong> key 通常在设计对话系统时就已经预先定义好。开发之前就要决定：做 DST 时要追踪哪些 key，例如 hotel 的 price、type、internet、name 等。系统关注的就是这些事先设定好的 key。</li>
+<li><strong>Value: choose from a set of predefined options.</strong> value 的可选范围也常常事先设定好。机器要做的，是根据对话内容，从提供的选项里选出正确的一个。</li>
+</ol>
+<p>以 price range 为例，选项可以是：</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>选项</th>
+<th>含义</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>moderate</td>
+<td>中等价位</td>
+</tr>
+<tr>
+<td>cheap</td>
+<td>便宜</td>
+</tr>
+<tr>
+<td>expensive</td>
+<td>昂贵</td>
+</tr>
+<tr>
+<td>don’t care</td>
+<td>顾客不在意价钱。老师举例：他太有钱了，不在意价钱多少</td>
+</tr>
+<tr>
+<td>null</td>
+<td>到目前为止，对话还没有提到 price range</td>
+</tr>
+</tbody></table>
+</div><p>机器需要从这些设定好的选项中，选出一个正确选项来代表现在的对话内容。</p>
+<p>不过，<strong>有时 value 的可选范围非常大</strong>。例如：</p>
+<ul>
+<li><strong>restaurant book people</strong>：订餐厅的人数，可能所有正整数都要算进去。</li>
+<li><strong>计程车几点到</strong>：所有可能的时间都要包含在 value 的选项里。</li>
+</ul>
+<p>这会引出后面的“无穷 value”挑战。</p>
+<h3 id="32-为什么把-key-再拆成-domain-和-slot">3.2 为什么把 key 再拆成 domain 和 slot</h3>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_07.webp" alt="key 可以再分成 domain 与 slot" /></p>
+<p>今天往往会把 key 再细分，分成表示 <strong>domain</strong> 的部分和表示 <strong>slot</strong> 的部分。</p>
+<p>例如 <strong>hotel price range</strong>：</p>
+<ul>
+<li><strong>hotel</strong> 是 domain</li>
+<li><strong>price range</strong> 是 slot</li>
+</ul>
+<p>为什么不能直接把 “hotel price range” 合起来当作一个 key？完全可以。之所以再拆，是因为<strong>现在的对话系统 key 越来越多</strong>：</p>
+<ul>
+<li>早年整个对话可能只有五六个 key，不必特别分成 domain 和 slot。</li>
+<li>现在比较复杂的对话系统，可能有<strong>四五十个 key</strong>。</li>
+</ul>
+<p><strong>domain 和 slot 用来告诉我们：key 和 key 之间有什么关系。</strong></p>
+<h3 id="33-domain-与-slot-怎么区分">3.3 domain 与 slot 怎么区分</h3>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_08.webp" alt="相同 slot 往往有相同的 value 选项" /></p>
+<p>老师说，这里<strong>没有一个非常严谨的定义</strong>，规定什么该算 domain、什么该算 slot。“你高兴怎么分就怎么分”，它只是一种说明 key 与 key 之间关系的方式。</p>
+<p>但一般而言，<strong>slot 和 value 的选项有关</strong>：</p>
+<blockquote>
+<p><strong>如果两个 key 有相同的 slot 名字，它们通常有相同的 value 选项。</strong></p>
+</blockquote>
+<p>例子：</p>
+<ul>
+<li><strong>hotel price range</strong> 和 <strong>restaurant price range</strong> 是不同的 key。一个问要订的旅馆价格，一个问要订的餐厅价格。老师说，这像一个很好的旅行社，既帮你订旅馆，也帮你订餐厅。</li>
+<li>但只要 slot 是 <strong>price range</strong>，可选 value 就是一样的：贵、中间、便宜、don’t care。</li>
+<li>它们仍是不同的 key，所以用 <strong>domain 名字</strong> 表示：虽然都是 price range，但是不同东西的 price range。幻灯片在两者之间标了 <strong>Same options</strong>。</li>
+</ul>
+<p>另一个方向：</p>
+<ul>
+<li><strong>hotel internet</strong> 和 <strong>hotel price range</strong> 的 slot 名字不同，代表这两个 key 可选的 value 不一样。</li>
+<li>internet 可能是有或没有；如果分得细一点，还可能有快和慢。</li>
+<li>但它们又有关系：都是 hotel 的某个部分。所以用 <strong>domain name = hotel</strong> 表示 hotel internet 与 hotel price range 之间的关系。</li>
+</ul>
+<hr />
+<h2 id="4-dst-的形式化定义">4. DST 的形式化定义</h2>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_09.webp" alt="DST 的形式化定义：给定对话句子，为每个 key 选出正确 value" /></p>
+<p>介绍完什么是 dialogue state 之后，DST 这个问题可以写成：</p>
+<p><strong>输入</strong>是一大堆句子，也就是人与机器到目前为止的对话：</p>
+<span class="katex-display"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8778em;vertical-align:-0.1944em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0576em;">S</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:-0.0576em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">1</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mpunct">,</span><span class="mspace"> </span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.109em;">U</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:-0.109em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">1</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mpunct">,</span><span class="mspace"> </span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0576em;">S</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:-0.0576em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mpunct">,</span><span class="mspace"> </span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.109em;">U</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:-0.109em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mpunct">,</span><span class="mspace"> </span><span class="mspace" style="margin-right:0.1667em;"></span><span class="minner">…</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mpunct">,</span><span class="mspace"> </span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0576em;">S</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3283em;"><span style="top:-2.55em;margin-left:-0.0576em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight" style="margin-right:0.1389em;">T</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mpunct">,</span><span class="mspace"> </span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.109em;">U</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3283em;"><span style="top:-2.55em;margin-left:-0.109em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight" style="margin-right:0.1389em;">T</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span></span>
+<p>其中：</p>
+<ul>
+<li><strong><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.0576em;">S</span></span></span></span> 代表机器（agent）说的话</strong></li>
+<li><strong><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.109em;">U</span></span></span></span> 代表人（user）说的话</strong></li>
+</ul>
+<p>老师假设由机器开场。例如客服系统里，人打电话进来，机器总会先说“喂”。于是机器说一句 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8333em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0576em;">S</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:-0.0576em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">1</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span>，人回一句 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8333em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.109em;">U</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:-0.109em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">1</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span>，例如“我想定个旅馆”；机器再说 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8333em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0576em;">S</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:-0.0576em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span>，例如“好的，你想定什么样的旅馆”；人再回复。进行到第 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.1389em;">T</span></span></span></span> 轮时，机器说了第 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.1389em;">T</span></span></span></span> 句 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8333em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0576em;">S</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3283em;"><span style="top:-2.55em;margin-left:-0.0576em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight" style="margin-right:0.1389em;">T</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span>，使用者回复了第 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.1389em;">T</span></span></span></span> 句 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8333em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.109em;">U</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3283em;"><span style="top:-2.55em;margin-left:-0.109em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight" style="margin-right:0.1389em;">T</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span>。</p>
+<p><strong>事先定义好一组 key。</strong> 幻灯片写明：<strong>Key <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6944em;"></span><span class="mord mathnormal" style="margin-right:0.0315em;">k</span></span></span></span> include domain and slot</strong>。这里只画了 3 个 key：<span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8889em;vertical-align:-0.1944em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0315em;">k</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:-0.0315em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">1</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0315em;">k</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:-0.0315em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0315em;">k</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:-0.0315em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">3</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span>。比较好的系统可以到四五十个 key。</p>
+<p>每个 key 有一组事先定义好的可选 value：</p>
+<span class="katex-display"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8444em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0315em;">k</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:-0.0315em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">1</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">:</span><span class="mspace"> </span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:1.2112em;vertical-align:-0.3471em;"></span><span class="mopen">{</span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0359em;">v</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.8641em;"><span style="top:-2.453em;margin-left:-0.0359em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">1</span></span></span><span style="top:-3.113em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">1</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.247em;"><span></span></span></span></span></span></span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0359em;">v</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.8641em;"><span style="top:-2.453em;margin-left:-0.0359em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span><span style="top:-3.113em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">1</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.247em;"><span></span></span></span></span></span></span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="minner">…</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0359em;">v</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.8641em;"><span style="top:-2.453em;margin-left:-0.0359em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight"><span class="mord mathnormal mtight">n</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3173em;"><span style="top:-2.357em;margin-left:0em;margin-right:0.0714em;"><span class="pstrut" style="height:2.5em;"></span><span class="sizing reset-size3 size1 mtight"><span class="mord mtight">1</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.143em;"><span></span></span></span></span></span></span></span></span></span><span style="top:-3.113em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">1</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.3471em;"><span></span></span></span></span></span></span><span class="mclose">}</span></span></span></span></span>
+<span class="katex-display"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8444em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0315em;">k</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:-0.0315em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">:</span><span class="mspace"> </span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:1.2112em;vertical-align:-0.3471em;"></span><span class="mopen">{</span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0359em;">v</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.8641em;"><span style="top:-2.453em;margin-left:-0.0359em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">1</span></span></span><span style="top:-3.113em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.247em;"><span></span></span></span></span></span></span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0359em;">v</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.8641em;"><span style="top:-2.453em;margin-left:-0.0359em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span><span style="top:-3.113em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.247em;"><span></span></span></span></span></span></span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="minner">…</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0359em;">v</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.8641em;"><span style="top:-2.453em;margin-left:-0.0359em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight"><span class="mord mathnormal mtight">n</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3173em;"><span style="top:-2.357em;margin-left:0em;margin-right:0.0714em;"><span class="pstrut" style="height:2.5em;"></span><span class="sizing reset-size3 size1 mtight"><span class="mord mtight">2</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.143em;"><span></span></span></span></span></span></span></span></span></span><span style="top:-3.113em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.3471em;"><span></span></span></span></span></span></span><span class="mclose">}</span></span></span></span></span>
+<span class="katex-display"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8444em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0315em;">k</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:-0.0315em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">3</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">:</span><span class="mspace"> </span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:1.2112em;vertical-align:-0.3471em;"></span><span class="mopen">{</span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0359em;">v</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.8641em;"><span style="top:-2.453em;margin-left:-0.0359em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">1</span></span></span><span style="top:-3.113em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">3</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.247em;"><span></span></span></span></span></span></span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0359em;">v</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.8641em;"><span style="top:-2.453em;margin-left:-0.0359em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span><span style="top:-3.113em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">3</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.247em;"><span></span></span></span></span></span></span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="minner">…</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0359em;">v</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.8641em;"><span style="top:-2.453em;margin-left:-0.0359em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight"><span class="mord mathnormal mtight">n</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3173em;"><span style="top:-2.357em;margin-left:0em;margin-right:0.0714em;"><span class="pstrut" style="height:2.5em;"></span><span class="sizing reset-size3 size1 mtight"><span class="mord mtight">3</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.143em;"><span></span></span></span></span></span></span></span></span></span><span style="top:-3.113em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">3</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.3471em;"><span></span></span></span></span></span></span><span class="mclose">}</span></span></span></span></span>
+<p><strong>要做的事情：为每一个 key 选择一个正确的 value。</strong> 幻灯片写的是：<strong>Select the correct value for each key</strong>。</p>
+<p>根据什么选？<strong>根据对话到目前为止讲过的内容。</strong> 图中的例子是：</p>
+<ul>
+<li><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8444em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0315em;">k</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:-0.0315em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">1</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span> 选它的第 2 个 value <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1.0622em;vertical-align:-0.2481em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0359em;">v</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.8141em;"><span style="top:-2.4519em;margin-left:-0.0359em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">1</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.2481em;"><span></span></span></span></span></span></span></span></span></span></li>
+<li><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8444em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0315em;">k</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:-0.0315em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span> 选它的第 1 个 value <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1.0622em;vertical-align:-0.2481em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0359em;">v</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.8141em;"><span style="top:-2.4519em;margin-left:-0.0359em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">1</span></span></span><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.2481em;"><span></span></span></span></span></span></span></span></span></span></li>
+<li><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8444em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0315em;">k</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:-0.0315em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">3</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span> 选它的最后一个 value <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1.1612em;vertical-align:-0.3471em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0359em;">v</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.8141em;"><span style="top:-2.453em;margin-left:-0.0359em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight"><span class="mord mathnormal mtight">n</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3173em;"><span style="top:-2.357em;margin-left:0em;margin-right:0.0714em;"><span class="pstrut" style="height:2.5em;"></span><span class="sizing reset-size3 size1 mtight"><span class="mord mtight">3</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.143em;"><span></span></span></span></span></span></span></span></span></span><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">3</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.3471em;"><span></span></span></span></span></span></span></span></span></span></li>
+</ul>
+<p>所以 DST 可以概括为：</p>
+<blockquote>
+<p><strong>给定一段对话句子和一组预先定义的 key，为每个 key 从它的候选 value 中选出正确的 value。</strong></p>
+</blockquote>
+<p>如果把每个 key 的候选 value 看成类别，这就是一个分类问题。但当候选 value 几乎无穷时，分类就不合适了，后面会改成 QA。</p>
+<hr />
+<h2 id="5-常用语料">5. 常用语料</h2>
+<h3 id="51-multiwoz-20">5.1 MultiWOZ 2.0</h3>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_10.webp" alt="MultiWOZ 2.0 的 domain、slot 与各领域对话数量" /></p>
+<p>一个最知名的 DST 语料是 <strong>MultiWOZ</strong>。大家通常指的是 <strong>MultiWOZ 2.0</strong>（Budzianowski, et al., EMNLP’18）。其实也有 1.0，但通常说 MultiWOZ 指的是 2.0。</p>
+<p>MultiWOZ 是 <strong>multi-domain</strong> 的。幻灯片注明：<strong>There are 7 domains actually.</strong> 表中只列了 5 个：Hotel、Train、Attraction、Restaurant、Taxi。老师记得另外两个是 <strong>hospital</strong> 和 <strong>police</strong>。因为这两个 domain 的资料比较少，很多人做实验时直接把它们拿掉。</p>
+<p>各 domain 的 slots：</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Domain</th>
+<th>Slots</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Hotel</td>
+<td>price, type, parking, stay, day, people, area, stars, internet, name</td>
+</tr>
+<tr>
+<td>Train</td>
+<td>destination, departure, day, arrive by, leave at, people</td>
+</tr>
+<tr>
+<td>Attraction</td>
+<td>area, name, type</td>
+</tr>
+<tr>
+<td>Restaurant</td>
+<td>food, price, area, name, time, day, people</td>
+</tr>
+<tr>
+<td>Taxi</td>
+<td>destination, departure, arrive by, leave by</td>
+</tr>
+</tbody></table>
+</div><p>把 domain 和 slot 组合起来，就得到一大堆 key。</p>
+<p>各 domain 的对话数量：</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>划分</th>
+<th>Hotel</th>
+<th>Train</th>
+<th>Attraction</th>
+<th>Restaurant</th>
+<th>Taxi</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Train</td>
+<td>3381</td>
+<td>3103</td>
+<td>2717</td>
+<td>3813</td>
+<td>1654</td>
+</tr>
+<tr>
+<td>Valid</td>
+<td>416</td>
+<td>484</td>
+<td>401</td>
+<td>438</td>
+<td>207</td>
+</tr>
+<tr>
+<td>Test</td>
+<td>394</td>
+<td>494</td>
+<td>395</td>
+<td>437</td>
+<td>195</td>
+</tr>
+</tbody></table>
+</div><h3 id="52-woz-是什么">5.2 WOZ 是什么</h3>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_11.webp" alt="绿野仙踪海报，用来解释 WOZ 的名字" /></p>
+<p><strong>WOZ</strong> 是 <strong>Wizard of Oz</strong> 的缩写。Wizard of Oz 就是童话《绿野仙踪》。</p>
+<p>老师讲了这个故事：小女孩陶乐斯（Dorothy）漂流到欧兹国，想回家。好心的女巫告诉她，去城堡找欧兹国的巫师，巫师会告诉她答案。路上她遇到几个同伴：</p>
+<ul>
+<li>稻草人觉得自己没有脑，想请巫师给一个脑。</li>
+<li>铁皮人说自己没有心，想请巫师给一颗心。老师插话说，他应该去找达摩祖师，达摩祖师会告诉他心不可得，他就马上开悟。</li>
+<li>狮子想要勇气。</li>
+</ul>
+<p>他们到了城堡，见到巫师。巫师看起来很厉害，结果什么都不会。陶乐斯发现，王座后面有一个老头在操控，巫师只是投影。她把老头揪出来，故事结束。</p>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_12.webp" alt="Wizard of Oz 方法：人在背后操作，使用者以为在和系统交互" /></p>
+<p>在计算机科学里，<strong>WOZ 指一种测试系统的方法，或一种收集资料的方法</strong>。幻灯片写作：<strong>One way of system test / data collection</strong>，并把背后由人操作的系统称为 <strong>Artificial AI (AAI)</strong>。</p>
+<p><strong>作为系统测试。</strong> 老师举了一篇 80 年代的 IBM 论文。当时 IBM 想知道：如果做一个语音辨识系统，用语音作为电脑输入，人会不会喜欢、会不会用。但那时没有好的语音辨识系统。于是他们做一个假的语音辨识系统：</p>
+<ul>
+<li>告诉使用者：你在测试一个语音辨识系统，对着机器讲话，内容会以文字显示在屏幕上。</li>
+<li>其实没有真正的语音辨识。声音传给背后的人，由那个人打字，再显示到屏幕上。</li>
+<li>使用者以为这是人工智能的语音辨识，实际上是人在操作，所以叫 Artificial AI。</li>
+</ul>
+<p>为什么要这样“骗”使用者？因为要先测试：<strong>如果真有这个系统，人到底会不会想用。</strong> 搞不好人根本不想要语音辨识。还没有系统时，先用 WOZ 做市场调查：喜欢，再真正开发；不喜欢，反正也还没真正开发。</p>
+<p>老师顺带说，现在很多 AI 公司也用类似手段。例如号称自动帮你写 app 的 AI，据说背后是印度工程师，不是真的 AI。</p>
+<p><strong>作为资料收集。</strong> MultiWOZ 这类语料就是用 WOZ 方法收集的：找两个工读生，一个扮演人，去跟“系统”订票；另一个扮演机器，假装自己是机器。两人对话，就能收集到人与机器对话的资料。</p>
+<h3 id="53-schema-guided-dialoguesgd">5.3 Schema-Guided Dialogue（SGD）</h3>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_13.webp" alt="SGD 与其他对话数据集的规模对比" /></p>
+<p>另一个知名语料是 <strong>Schema-Guided Dialogue（SGD）</strong>（Rastogi, et al., AAAI’20）。它比 MultiWOZ 更新。</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Metric</th>
+<th>DSTC2</th>
+<th>WOZ2.0</th>
+<th>FRAMES</th>
+<th>M2M</th>
+<th>MultiWOZ</th>
+<th>SGD</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>No. of domains</td>
+<td>1</td>
+<td>1</td>
+<td>3</td>
+<td>2</td>
+<td>7</td>
+<td><strong>16</strong></td>
+</tr>
+<tr>
+<td>No. of dialogues</td>
+<td>1,612</td>
+<td>600</td>
+<td>1,369</td>
+<td>1,500</td>
+<td>8,438</td>
+<td><strong>16,142</strong></td>
+</tr>
+<tr>
+<td>Total no. of turns</td>
+<td>23,354</td>
+<td>4,472</td>
+<td>19,986</td>
+<td>14,796</td>
+<td>113,556</td>
+<td><strong>329,964</strong></td>
+</tr>
+<tr>
+<td>Avg. turns per dialogue</td>
+<td>14.49</td>
+<td>7.45</td>
+<td>14.60</td>
+<td>9.86</td>
+<td>13.46</td>
+<td><strong>20.44</strong></td>
+</tr>
+<tr>
+<td>Avg. tokens per turn</td>
+<td>8.54</td>
+<td>11.24</td>
+<td>12.60</td>
+<td>8.24</td>
+<td><strong>13.13</strong></td>
+<td>9.75</td>
+</tr>
+<tr>
+<td>Total unique tokens</td>
+<td>986</td>
+<td>2,142</td>
+<td>12,043</td>
+<td>1,008</td>
+<td>23,689</td>
+<td><strong>30,352</strong></td>
+</tr>
+<tr>
+<td>No. of slots</td>
+<td>8</td>
+<td>4</td>
+<td>61</td>
+<td>13</td>
+<td>24</td>
+<td><strong>214</strong></td>
+</tr>
+<tr>
+<td>No. of slot values</td>
+<td>212</td>
+<td>99</td>
+<td>3,871</td>
+<td>138</td>
+<td>4,510</td>
+<td><strong>14,139</strong></td>
+</tr>
+</tbody></table>
+</div><p>老师对比说：MultiWOZ 有 <strong>7 个 domain、24 个 slot</strong>；SGD 有 <strong>16 个 domain、214 个 slot</strong>。SGD 自豪的地方是 <strong>slot 很多、对话很多</strong>，是一个非常丰富的语料。</p>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_14.webp" alt="SGD 的生成流程：simulator、template、human" /></p>
+<p>SGD 的生成有一点 artificial，但也不完全是 artificial。流程分三步：</p>
+<ol>
+<li><strong>simulator</strong>：先用模拟器和一些规则，产生最基本的对话。这时还不是完整句子，而是一些 <strong>action</strong>。例如：<ul>
+<li>REQUEST(location)</li>
+<li>REQUEST(cuisine)</li>
+<li>INFORM(location="los angeles")</li>
+<li>INFORM(date="2019-03-02")</li>
+<li>INFORM(cuisine="greek")</li>
+<li>OFFER(restaurant="Opa")</li>
+</ul>
+</li>
+<li><strong>template</strong>：再用模板把这些 action 转成句子。例如 “Which city are you in? What kind of food?”，以及 “I want to eat in LA. I want to go there tomorrow. I want to eat greek food.”，还有 “Opa is a nice restaurant.”</li>
+<li><strong>human</strong>：第三步才找人，把这些句子改写成比较活泼、比较复杂的自然语言。例如 “Where are you located and what is your preferred food?”、“I am looking for a greek restaurant in LA for tomorrow.”、“How does Opa sound?”</li>
+</ol>
+<p>前两步不需要人，写一些规则即可。第三步才需要人。</p>
+<p>这种做法有人能接受，有人不能接受。不能接受的人会觉得：这是假的语料，对话是假的；人和人、人和机器之间的对话更复杂，很多情况是 simulator 模拟不到的。SGD 论文在 conclusion 里花了很多篇幅，试图说明这样做问题不大，希望大家接受。</p>
+<h3 id="54-crosswoz中文跨领域语料">5.4 CrossWOZ：中文跨领域语料</h3>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_15.webp" alt="CrossWOZ 与其他数据集的对比及中文对话例子" /></p>
+<p>还有一个语料是 <strong>CrossWOZ</strong>（Zhu, et al., TACL’20）。它特别的地方是<strong>中文</strong>。多数这类语料是英文，要做中文系统不好弄。CrossWOZ 是中文的，可以用来训练中文的 dialogue state tracker。</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>项目</th>
+<th>DSTC2</th>
+<th>WOZ 2.0</th>
+<th>Frames</th>
+<th>KVRET</th>
+<th>M2M</th>
+<th>MultiWOZ</th>
+<th>Schema</th>
+<th>CrossWOZ</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>目标类型</td>
+<td>Single-domain goal</td>
+<td>Single-domain goal</td>
+<td>Single-domain goal</td>
+<td>Single-domain goal</td>
+<td>Multi-domain goal</td>
+<td>Multi-domain goal</td>
+<td>Multi-domain goal</td>
+<td>Multi-domain goal</td>
+</tr>
+<tr>
+<td>Language</td>
+<td>EN</td>
+<td>EN</td>
+<td>EN</td>
+<td>EN</td>
+<td>EN</td>
+<td>EN</td>
+<td>EN</td>
+<td><strong>CN</strong></td>
+</tr>
+<tr>
+<td>Speakers</td>
+<td>H2M</td>
+<td>H2H</td>
+<td>H2H</td>
+<td>H2H</td>
+<td>M2M</td>
+<td>H2H</td>
+<td>M2M</td>
+<td>H2H</td>
+</tr>
+<tr>
+<td># Domains</td>
+<td>1</td>
+<td>1</td>
+<td>1</td>
+<td>3</td>
+<td>2</td>
+<td>7</td>
+<td>16</td>
+<td><strong>5</strong></td>
+</tr>
+<tr>
+<td># Dialogues</td>
+<td>1,612</td>
+<td>600</td>
+<td>1,369</td>
+<td>2,425</td>
+<td>1,500</td>
+<td>8,438</td>
+<td>16,142</td>
+<td><strong>5,012</strong></td>
+</tr>
+<tr>
+<td># Turns</td>
+<td>23,354</td>
+<td>4,472</td>
+<td>19,986</td>
+<td>12,732</td>
+<td>14,796</td>
+<td>115,424</td>
+<td>329,964</td>
+<td><strong>84,692</strong></td>
+</tr>
+<tr>
+<td>Avg. domains</td>
+<td>1</td>
+<td>1</td>
+<td>1</td>
+<td>1</td>
+<td>1</td>
+<td>1.80</td>
+<td>1.84</td>
+<td><strong>3.24</strong></td>
+</tr>
+<tr>
+<td>Avg. turns</td>
+<td>14.5</td>
+<td>7.5</td>
+<td>14.6</td>
+<td>5.3</td>
+<td>9.9</td>
+<td>13.7</td>
+<td>20.4</td>
+<td><strong>16.9</strong></td>
+</tr>
+<tr>
+<td># Slots</td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td><strong>72</strong></td>
+</tr>
+<tr>
+<td># Values</td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td><strong>7,871</strong></td>
+</tr>
+</tbody></table>
+</div><p>CrossWOZ 的平均 domain 数是 <strong>3.24</strong>，高于 MultiWOZ 的 1.80 和 Schema 的 1.84，说明一段对话里跨的领域更多。</p>
+<p>幻灯片上的中文例子：</p>
+<ul>
+<li>usr: 你好，可以帮我推荐一个评分是4.5分以上的景点吗？</li>
+<li>sys: 天安门城楼，簋街小吃和北京欢乐谷都是很不错的去处。</li>
+<li>usr: 我喜欢北京欢乐谷，你知道这个景点周边的酒店都是什么吗？</li>
+<li>sys: 那可多了，有A酒店，B酒店，C酒店。</li>
+<li>usr: 太好了，我正打算在景点附近找个酒店住宿呢，知道哪家评分是4分以上，提供叫醒服务的不？</li>
+</ul>
+<p>对应英文大意分别是：推荐评分 4.5 以上的景点；天安门、簋街和北京欢乐谷不错；喜欢北京欢乐谷，周边有哪些酒店；有很多酒店；打算在景点附近住，哪家评分 4 分以上并提供叫醒服务。</p>
+<hr />
+<h2 id="6-挑战一value-几乎无穷">6. 挑战一：value 几乎无穷</h2>
+<p>DST 有两个特别有挑战性的问题。第一个是：<strong>可选的 value 可能非常多，甚至无穷无尽。</strong></p>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_16.webp" alt="挑战：部分 slot 的 value 几乎无穷，答案可以是对话历史中的一段 span" /></p>
+<p>例子：</p>
+<ul>
+<li><strong>离开时间</strong>：时间很多。有的语料或系统确实会穷举所有时间，例如每 10 分钟当作一个可能的 value，要求从中选出合理的一个。时间也许还有办法穷举。</li>
+<li><strong>电话号码</strong>：电话号码那么多，不可能把所有电话号码都穷举出来。</li>
+</ul>
+<p>过去 value 不多时，可以把 DST 当作<strong>分类问题</strong>：从数个类别中选择一个正确的。但如果某个 slot 是 phone number，它的 value 也就是类别几乎无穷，就要换一种方法。</p>
+<p>人们想到的办法是：<strong>把 DST 看作 QA。</strong></p>
+<hr />
+<h2 id="7-把-dst-看成-qa">7. 把 DST 看成 QA</h2>
+<p>课程讲 QA 时见过这样的结构：有一个 knowledge source，有一个问题，经过一系列 attention，找出 answer。答案可以有不同形态：一个词汇、knowledge source 里的一段，或自由形式的答案。</p>
+<p>对应到 DST：</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>QA</th>
+<th>DST</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Knowledge source / 文章</td>
+<td><strong>Dialogue History</strong>：<span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8778em;vertical-align:-0.1944em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0576em;">S</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:-0.0576em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">1</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.109em;">U</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:-0.109em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">1</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0576em;">S</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:-0.0576em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.109em;">U</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:-0.109em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="minner">…</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0576em;">S</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3283em;"><span style="top:-2.55em;margin-left:-0.0576em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight" style="margin-right:0.1389em;">T</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.109em;">U</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3283em;"><span style="top:-2.55em;margin-left:-0.109em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight" style="margin-right:0.1389em;">T</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span></td>
+</tr>
+<tr>
+<td>Question</td>
+<td><strong>What is the [SLOT NAME]?</strong> 例如 <strong>What is the phone number?</strong></td>
+</tr>
+<tr>
+<td>Answer</td>
+<td>该 slot 的 value，可以是对话历史中的一段 <strong>span</strong></td>
+</tr>
+</tbody></table>
+</div><p>也就是说：</p>
+<ol>
+<li>把 knowledge source 换成 dialogue。一段对话是系统与人的一系列句子，合起来就是 QA 模型要读的文章、要读的 context。</li>
+<li>问题是：现在想知道某一个 slot 的 value 是什么。把 QA 的 question 改成“这个 slot 应该有什么样的 value”。</li>
+<li>想知道 phone number 应该填什么，就把问题写成 <strong>What is the phone number?</strong>，期待 QA 模型回答出正确答案。</li>
+</ol>
+<p>对 phone number 这种无法穷举的东西，answer module 可以从 dialogue history 里选出提到电话号码的那一段。系统问“你电话几号”，顾客念出一段号码，例如 123456789。答案模块把对应 phone number 的部分截取出来，就像抽取式 QA 从文章里截取一段 span，于是得到 phone number 的 value。</p>
+<p><strong>把 DST 看成 QA，就有机会处理具有无穷多种可能 value 的问题。</strong></p>
+<p>图中的模块关系是：</p>
+<ul>
+<li>Dialogue History 进入 <strong>Module for Source</strong></li>
+<li>问题 “What is the [SLOT NAME]?” 进入 <strong>Module for Question</strong></li>
+<li>两者之间做 <strong>Attention</strong></li>
+<li><strong>Module for Answer</strong> 输出 answer，并注明它可以是 <strong>Span in dialogue history</strong></li>
+</ul>
+<hr />
+<h2 id="8-挑战二新服务">8. 挑战二：新服务</h2>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_17.webp" alt="挑战：新服务没有训练资料，但可以把问题从 train 的 destination 改成 taxi 的 destination" /></p>
+<p>把 DST 当作 QA 还有一个好处：<strong>加入新的 key、给系统加新的 service 时更简便。</strong></p>
+<p>老师讲了一个情景。假设一家做对话的公司已经有订餐厅、订旅馆、订火车的系统，这些都有训练资料，可以训练出能追踪这些 key 的模型。老板突然说：接到紧急任务，明天之内要做一个可以订计程车的系统。客户明天就要。老板还说：你们不是有很多 AI 吗，不需要收集资料，AI 自己会学；订计程车和订火车、订飞机差不多，明天就做出来。</p>
+<p>如果把 DST 表述成 QA，也许就有机会：</p>
+<ul>
+<li>原来问火车的 destination 这个 key 时，问题是：<strong>What is the destination of train?</strong></li>
+<li>现在要加一个能订计程车的新服务，直接把输入的问题改成：<strong>What is the destination of taxi?</strong></li>
+</ul>
+<p>QA 模型如果够聪明、读得懂这些文字，会知道 destination 不管是订火车还是订计程车，都是差不多的东西，都是要找一个地名。这样也许就能很快加入新服务。老师开玩笑说，做成了，老板以后会对你更加予取予求。</p>
+<p>幻灯片把 Hotel、Train、Attraction、Restaurant 标为 <strong>Having training data</strong>，把 Taxi 标为 <strong>New service</strong>。Taxi 的 slots 是 destination、departure、arrive by、leave by，其中 destination、departure 等在 Train 里出现过。</p>
+<hr />
+<h2 id="9-trade可迁移的对话状态生成器">9. TRADE：可迁移的对话状态生成器</h2>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_18.webp" alt="TRADE 的结构：utterance encoder、slot gate 与 state generator" /></p>
+<p>把 DST 看作 QA 或 reading comprehension 的模型里，老师认为最早、最知名的是 <strong>TRADE</strong>。名字也有巧思，是 <strong>TRAnsferable Dialogue statE generator</strong> 的缩写（Wu, et al., ACL’19）。</p>
+<p>可以类比刚才的 QA：左边是输入的文章，右边可以看作问题。但 <strong>TRADE 并不是输入一句完整的自然语言问题</strong>。幻灯片注明：<strong>Do not need a complete question.</strong></p>
+<h3 id="91-对话历史的编码">9.1 对话历史的编码</h3>
+<p>左边输入 dialogue history，也就是 utterances。图中的例子是：</p>
+<ul>
+<li>Bot: Which area are you looking for the hotel?</li>
+<li>User: There is one at east town called Ashley Hotel.</li>
+</ul>
+<p>当时 BERT 还不流行，所以用 <strong>bidirectional LSTM</strong> 做编码。图中这一部分标为 <strong>(a) Utterance Encoder</strong>。</p>
+<h3 id="92-问题如何表示">9.2 问题如何表示</h3>
+<p>TRADE 里的问题不是用自然语言表示，而是利用 key 分成 domain 和 slot 这一点：</p>
+<ul>
+<li>每个 <strong>domain</strong> 是一个词汇，对应一个 embedding。这个 embedding 可以跟着整个模型一起训练，也可以用预训练 embedding，例如 GloVe。</li>
+<li>每个 <strong>slot</strong> 也是一个词汇，对应一个 embedding。</li>
+<li>把 <strong>domain 的 embedding 和 slot 的 embedding 加起来</strong>，当作问题，输入 state generator。</li>
+</ul>
+<p>图中例子是 <strong>Ex: hotel</strong> 与 <strong>Ex: name</strong>，domain 集合写作 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.854em;vertical-align:-0.1944em;"></span><span class="mord mathnormal" style="margin-right:0.0572em;">j</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mopen">{</span><span class="mord">1</span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="minner">…</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord mathnormal" style="margin-right:0.0962em;">J</span><span class="mclose">}</span></span></span></span>，并列出 Domains：Hotel, Train, Attraction, Restaurant, Taxi；Slots：Price, Area, Day, Departure, name, LeaveAt, food, etc.</p>
+<h3 id="93-生成答案slot-gate-与-pointer">9.3 生成答案：slot gate 与 pointer</h3>
+<p>State generator 是一个 RNN。它拿到问题 embedding 之后，决定如何产生答案，并对 dialogue history 的 embedding 做 attention。</p>
+<p>做完 attention 后，要决定如何运用这些信息。图中有一个 <strong>(c) Slot Gate <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.9694em;vertical-align:-0.2861em;"></span><span class="mord"><span class="mord mathnormal">G</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3117em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight" style="margin-right:0.0572em;">j</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.2861em;"><span></span></span></span></span></span></span></span></span></span></strong>，根据 context vector <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.7167em;vertical-align:-0.2861em;"></span><span class="mord"><span class="mord mathnormal">c</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3117em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mathnormal mtight" style="margin-right:0.0572em;">j</span><span class="mord mtight">0</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.2861em;"><span></span></span></span></span></span></span></span></span></span> 决定答案是什么形态。三个选项是：</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Slot gate</th>
+<th>含义</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>PTR</strong></td>
+<td>pointer，要从对话里抽取一段当作答案</td>
+</tr>
+<tr>
+<td><strong>DON'T CARE</strong></td>
+<td>使用者不在乎</td>
+</tr>
+<tr>
+<td><strong>NONE</strong></td>
+<td>这段对话里还没有提到这个 key</td>
+</tr>
+</tbody></table>
+</div><p>如果不是直接输出 don't care 或 none，模型还可以产生 word distribution，并产生一整个 word sequence，作为要填到这个 key 的 value。图中 <strong>(b) State Generator</strong> 把来自历史的分布 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1.38em;vertical-align:-0.413em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.1389em;">P</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.967em;"><span style="top:-2.4231em;margin-left:-0.1389em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight" style="margin-right:0.0572em;">j</span></span></span><span style="top:-3.1809em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord text mtight"><span class="mord mtight">history</span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.413em;"><span></span></span></span></span></span></span></span></span></span> 与解码分布 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1.2439em;vertical-align:-0.3948em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.1389em;">P</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.8491em;"><span style="top:-2.4413em;margin-left:-0.1389em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight" style="margin-right:0.0572em;">j</span></span></span><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord text mtight"><span class="mord mtight">final</span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.3948em;"><span></span></span></span></span></span></span></span></span></span> 结合起来，示意为：</p>
+<span class="katex-display"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mopen">(</span><span class="mord">1</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">−</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:1.1953em;vertical-align:-0.413em;"></span><span class="mord"><span class="mord mathnormal">p</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.7823em;"><span style="top:-2.4231em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight" style="margin-right:0.0572em;">j</span></span></span><span style="top:-3.1809em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord text mtight"><span class="mord mtight">gen</span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.413em;"><span></span></span></span></span></span></span><span class="mclose">)</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">×</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:1.38em;vertical-align:-0.413em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.1389em;">P</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.967em;"><span style="top:-2.4231em;margin-left:-0.1389em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight" style="margin-right:0.0572em;">j</span></span></span><span style="top:-3.1809em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord text mtight"><span class="mord mtight">history</span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.413em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:2em;"></span><span class="mord"><span class="mord mathnormal">p</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.7823em;"><span style="top:-2.4231em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight" style="margin-right:0.0572em;">j</span></span></span><span style="top:-3.1809em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord text mtight"><span class="mord mtight">gen</span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.413em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">×</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:1.2822em;vertical-align:-0.3831em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.1389em;">P</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.8991em;"><span style="top:-2.453em;margin-left:-0.1389em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight" style="margin-right:0.0572em;">j</span></span></span><span style="top:-3.113em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord text mtight"><span class="mord mtight">vocab</span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.3831em;"><span></span></span></span></span></span></span></span></span></span></span>
+<p>解码隐状态记为 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1.2439em;vertical-align:-0.3948em;"></span><span class="mord"><span class="mord mathnormal">h</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.8491em;"><span style="top:-2.4413em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mathnormal mtight" style="margin-right:0.0572em;">j</span><span class="mord mtight">0</span></span></span></span><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord text mtight"><span class="mord mtight">dec</span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.3948em;"><span></span></span></span></span></span></span></span></span></span>。例子里，问题对应 hotel 的 name，生成的 value 是 <strong>Ashley</strong>。</p>
+<p>老师的口述对应关系是：PTR 表示从对话中抽取一段；don't care 表示使用者不在乎；none 表示目前还没提到这个 key。</p>
+<h3 id="94-slot-embedding-的相似度">9.4 slot embedding 的相似度</h3>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_19.webp" alt="TRADE 学到的 slot embedding 相似度热图" /></p>
+<p>这张图来自 TRADE 论文，展示 slot embedding。图中有很多 slot name，颜色代表 slot 与 slot 之间的相似度。</p>
+<p>每个 slot 都有一个模型学出来的 embedding。把这些 embedding 两两计算相似度，可以看意思相近的 slot 是否被模型自动给了比较相近的 embedding。</p>
+<p>看起来确实有这样的倾向：</p>
+<ul>
+<li><strong>price range</strong> 和 <strong>stars</strong> 的 embedding 比较接近。price range 指要订的餐厅或旅馆的价钱，有高、中、低等价位；stars 指旅馆等级，有一星到五星。所以它们是比较相近的 slot。</li>
+<li><strong>day</strong> 和 <strong>time</strong> 的 embedding 也比较接近。</li>
+</ul>
+<p>这说明模型通过这些 embedding，了解了一些每个 slot 的意思。图中 slot 包括 parking、internet、food、name、type、area、pricerange、stars、stay、people、day、time、destination、departure、arriveby、leaveat。</p>
+<h3 id="95-零样本实验">9.5 零样本实验</h3>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_20.webp" alt="TRADE 的 zero-shot 结果，Taxi 明显好于其他未见 domain" /></p>
+<p>TRADE 做了一件很特别的事：<strong>zero-shot learning</strong>。</p>
+<p>这里的 zero-shot 是指：一共有 <strong>5 个 domain</strong>，训练时只看得到其中 <strong>4 个</strong>，测试在<strong>没有看过的 domain</strong> 上。完全没看过的 domain 里，可能有全新的 slot name，机器可能很难正确做 DST。</p>
+<p>但 <strong>Taxi</strong> 这个 domain 做得还可以，正确率有六十几 percent。</p>
+<p>评估 DST 有两种方法，老师只做了简单说明：</p>
+<ul>
+<li><strong>Joint</strong>：所有 key 的 value 都答对，才算对。</li>
+<li><strong>Slot</strong>：看平均，部分 key 答对也计入。细节需要自己查文件。</li>
+</ul>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Domain</th>
+<th>Trained Single Joint</th>
+<th>Trained Single Slot</th>
+<th>Zero-Shot Joint</th>
+<th>Zero-Shot Slot</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Hotel</td>
+<td>55.52</td>
+<td>92.66</td>
+<td>13.70</td>
+<td>65.32</td>
+</tr>
+<tr>
+<td>Train</td>
+<td>77.71</td>
+<td>95.30</td>
+<td>22.37</td>
+<td>49.31</td>
+</tr>
+<tr>
+<td>Attraction</td>
+<td>71.64</td>
+<td>88.97</td>
+<td>19.87</td>
+<td>55.53</td>
+</tr>
+<tr>
+<td>Restaurant</td>
+<td>65.35</td>
+<td>93.28</td>
+<td>11.52</td>
+<td>53.43</td>
+</tr>
+<tr>
+<td>Taxi</td>
+<td>76.13</td>
+<td>89.53</td>
+<td><strong>60.58</strong></td>
+<td><strong>73.92</strong></td>
+</tr>
+</tbody></table>
+</div><p>Taxi 的 zero-shot joint accuracy 是 <strong>60.58</strong>，slot accuracy 是 <strong>73.92</strong>，明显高于其他四个 domain 的 zero-shot joint：Hotel 13.70、Train 22.37、Attraction 19.87、Restaurant 11.52。</p>
+<p>为什么 Taxi 有机会？因为 Taxi 的 slot name 有 <strong>destination、departure、arrive by、leave by</strong>，这些 slot name 在 <strong>Train</strong> 里出现过。模型用其他 domain 的资料学习时，学会了怎么订火车票，怎么从对话中抽出使用者要搭的火车的目的地、出发地、出发时间、抵达时间。这等于也学会了怎么帮使用者订计程车，怎么抽出计程车的 destination、departure 等。</p>
+<p><strong>把 DST formulate 成 QA，就有机会做到 zero-shot transfer。</strong> 只看过其中四个 domain、从来没看过 Taxi，TRADE 仍能在 Taxi 上得到一定程度的正确答案。</p>
+<hr />
+<h2 id="10-用描述文本得到-embedding">10. 用描述文本得到 embedding</h2>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_21.webp" alt="用预训练模型编码 service 与 slot 的文字描述" /></p>
+<p>如果 slot 或 domain 还有一段描述，就可以把这段描述丢进预训练模型，例如 <strong>BERT</strong>，产生 embedding。</p>
+<p>前面讲 TRADE 时，是把每个 slot name、每个 domain name 直接变成一个 embedding。有些语料不只告诉你系统里有哪些 domain、哪些 slot。这里的 <strong>service</strong> 意思比较接近前面说的 domain。它还会用一句简短的话，描述这些 slot 或 service 有什么特质。</p>
+<p>幻灯片例子来自 SGD（Rastogi, et al., AAAI’20）：</p>
+<ul>
+<li>service_name: <strong>"Payment"</strong></li>
+<li>description: <strong>"Digital wallet to make and request payments"</strong></li>
+<li>slot name: <strong>"account_type"</strong>，categorical: True，description: "Source of money to make payment"，possible_values: ["in-app balance", "debit card", "bank"]</li>
+<li>slot name: <strong>"amount"</strong>，categorical: False，description: "Amount of money to transfer or request"</li>
+<li>slot name: <strong>"contact_name"</strong>，categorical: False，description: <strong>"Name of contact for transaction"</strong></li>
+</ul>
+<p>可以把描述句子丢进 BERT 之类的 encoder，抽出 embedding，再把这个 embedding 交给 dialogue state tracker，让它根据 embedding 找出正确答案。</p>
+<p>如果预训练模型能理解这段描述，zero-shot 就有机会做得更好：<strong>机器从来没看过某个 slot，但这个 slot 有一段描述，说明它在做什么。通过好的预训练模型，也有机会为从来没看过的 slot 找出正确 value。</strong></p>
+<hr />
+<h2 id="11-slot-carryover-prediction">11. Slot Carryover Prediction</h2>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_22.webp" alt="Slot Carryover Prediction：先判断是否同上" /></p>
+<p>接下来老师很快带过几种变形。</p>
+<p>做 DST 时，<strong>每一次使用者讲完、轮到系统讲话之前，都要做一次 tracking</strong>。tracking 的结果交给后面的模块，决定接下来要做什么。</p>
+<p>会发现：<strong>每一次 tracking 的结果，有很大一部分是重复的。</strong></p>
+<p>例如，前一个 step 已经知道 area 是 east。接下来除非使用者改变主意，说要改订别的地方的旅馆，否则 area 还是 east。star 本来是四星，除非使用者改变主意，而这种几率没有那么高，所以同一段对话下一次 tracking 时，star 可能还是四星。</p>
+<p>因此，每一次都把每一个 key 当作问题，丢给模型去产生答案，有点太劳师动众。</p>
+<p>这个模型（Gao, et al., SIGDIAL’19，<em>Dialog State Tracking: A Neural Reading Comprehension Approach</em>）加入了 <strong>carryover prediction</strong>：</p>
+<ul>
+<li>把问题丢进来后，有一个分类器决定 <strong>是否同上</strong>。</li>
+<li>例如把 star 当作问题，问现在使用者要订的旅馆是几星。模型可以不直接回答“四星”，而是回答“同上”。</li>
+<li>于是就知道：之前追踪出来是四星，现在也还是四星。</li>
+<li><strong>只有判断结果不是“同上”时，才动用整个 QA 模型</strong>，决定应该是哪一个值，或者是 yes、no、don’t care，还是从文章里选一个 span。</li>
+</ul>
+<p>图中结构从下到上是：</p>
+<ul>
+<li>Word Embedding Layer：<span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.625em;vertical-align:-0.1944em;"></span><span class="mord"><span class="mord mathnormal">p</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">1</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord"><span class="mord mathnormal">p</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord"><span class="mord mathnormal">p</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">3</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="minner">…</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord"><span class="mord mathnormal">p</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3283em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">L</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span></li>
+<li>Context Encoding Layer (RNN)</li>
+<li>Contextual Representation：<span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8889em;vertical-align:-0.1944em;"></span><span class="mord"><span class="mord mathnormal">d</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">1</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord"><span class="mord mathnormal">d</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord"><span class="mord mathnormal">d</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">3</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="minner">…</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord"><span class="mord mathnormal">d</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3283em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">L</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span></li>
+<li>Prediction Layer：<ul>
+<li><strong>Slot Span Prediction (Attention + Softmax)</strong>，输出 Start 和 End</li>
+<li><strong>Slot Type Prediction (Dense + Softmax)</strong>，输出 (Yes, No, Dont Care, Span)</li>
+</ul>
+</li>
+</ul>
+<p>右侧红框是 <strong>Slot Carryover Prediction (Dense + Sigmoid)</strong>，输入包括 Question Vector <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.625em;vertical-align:-0.1944em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0359em;">q</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3117em;"><span style="top:-2.55em;margin-left:-0.0359em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">i</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span> 和 Dialog Embedding Vector，输出 <strong>binary vector over M slots</strong>。旁边的中文标注是 <strong>“是否同上？”</strong>。</p>
+<p>对话例子：</p>
+<ul>
+<li>User: I need to book a hotel in the east that has 4 stars.</li>
+<li>此时状态：area=east，stars=4（All other slots are NULL）</li>
+<li>Agent: I can help you with that. What is your price range?</li>
+<li>User: That doesn't matter if it has free wifi and parking.</li>
+<li>此时状态：parking=yes，internet=yes，price=dontcare，<strong>stars=4</strong>，<strong>area=east</strong></li>
+</ul>
+<p>后一轮里，stars 和 area 没有被重新说出，但它们沿用上一轮的值。这正是 carryover 要捕捉的现象。</p>
+<hr />
+<h2 id="12-dstqakey-之间并不独立">12. DSTQA：key 之间并不独立</h2>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_23.webp" alt="DSTQA：用动态知识图谱考虑 domain-slot 之间的关系" /></p>
+<p>还有一个模型直接叫 <strong>DSTQA</strong>（Zhou, et al., NeurIPS Workshop’19），名字就表明它把 DST 当作 QA 来做。论文里很多模块前面已经看过，老师不再重复。</p>
+<p>比较特别的地方是：<strong>这些 domain 的 key 并不全部彼此无关。</strong></p>
+<p>前面的模型是分别把每一个 key 当作问题，分别去问 QA 模型。但所有问题之间并不是完全没有关联。<strong>一个问题的答案，也许会影响另一个问题的答案。</strong></p>
+<p>幻灯片写的是：</p>
+<blockquote>
+<p>The (domain, slot) pairs are not independent. If a user booked a restaurant, then the destination of the taxi is likely to be that restaurant.</p>
+</blockquote>
+<p>老师的例子是：一个人订了旅馆。agent 是全方位的，除了订旅馆还可以订计程车。如果订的旅馆是某家饭店，计程车的目的地也可能就是那家饭店。<strong>不同 key 的 value 可能有关系。知道某一个 key 的 value，就可能知道另一个 key 的 value。</strong></p>
+<p>因此 DSTQA 特别加了一个模块，考虑 key 与 key 之间的关系。图右下角是 <strong>dynamically-evolving graph</strong>，其中有：</p>
+<ul>
+<li><strong>(domain, slot) node</strong></li>
+<li><strong>value node</strong></li>
+<li><strong>message passing</strong></li>
+<li><strong>element-wise addition</strong></li>
+<li><strong>bilinear distance function</strong></li>
+</ul>
+<p>左侧做 question type 与 span prediction，输出 not mentioned、don’t care、span，以及 span start and end probability distributions。中间是 dialogue context，包含 word embedding、char embedding、handcrafted features，经过 Bidirectional GRU 和 bidirectional attention。右侧做 question type 与 value prediction，输出 value probability distribution。老师说这个关系模块不细讲。</p>
+<hr />
+<h2 id="13-simpletod直接用语言模型生成状态">13. SimpleTOD：直接用语言模型生成状态</h2>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_24.webp" alt="SimpleTOD 把上下文、belief state、数据库结果、action 和回复串成一条序列" /></p>
+<p>前面说可以把 DST 看作 QA。老师说，其实还可以做得更直接：<strong>把整段序列丢进语言模型，让它直接生成。</strong></p>
+<p>例如拿一个 <strong>GPT-2</strong>，把 dialogue 读进去，直接产生 DST 的结果，把状态当作一段文字输出来。</p>
+<p>在 <strong>SimpleTOD</strong> 里（TOD 是 <strong>task-oriented dialogue</strong> 的缩写；Hosseini-Asl, et al., arXiv’20），做法更完整：</p>
+<ol>
+<li>产生 state 之后，根据 state 搜寻资料。</li>
+<li>根据这些资料决定 action。</li>
+<li>再把 action 转成 response。</li>
+</ol>
+<p>这一切都通过 <strong>fine-tune 一个 GPT-2</strong> 完成。这个巨大的语言模型要知道：给了对话之后要产生 state；给了 state 之后会看到搜寻结果；看到搜寻结果后要产生 action；产生 action 之后再产生 response。</p>
+<p>图中是一个 <strong>causal language model</strong>，由 GPT-2 fine-tune 而来。输入包括 dialogue context 中的 user input、system response，以及 <strong>db search results</strong>。生成的输出依次是 <strong>belief state</strong>、<strong>actions</strong>、<strong>delexicalized response</strong>。</p>
+<p>各部分的序列格式：</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>部分</th>
+<th>格式</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Context</td>
+<td>[context] [user] user input [system] system response … [user] user input [endofcontext]</td>
+</tr>
+<tr>
+<td>Belief State</td>
+<td>[belief] domain slot_name value, domain slot_name value, … [endofbelief]</td>
+</tr>
+<tr>
+<td>DB Search</td>
+<td>[db] #_matches, booking_status [endofdb]</td>
+</tr>
+<tr>
+<td>Action</td>
+<td>[action] domain action_type slot_name, domain action_type slot_name, … [endofaction]</td>
+</tr>
+<tr>
+<td>Response</td>
+<td>[response] system delexicalized response [endofresponse]</td>
+</tr>
+</tbody></table>
+</div><h3 id="131-multiwoz-21-上的结果">13.1 MultiWOZ 2.1 上的结果</h3>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_25.webp" alt="SimpleTOD 在 MultiWOZ 2.1 上的 joint accuracy 最高" /></p>
+<p>神奇的地方是：在 <strong>MultiWOZ 2.1</strong> 的 DST 上，<strong>SimpleTOD 的表现居然最好</strong>。老师说这是很新的论文，大约一两个月前放在 arXiv 上。它的 accuracy 比刚才看到的 TRADE、DSTQA 等都更好。它是直接 end-to-end，没有想太多。</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Model</th>
+<th>Decoder</th>
+<th>Context Encoder</th>
+<th>Extra Supervision</th>
+<th>Joint Accuracy</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>TRADE</td>
+<td>Generative + Classifier</td>
+<td>Bidirectional</td>
+<td>-</td>
+<td>45.6</td>
+</tr>
+<tr>
+<td>DSTQA</td>
+<td>Classifier</td>
+<td>Bidirectional</td>
+<td>knowledge graph</td>
+<td>51.17</td>
+</tr>
+<tr>
+<td>DST-Picklist</td>
+<td>Classifier</td>
+<td>Bidirectional</td>
+<td>-</td>
+<td>53.3</td>
+</tr>
+<tr>
+<td>SST</td>
+<td>Generative</td>
+<td>Bidirectional</td>
+<td>schema graph</td>
+<td>55.23</td>
+</tr>
+<tr>
+<td>SimpleTOD (ours)</td>
+<td>Generative</td>
+<td>Unidirectional</td>
+<td>-</td>
+<td><strong>55.72</strong></td>
+</tr>
+</tbody></table>
+</div><p>表注：Table 2: Evaluation of Dialogue State Tracking (DST) on MultiWOZ 2.1 using joint accuracy metric.</p>
+<p>可以看到：</p>
+<ul>
+<li>SimpleTOD 的 context encoder 是 <strong>unidirectional</strong>，其他列出的模型是 bidirectional。</li>
+<li>SimpleTOD <strong>没有额外监督</strong>，DSTQA 用了 knowledge graph，SST 用了 schema graph。</li>
+<li>SimpleTOD 的 joint accuracy <strong>55.72</strong>，高于 SST 的 55.23、DST-Picklist 的 53.3、DSTQA 的 51.17 和 TRADE 的 45.6。</li>
+</ul>
+<h3 id="132-一个生成例子">13.2 一个生成例子</h3>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_26.webp" alt="SimpleTOD 根据长对话生成 belief state、action 与 response" /></p>
+<p>老师说，模型读一段很长的对话，长到根本懒得看。然后它可以自己产生 state。</p>
+<p>例子中的对话编号是 <strong>Context ('MUL1015', turn 10)</strong>。对话从用户寻找泳池，到推荐 the junction theatre，再到询问地址、订便宜且在市中心、有免费停车的 guesthouse，比较 alexander bed and breakfast 与 el shaddai，预订四人房间，再订 14:45 从 the junction 出发的计程车，最后用户表示不需要其他帮助并道别。</p>
+<p>目标状态 Target 是：</p>
+<blockquote>
+<p>[belief] attraction area south, attraction name the junction, attraction type theatre, hotel area centre, hotel name alexander bed and breakfast, hotel parking yes, hotel pricerange cheap, hotel type guesthouse, taxi departure the junction, taxi destination alexander bed and breakfast, taxi leaveat 14:45 [endofbelief] [action] general bye none [endofaction] [response] it was no trouble at all ! i hope you have a fantastic trip and enjoy your stay ! [endofresponse]</p>
+</blockquote>
+<p>SimpleTOD 的输出是：</p>
+<blockquote>
+<p>[belief] attraction area south, attraction name alexander bed and breakfast, attraction type theatre, hotel area centre, hotel name alexander bed and breakfast, hotel parking yes, hotel pricerange cheap, hotel type guest-house, taxi departure the junction, taxi destination alexander bed and breakfast, taxi leaveat 14:45 [endofbelief] [action] general bye none [endofaction] [response] thank you for using our service [endofresponse]</p>
+</blockquote>
+<p>老师口述时提到：产生的 key 里，attraction 是 domain，area 是 slot；并读到 attraction area 的 value、attraction name、attraction type、hotel area 是 centre，以及某个时间是 2 点 45 分，也就是 <strong>14:45</strong>。状态就这样自动产生出来。<strong>它并不把问题显式写成 QA，而是直接训练下去，用一个语言模型结束。</strong></p>
+<p>对照 Target 与 SimpleTOD，可以看到大部分 slot 一致，但也有差别：Target 的 attraction name 是 <strong>the junction</strong>，SimpleTOD 写成了 <strong>alexander bed and breakfast</strong>；hotel type 分别是 guesthouse 与 guest-house；回复文字也不同。</p>
+<hr />
+<h2 id="14-参考文献与全课回顾">14. 参考文献与全课回顾</h2>
+<p>老师看时间已经到了中午，说有事的同学可以先离开。本讲内容到此结束，接着是参考文献。他也说这应该是最后一次上课；还有没讲完的内容，之后再找时间录影补给大家。因为是最后一堂课，所以做一个简短回顾。</p>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_27.webp" alt="本讲参考文献一" /></p>
+<ul>
+<li>Shuyang Gao, Abhishek Sethi, Sanchit Agarwal, Tagyoung Chung, Dilek Hakkani-Tur, <em>Dialog State Tracking: A Neural Reading Comprehension Approach</em>, SIGDIAL, 2019</li>
+<li>Ehsan Hosseini-Asl, Bryan McCann, Chien-Sheng Wu, Semih Yavuz, Richard Socher, <em>A Simple Language Model for Task-Oriented Dialogue</em>, arXiv, 2020</li>
+<li>Chien-Sheng Wu, Andrea Madotto, Ehsan Hosseini-Asl, Caiming Xiong, Richard Socher, Pascale Fung, <em>Transferable Multi-Domain State Generator for Task-Oriented Dialogue Systems</em>, ACL, 2019</li>
+<li>Li Zhou, Kevin Small, <em>Multi-domain Dialogue State Tracking as Dynamic Knowledge Graph Enhanced Question Answering</em>, NeurIPS Workshop, 2019</li>
+<li>Abhinav Rastogi, Xiaoxue Zang, Srinivas Sunkara, Raghav Gupta, Pranav Khaitan, <em>Towards Scalable Multi-domain Conversational Agents: The Schema-Guided Dialogue Dataset</em>, AAAI, 2020</li>
+</ul>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_28.webp" alt="本讲参考文献二" /></p>
+<ul>
+<li>Qi Zhu, Kaili Huang, Zheng Zhang, Xiaoyan Zhu, Minlie Huang, <em>CrossWOZ: A Large-Scale Chinese Cross-Domain Task-Oriented Dialogue Dataset</em>, TACL, 2020</li>
+<li>Paweł Budzianowski, Tsung-Hsien Wen, Bo-Hsiang Tseng, Iñigo Casanueva, Stefan Ultes, Osman Ramadan, Milica Gašić, <em>MultiWOZ -- A Large-Scale Multi-Domain Wizard-of-Oz Dataset for Task-Oriented Dialogue Modelling</em>, EMNLP, 2018</li>
+</ul>
+<h3 id="141-六种模型">14.1 六种模型</h3>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_29.webp" alt="全课回顾：文字与语音处理可以看成六种模型" /></p>
+<p>第一堂课开场就说过：<strong>不要把文字和语音处理想得太复杂。文字与语音处理，也就是人类语言处理，合起来就是 6 种模型。</strong></p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>输入</th>
+<th>输出</th>
+<th>课程中的应用</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>语音</td>
+<td>文字</td>
+<td><strong>语音辨识 ASR</strong></td>
+</tr>
+<tr>
+<td>语音</td>
+<td>语音</td>
+<td><strong>voice conversion</strong> 与 <strong>source separation</strong></td>
+</tr>
+<tr>
+<td>语音</td>
+<td>类别</td>
+<td><strong>speaker verification</strong></td>
+</tr>
+<tr>
+<td>文字</td>
+<td>语音</td>
+<td><strong>TTS</strong>；助教讲了 vocoder，说明怎样合成高品质的声音</td>
+</tr>
+<tr>
+<td>文字</td>
+<td>文字</td>
+<td>无监督的文字转换，课程称为 text style transfer，但它不一定真的是 style，还可以有更多应用</td>
+</tr>
+<tr>
+<td>文字</td>
+<td>类别</td>
+<td>用 <strong>BERT</strong>、它的相关模型或 <strong>Multi-BERT</strong> 编码输入文字</td>
+</tr>
+</tbody></table>
+</div><p>语音理论上也可以用类似的自监督方式处理，助教讲了 <strong>Audio BERT</strong>。</p>
+<h3 id="142-nlp-任务的输入输出分类">14.2 NLP 任务的输入输出分类</h3>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_30.webp" alt="自然语言处理问题按输入与输出分成的类别" /></p>
+<p>自然语言处理的问题，按输入是一个序列还是多个序列、输出是什么类型，可以分成这些类别：</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>输出类型</th>
+<th>One Sequence</th>
+<th>Multiple Sequences</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>One Class</td>
+<td>Sentiment Classification, Stance Detection, Veracity Prediction, Intent Classification, Dialogue Policy</td>
+<td>NLI, Search Engine, Relation Extraction</td>
+</tr>
+<tr>
+<td>Class for each Token</td>
+<td>POS tagging, Word segmentation, Extractive Summarization, Slotting Filling, NER</td>
+<td></td>
+</tr>
+<tr>
+<td>Copy from Input</td>
+<td></td>
+<td>Extractive QA</td>
+</tr>
+<tr>
+<td>General Sequence</td>
+<td>Abstractive Summarization, Translation, Grammar Correction, NLG</td>
+<td>General QA, Chatbot, <strong>State Tracker</strong>, Task Oriented Dialogue</td>
+</tr>
+<tr>
+<td>Other?</td>
+<td>Parsing, Coreference Resolution</td>
+<td></td>
+</tr>
+</tbody></table>
+</div><p>有一些比较有趣的问题似乎不在这些类别里，例如 <strong>parsing</strong>、<strong>coreference resolution</strong>，课程已经特别拿出来讲过。关于产生 sequence，助教讲了当时最新的序列生成方向。课程也讲了 QA、可控的 chatbot，以及 DST。</p>
+<p>老师最后感谢大家在已经放暑假时还来听课。</p>
+<hr />
+<h2 id="15-核心直觉与工程经验">15. 核心直觉与工程经验</h2>
+<ol>
+<li><p><strong>状态是给决策用的摘要，不是对话的复述。</strong> 好的 state 应当让 policy 不必再回头读完整历史。状态越完整、越稳定，后面的策略越简单，简单场景甚至可以手写规则。</p>
+</li>
+<li><p><strong>先定义 ontology，再训练 tracker。</strong> key 在开发系统前就要定好；value 若能枚举，也预先给出选项。不要把 “用户没提到” 和 “用户不在乎” 混成一类：前者是 <strong>null</strong>，后者是 <strong>don’t care</strong>。</p>
+</li>
+<li><p><strong>domain 与 slot 的拆分是为了共享。</strong> 相同 slot 往往共享 value 选项，也共享语义。这正是跨 domain 迁移的基础。拆分没有唯一标准，但要让“哪些 key 彼此相关”变得可见。</p>
+</li>
+<li><p><strong>候选值少时，DST 是分类；候选值几乎无穷时，DST 更像抽取式 QA。</strong> 电话号码、具体时间、专有名称不适合做成固定类别。让模型从对话历史中指出一段 span，才能覆盖训练时没见过的 value。</p>
+</li>
+<li><p><strong>问题不一定要写成完整句子。</strong> TRADE 用 domain embedding 与 slot embedding 相加来表示问题。关键不是问句的表面形式，而是让模型知道“现在要填的是哪一个 key”。</p>
+</li>
+<li><p><strong>答案形态要先判断。</strong> 在抽取 span 之前，先判断 PTR / don’t care / none，可以避免模型在“没提到”或“不在乎”时硬从对话里抄一段文字。</p>
+</li>
+<li><p><strong>新服务优先复用已见过的 slot 语义。</strong> Taxi 的 zero-shot 明显好于其他未见 domain，是因为 destination、departure、arrive by、leave by 在 Train 中出现过。设计新服务时，slot 命名若能与旧服务对齐，迁移会容易很多。</p>
+</li>
+<li><p><strong>只有名字不够时，用描述。</strong> 如果 schema 提供了 service 或 slot 的文字描述，用 BERT 等预训练模型编码这段描述，比只使用一个孤立的名字更有机会处理未见过的 slot。</p>
+</li>
+<li><p><strong>相邻轮次的状态高度重复，不要每轮都从头回答所有问题。</strong> Slot carryover 先判断“是否同上”。只有状态发生变化时，才重新做完整的 QA。这既符合对话的惯性，也减少不必要的预测。</p>
+</li>
+<li><p><strong>不要假设各个 key 独立。</strong> 订了某家餐厅，计程车目的地很可能就是那家餐厅；订了某家旅馆，出发地也可能是那家旅馆。DSTQA 用动态图和 message passing 利用这种关系。工程上，跨 domain 的指代和共享实体是常见错误来源。</p>
+</li>
+<li><p><strong>也可以完全不设计 QA 头。</strong> SimpleTOD 把 context、belief state、数据库结果、action、response 写成带特殊标记的一条序列，用 GPT-2 直接生成。在 MultiWOZ 2.1 上，这种简单的生成式做法 joint accuracy 达到 55.72，超过当时的 TRADE 和 DSTQA。统一的序列格式，本身就是一种很强的建模方式。</p>
+</li>
+<li><p><strong>评估要分清 joint 和 slot。</strong> joint accuracy 要求一轮里所有 key 都对，所以数字会明显低于 slot accuracy。比较论文时，必须确认用的是哪一种指标、哪一个数据版本。本讲 TRADE 的 zero-shot 表同时给了 Joint 和 Slot，SimpleTOD 的比较表用的是 MultiWOZ 2.1 的 joint accuracy。</p>
+</li>
+<li><p><strong>数据怎么来的，决定它能代表什么。</strong> WOZ 由人扮演系统来收集；SGD 先由 simulator 产生 action，再用 template 变成句子，最后由人改写。后者规模大、slot 多，但也有人质疑它和真实人机对话的差距。选语料时要看语言、domain 数、是否跨领域，以及收集方式。</p>
+</li>
+<li><p><strong>不同任务可以共用同一种解法。</strong> 本讲的主线就是：QA 的“读文章、看问题、找答案”可以直接搬到 DST。课程最后也回到这一点：文字和语音任务表面上很多，底层模型类型和问题结构却常常相同。</p>
+</li>
+</ol>
+<hr />
+<h2 id="16-公式与数字核对--口播勘误">16. 公式与数字核对 / 口播勘误</h2>
+<ol>
+<li><p><strong>对话轮次符号。</strong> 幻灯片写明 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.0576em;">S</span></span></span></span> 是 agent，<span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.109em;">U</span></span></span></span> 是 user。输入序列是 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8778em;vertical-align:-0.1944em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0576em;">S</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:-0.0576em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">1</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.109em;">U</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:-0.109em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">1</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0576em;">S</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:-0.0576em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.109em;">U</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:-0.109em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="minner">…</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0576em;">S</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3283em;"><span style="top:-2.55em;margin-left:-0.0576em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight" style="margin-right:0.1389em;">T</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.109em;">U</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3283em;"><span style="top:-2.55em;margin-left:-0.109em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight" style="margin-right:0.1389em;">T</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span>。</p>
+</li>
+<li><p><strong>候选 value 的下标。</strong> 幻灯片写作 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8444em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0315em;">k</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:-0.0315em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">1</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">:</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:1.1612em;vertical-align:-0.3471em;"></span><span class="mopen">{</span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0359em;">v</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.8141em;"><span style="top:-2.4519em;margin-left:-0.0359em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">1</span></span></span><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">1</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.2481em;"><span></span></span></span></span></span></span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0359em;">v</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.8141em;"><span style="top:-2.4519em;margin-left:-0.0359em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">1</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.2481em;"><span></span></span></span></span></span></span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="minner">…</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0359em;">v</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.8141em;"><span style="top:-2.453em;margin-left:-0.0359em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight"><span class="mord mathnormal mtight">n</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3173em;"><span style="top:-2.357em;margin-left:0em;margin-right:0.0714em;"><span class="pstrut" style="height:2.5em;"></span><span class="sizing reset-size3 size1 mtight"><span class="mord mtight">1</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.143em;"><span></span></span></span></span></span></span></span></span></span><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">1</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.3471em;"><span></span></span></span></span></span></span><span class="mclose">}</span></span></span></span>，上标表示属于哪一个 key，下标表示该 key 的第几个候选。图中圈出的选择是 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1.0622em;vertical-align:-0.2481em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0359em;">v</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.8141em;"><span style="top:-2.4519em;margin-left:-0.0359em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">1</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.2481em;"><span></span></span></span></span></span></span></span></span></span>、<span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1.0622em;vertical-align:-0.2481em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0359em;">v</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.8141em;"><span style="top:-2.4519em;margin-left:-0.0359em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">1</span></span></span><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.2481em;"><span></span></span></span></span></span></span></span></span></span>、<span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1.1612em;vertical-align:-0.3471em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0359em;">v</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.8141em;"><span style="top:-2.453em;margin-left:-0.0359em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight"><span class="mord mathnormal mtight">n</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3173em;"><span style="top:-2.357em;margin-left:0em;margin-right:0.0714em;"><span class="pstrut" style="height:2.5em;"></span><span class="sizing reset-size3 size1 mtight"><span class="mord mtight">3</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.143em;"><span></span></span></span></span></span></span></span></span></span><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">3</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.3471em;"><span></span></span></span></span></span></span></span></span></span>。</p>
+</li>
+<li><p><strong>MultiWOZ 的 domain 数。</strong> 幻灯片写 “There are 7 domains actually.”，表中只列出 Hotel、Train、Attraction、Restaurant、Taxi 五个。老师口述另外两个记得是 hospital 和 police，并说因为资料少，很多人会拿掉。</p>
+</li>
+<li><p><strong>MultiWOZ 对话数。</strong> 以幻灯片表格为准：Train 为 3381、3103、2717、3813、1654；Valid 为 416、484、401、438、207；Test 为 394、494、395、437、195。</p>
+</li>
+<li><p><strong>SGD 对比。</strong> MultiWOZ 为 7 domains、24 slots；SGD 为 16 domains、214 slots。SGD 的 dialogues 为 16,142，turns 为 329,964，slot values 为 14,139。</p>
+</li>
+<li><p><strong>CrossWOZ。</strong> 语言为 CN，5 domains，5,012 dialogues，84,692 turns，平均 3.24 个 domain，72 slots，7,871 values。</p>
+</li>
+<li><p><strong>TRADE zero-shot。</strong> Taxi 的 Zero-Shot Joint 为 <strong>60.58</strong>，Zero-Shot Slot 为 <strong>73.92</strong>。老师说“六十几 percent”，与 joint 的 60.58 相符。其他 domain 的 Zero-Shot Joint 都在 11.52 到 22.37 之间。</p>
+</li>
+<li><p><strong>SimpleTOD。</strong> 比较的是 <strong>MultiWOZ 2.1</strong> 的 <strong>joint accuracy</strong>。SimpleTOD 为 <strong>55.72</strong>，SST 55.23，DST-Picklist 53.3，DSTQA 51.17，TRADE 45.6。</p>
+</li>
+<li><p><strong>SimpleTOD 例子中的 attraction name。</strong> 老师口述时把 attraction name 说成 the junction。幻灯片上的 Target 确实是 attraction name the junction，但 SimpleTOD 输出的是 attraction name alexander bed and breakfast。笔记按幻灯片区分了目标与模型输出。</p>
+</li>
+<li><p><strong>时间 14:45。</strong> 老师口述“2 点 45 分”，对应状态里的 taxi leaveat 14:45。</p>
+</li>
+<li><p><strong>SUMBT 与 DS-DST。</strong> 本讲实际讲授的模型是 TRADE、基于描述的 embedding、Slot Carryover Prediction、DSTQA 和 SimpleTOD。课堂上没有展开 SUMBT 或 DS-DST，因此笔记不把它们写成老师讲过的内容。</p>
+</li>
+<li><p><strong>Slot gate 的三个标签。</strong> 以 TRADE 幻灯片为准，是 <strong>PTR、DON'T CARE、NONE</strong>。</p>
+</li>
+<li><p><strong>Carryover 的输出。</strong> 幻灯片右侧写的是 binary vector over M slots，并用中文标注“是否同上？”。</p>
+</li>
+<li><p><strong>课程回顾的六种模型。</strong> 按输入输出组合：语音到文字、语音到语音、语音到类别、文字到语音、文字到文字、文字到类别。NLP 分类表中，State Tracker 和 Task Oriented Dialogue 位于 Multiple Sequences、General Sequence 一格。</p>
+</li>
+</ol>
+</article>
+ <div class="adjacent"><a href="../31-controllable-chatbot/">上一节 <strong>可控聊天机器人</strong></a><a href="../">返回课程目录 →</a></div>
+ </div><aside class="rail"><div><h3><svg aria-hidden="true" class="lucide lucide-list" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M3 5h.01" /> <path d="M3 12h.01" /> <path d="M3 19h.01" /> <path d="M8 5h13" /> <path d="M8 12h13" /> <path d="M8 19h13" /> </svg>本节目录</h3><nav class="toc" aria-label="本节目录"><a href="#目录">目录</a><a href="#1-为什么讲-dst">1. 为什么讲 DST</a><a href="#2-为什么需要-dst状态是对话的摘要">2. 为什么需要 DST：状态是对话的摘要</a><a href="#3-状态的组成keyvaluedomainslot">3. 状态的组成：key、value、domain、slot</a><a href="#4-dst-的形式化定义">4. DST 的形式化定义</a><a href="#5-常用语料">5. 常用语料</a><a href="#6-挑战一value-几乎无穷">6. 挑战一：value 几乎无穷</a><a href="#7-把-dst-看成-qa">7. 把 DST 看成 QA</a><a href="#8-挑战二新服务">8. 挑战二：新服务</a><a href="#9-trade可迁移的对话状态生成器">9. TRADE：可迁移的对话状态生成器</a><a href="#10-用描述文本得到-embedding">10. 用描述文本得到 embedding</a><a href="#11-slot-carryover-prediction">11. Slot Carryover Prediction</a><a href="#12-dstqakey-之间并不独立">12. DSTQA：key 之间并不独立</a><a href="#13-simpletod直接用语言模型生成状态">13. SimpleTOD：直接用语言模型生成状态</a><a href="#14-参考文献与全课回顾">14. 参考文献与全课回顾</a><a href="#15-核心直觉与工程经验">15. 核心直觉与工程经验</a><a href="#16-公式与数字核对--口播勘误">16. 公式与数字核对 / 口播勘误</a></nav>
+ <a class="more" href="../"><svg aria-hidden="true" class="lucide lucide-library" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="m16 6 4 14" /> <path d="M12 6v14" /> <path d="M8 8v12" /> <path d="M4 4v16" /> </svg>系列全部课时</a></div></aside></div>
+ <button id="top" aria-label="返回页首" hidden><svg aria-hidden="true" class="lucide lucide-arrow-up" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="m5 12 7-7 7 7" /> <path d="M12 19V5" /> </svg></button>
+ <dialog id="zoom" aria-label="查看大图"><button aria-label="关闭大图"><svg aria-hidden="true" class="lucide lucide-x" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M18 6 6 18" /> <path d="m6 6 12 12" /> </svg></button><img alt=""></dialog></main>
+<footer class="wrap"><div><b>ML Notes</b> · 李宏毅课程学习笔记</div><div><a class="" href="https://speech.ee.ntu.edu.tw/~hylee/" target="_blank" rel="noopener noreferrer">李宏毅主页</a> <a class="" href="https://vangong1999.github.io/ai-inference/" target="_blank" rel="noopener noreferrer">AI Inference</a> <a class="" href="https://github.com/VanGong1999/hung-yi-lee-learning-notes" target="_blank" rel="noopener noreferrer">GitHub <svg aria-hidden="true" class="lucide lucide-arrow-up-right" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M7 7h10v10" /> <path d="M7 17 17 7" /> </svg></a></div></footer>
+<dialog id="searchBox" aria-label="搜索课程"><div class="search-box"><svg aria-hidden="true" class="lucide lucide-search" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="m21 21-4.34-4.34" /> <circle cx="11" cy="11" r="8" /> </svg><input type="search" autocomplete="off" placeholder="搜课程、概念或关键词" aria-label="搜索关键词" autofocus><button aria-label="关闭搜索"><svg aria-hidden="true" class="lucide lucide-x" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M18 6 6 18" /> <path d="m6 6 12 12" /> </svg></button></div><div class="results"></div></dialog>
+</body></html>

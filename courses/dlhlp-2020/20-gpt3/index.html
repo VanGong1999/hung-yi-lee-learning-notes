@@ -1,0 +1,777 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GPT-3 · 李宏毅机器学习笔记</title><meta name="description" content="一个大到像从暗黑大陆走出来的模型，到底强在哪里？从 GPT-3 的规模、上下文学习和少样本表现入手，看它怎样在不改参数的情况下完成新任务。">
+<link rel="canonical" href="https://vangong1999.github.io/hung-yi-lee-learning-notes/courses/dlhlp-2020/20-gpt3/"><link rel="icon" href="../../../assets/book.svg">
+<script>try{if(localStorage.getItem("lee:theme")==="dark")document.documentElement.dataset.theme="dark"}catch{}</script>
+<link rel="stylesheet" href="../../../assets/katex.css">
+<link rel="stylesheet" href="../../../assets/site.css">
+<script defer src="../../../assets/index.js"></script><script defer src="../../../assets/app.js"></script>
+</head>
+<body data-base="../../../" data-path="courses/dlhlp-2020/20-gpt3/">
+<a class="skip" href="#main">跳至正文</a>
+<header class="top"><div class="wrap bar">
+<a href="../../../" class="brand"><img src="../../../assets/book.svg" width="36" height="36" alt="">ML Notes</a>
+<nav><a href="../../../" >课程总览</a><a href="../../../lessons/" aria-current="page">课时索引</a><a href="../../../history/" >学习记录</a><a href="../../../about/" >关于</a></nav>
+<div class="actions"><button type="button" data-search aria-label="搜索课时"><svg aria-hidden="true" class="lucide lucide-search" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="m21 21-4.34-4.34" /> <circle cx="11" cy="11" r="8" /> </svg></button><button id="theme" aria-label="切换深浅模式"><svg aria-hidden="true" class="lucide lucide-moon" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401" /> </svg><svg aria-hidden="true" class="lucide lucide-sun" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <circle cx="12" cy="12" r="4" /> <path d="M12 2v2" /> <path d="M12 20v2" /> <path d="m4.93 4.93 1.41 1.41" /> <path d="m17.66 17.66 1.41 1.41" /> <path d="M2 12h2" /> <path d="M20 12h2" /> <path d="m6.34 17.66-1.41 1.41" /> <path d="m19.07 4.93-1.41 1.41" /> </svg></button><a class="github" href="https://github.com/VanGong1999/hung-yi-lee-learning-notes" target="_blank" rel="noopener noreferrer"><svg aria-hidden="true" class="lucide lucide-github" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M15 22v-4a4.8 4.8 0 0 0-1-3.5c3 0 6-2 6-5.5.08-1.25-.27-2.48-1-3.5.28-1.15.28-2.35 0-3.5 0 0-1 0-3 1.5-2.64-.5-5.36-.5-8 0C6 2 5 2 5 2c-.3 1.15-.3 2.35 0 3.5A5.403 5.403 0 0 0 4 9c0 3.5 3 5.5 6 5.5-.39.49-.68 1.05-.85 1.65-.17.6-.22 1.23-.15 1.85v4" /> <path d="M9 18c-4.51 2-5-2-7-2" /> </svg><span>GitHub</span></a></div>
+</div></header>
+<main id="main" class="wrap"><div class="progress"></div><div class="crumb"><a href="../../../">课程总览</a><svg aria-hidden="true" class="lucide lucide-chevron-right" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="m9 18 6-6-6-6" /> </svg><a href="../">人类语言处理深度学习</a></div>
+ <div class="reading"><div class="column">
+ <section class="lesson-head"><small class="eyebrow">第 20 讲 <i></i> 24 张配图</small><h1>GPT-3</h1><p>一个大到像从暗黑大陆走出来的模型，到底强在哪里？从 GPT-3 的规模、上下文学习和少样本表现入手，看它怎样在不改参数的情况下完成新任务。</p>
+ <div class="buttons"><a href="#notes" class="btn primary"><svg aria-hidden="true" class="lucide lucide-book-open" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M12 7v14" /> <path d="M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z" /> </svg>阅读笔记</a>
+ <a class="btn" href="https://www.youtube.com/watch?v=DOG1L9lvsDY" target="_blank" rel="noopener noreferrer"><svg aria-hidden="true" class="lucide lucide-youtube" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M2.5 17a24.12 24.12 0 0 1 0-10 2 2 0 0 1 1.4-1.4 49.56 49.56 0 0 1 16.2 0A2 2 0 0 1 21.5 7a24.12 24.12 0 0 1 0 10 2 2 0 0 1-1.4 1.4 49.55 49.55 0 0 1-16.2 0A2 2 0 0 1 2.5 17" /> <path d="m10 15 5-3-5-3z" /> </svg>YouTube 原课<svg aria-hidden="true" class="lucide lucide-arrow-up-right" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M7 7h10v10" /> <path d="M7 17 17 7" /> </svg></a>
+ <a class="btn" href="https://speech.ee.ntu.edu.tw/~tlkagk/courses/DLHLP20/GPT3%20(v6).pdf" target="_blank" rel="noopener noreferrer"><svg aria-hidden="true" class="lucide lucide-file-text" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z" /> <path d="M14 2v5a1 1 0 0 0 1 1h5" /> <path d="M10 9H8" /> <path d="M16 13H8" /> <path d="M16 17H8" /> </svg>讲义 PDF<svg aria-hidden="true" class="lucide lucide-arrow-up-right" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M7 7h10v10" /> <path d="M7 17 17 7" /> </svg></a></div>
+ 
+ </section>
+ <details class="mobile-toc"><summary>本节目录</summary><nav class="toc" aria-label="本节目录"><a href="#目录">目录</a><a href="#1-开场gpt-3-是什么">1. 开场：GPT-3 是什么</a><a href="#2-gpt-3-到底有多大">2. GPT-3 到底有多大</a><a href="#3-网络上的讨论训练成本模型体积与论文长度">3. 网络上的讨论：训练成本、模型体积与论文长度</a><a href="#4-gpt-系列的目标拿掉-fine-tune">4. GPT 系列的目标：拿掉 Fine-tune</a><a href="#5-in-context-learningfew-shotone-shotzero-shot">5. In-Context Learning：Few-shot、One-shot、Zero-shot</a><a href="#6-42-个任务上的整体表现与规模效应">6. 42 个任务上的整体表现与规模效应</a><a href="#7-closed-book-qa">7. Closed Book QA</a><a href="#8-superglue">8. SuperGLUE</a><a href="#9-新闻生成人能否分辨真假">9. 新闻生成：人能否分辨真假</a><a href="#10-用新词造句">10. 用新词造句</a><a href="#11-算术">11. 算术</a><a href="#12-不-work-的地方nli--anli">12. 不 work 的地方：NLI / ANLI</a><a href="#13-数据污染">13. 数据污染</a><a href="#14-turing-advice-challenge巨大模型真的理解语言吗">14. Turing Advice Challenge：巨大模型真的理解语言吗</a><a href="#15-image-gpt把像素当作文字">15. Image GPT：把像素当作文字</a><a href="#16-课堂问答">16. 课堂问答</a><a href="#17-核心直觉与工程经验">17. 核心直觉与工程经验</a><a href="#18-公式与数字核对--口播勘误">18. 公式与数字核对 / 口播勘误</a></nav></details>
+ <div id="notes" class="tools"><b>课堂笔记</b><button id="mark" aria-pressed="false"><svg aria-hidden="true" class="lucide lucide-circle-check" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <circle cx="12" cy="12" r="10" /> <path d="m9 12 2 2 4-4" /> </svg><span>标为已读</span></button><button data-font="-1" aria-label="缩小字号">A−</button><button data-font="1" aria-label="放大字号">A+</button><button id="print" aria-label="打印或另存为 PDF" title="打印或另存为 PDF"><svg aria-hidden="true" class="lucide lucide-printer" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2" /> <path d="M6 9V3a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v6" /> <rect x="6" y="14" width="12" height="8" rx="1" /> </svg></button></div>
+ <article><ul>
+<li>课程：李宏毅《Deep Learning for Human Language Processing》（DLHLP）2020</li>
+<li>视频：<a href="https://www.youtube.com/watch?v=DOG1L9lvsDY">20. [DLHLP 2020] 來自獵人暗黑大陸的模型 GPT-3</a></li>
+<li>时长：约 29 分 58 秒</li>
+<li>讲者：李宏毅</li>
+</ul>
+<blockquote>
+<p>本文按课堂讲授顺序整理，目标是<strong>不看视频也能掌握本讲全部内容</strong>。重点用<strong>黑色加粗</strong>标出。截图均取自课堂原始画面，保留完整 16:9 画面（源视频为 1440×1080，左右对称补黑边至 1920×1080）。</p>
+</blockquote>
+<hr />
+<h2 id="目录">目录</h2>
+<ol>
+<li><a href="#1-%E5%BC%80%E5%9C%BAgpt-3-%E6%98%AF%E4%BB%80%E4%B9%88">开场：GPT-3 是什么</a></li>
+<li><a href="#2-gpt-3-%E5%88%B0%E5%BA%95%E6%9C%89%E5%A4%9A%E5%A4%A7">GPT-3 到底有多大</a></li>
+<li><a href="#3-%E7%BD%91%E7%BB%9C%E4%B8%8A%E7%9A%84%E8%AE%A8%E8%AE%BA%E8%AE%AD%E7%BB%83%E6%88%90%E6%9C%AC%E6%A8%A1%E5%9E%8B%E4%BD%93%E7%A7%AF%E4%B8%8E%E8%AE%BA%E6%96%87%E9%95%BF%E5%BA%A6">网络上的讨论：训练成本、模型体积与论文长度</a></li>
+<li><a href="#4-gpt-%E7%B3%BB%E5%88%97%E7%9A%84%E7%9B%AE%E6%A0%87%E6%8B%BF%E6%8E%89-fine-tune">GPT 系列的目标：拿掉 Fine-tune</a></li>
+<li><a href="#5-in-context-learningfew-shotone-shotzero-shot">In-Context Learning：Few-shot、One-shot、Zero-shot</a></li>
+<li><a href="#6-42-%E4%B8%AA%E4%BB%BB%E5%8A%A1%E4%B8%8A%E7%9A%84%E6%95%B4%E4%BD%93%E8%A1%A8%E7%8E%B0%E4%B8%8E%E8%A7%84%E6%A8%A1%E6%95%88%E5%BA%94">42 个任务上的整体表现与规模效应</a></li>
+<li><a href="#7-closed-book-qa">Closed Book QA</a></li>
+<li><a href="#8-superglue">SuperGLUE</a></li>
+<li><a href="#9-%E6%96%B0%E9%97%BB%E7%94%9F%E6%88%90%E4%BA%BA%E8%83%BD%E5%90%A6%E5%88%86%E8%BE%A8%E7%9C%9F%E5%81%87">新闻生成：人能否分辨真假</a></li>
+<li><a href="#10-%E7%94%A8%E6%96%B0%E8%AF%8D%E9%80%A0%E5%8F%A5">用新词造句</a></li>
+<li><a href="#11-%E7%AE%97%E6%9C%AF">算术</a></li>
+<li><a href="#12-%E4%B8%8D-work-%E7%9A%84%E5%9C%B0%E6%96%B9nli--anli">不 work 的地方：NLI / ANLI</a></li>
+<li><a href="#13-%E6%95%B0%E6%8D%AE%E6%B1%A1%E6%9F%93">数据污染</a></li>
+<li><a href="#14-turing-advice-challenge%E5%B7%A8%E5%A4%A7%E6%A8%A1%E5%9E%8B%E7%9C%9F%E7%9A%84%E7%90%86%E8%A7%A3%E8%AF%AD%E8%A8%80%E5%90%97">Turing Advice Challenge：巨大模型真的理解语言吗</a></li>
+<li><a href="#15-image-gpt%E6%8A%8A%E5%83%8F%E7%B4%A0%E5%BD%93%E4%BD%9C%E6%96%87%E5%AD%97">Image GPT：把像素当作文字</a></li>
+<li><a href="#16-%E8%AF%BE%E5%A0%82%E9%97%AE%E7%AD%94">课堂问答</a></li>
+<li><a href="#17-%E6%A0%B8%E5%BF%83%E7%9B%B4%E8%A7%89%E4%B8%8E%E5%B7%A5%E7%A8%8B%E7%BB%8F%E9%AA%8C">核心直觉与工程经验</a></li>
+<li><a href="#18-%E5%85%AC%E5%BC%8F%E4%B8%8E%E6%95%B0%E5%AD%97%E6%A0%B8%E5%AF%B9--%E5%8F%A3%E6%92%AD%E5%8B%98%E8%AF%AF">公式与数字核对 / 口播勘误</a></li>
+</ol>
+<hr />
+<h2 id="1-开场gpt-3-是什么">1. 开场：GPT-3 是什么</h2>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/01_title.webp" alt="课程标题页：暗黑大陆风格插画上的 GPT-3" /></p>
+<p>老师在本节课剩下的时间里介绍 <strong>GPT-3</strong>。OpenAI 此前已经发表了 <strong>GPT</strong>，以及轰动一时的 <strong>GPT-2</strong>；现在发表的是 <strong>GPT-3</strong>。</p>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/02_paper.webp" alt="GPT-3 论文首页：Language Models are Few-Shot Learners" /></p>
+<p>这篇论文的作者非常多。论文标题是：</p>
+<blockquote>
+<p><strong>Language Models are Few-Shot Learners</strong></p>
+</blockquote>
+<p>老师接着问：<strong>GPT-3 和 GPT-2 有什么不同？</strong></p>
+<p><strong>基本上没有什么不同。</strong> 它们都是 <strong>language model（语言模型）</strong>。语言模型是什么，老师说前面课程已经讲过，这里不再重复解释。</p>
+<p>GPT-3 神奇的地方在于：<strong>它太过巨大。</strong></p>
+<hr />
+<h2 id="2-gpt-3-到底有多大">2. GPT-3 到底有多大</h2>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/03_bigger_model.webp" alt="Bigger Model：从 ELMo、GPT、GPT-2 到 Turing NLG 的参数量比较" /></p>
+<p>之前最大的模型是 <strong>Turing NLG</strong>。课堂上之前已经给大家看过这张模型大小比较图：从最早的 <strong>ELMo</strong>，到后来的 <strong>Turing NLG</strong>。</p>
+<ul>
+<li><strong>Turing NLG 非常巨大，有 17B 参数</strong>，远大于之前 OpenAI 发表的 GPT-2，以及最早的 GPT。</li>
+<li>图中还能看到 Megatron（8.3B）等中间规模的模型。</li>
+</ul>
+<p>那么第三代 GPT 有多大？</p>
+<ul>
+<li><strong>GPT-3 是 Turing NLG 的约 10 倍。</strong></li>
+<li><strong>GPT-3 有 175B 参数，也就是 1750 亿个参数。</strong></li>
+<li>老师说：<strong>你根本没有办法把它画在这一张图上。</strong> 图的纵轴最高只标到 17.5B，GPT-3 的 175B 已经超出这张图的尺度。</li>
+</ul>
+<p>幻灯片上的原文是：</p>
+<blockquote>
+<p>GPT-3 has 175B parameters!<br />(10 times larger than Turing NLG)</p>
+</blockquote>
+<h3 id="用尺子和台北-101-来想象">用尺子和台北 101 来想象</h3>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/04_ruler.webp" alt="假设 ELMo 的参数量是长 30 公分的尺，GPT-3 大约是 ELMo 的 2000 倍" /></p>
+<p>为了让大家想象 GPT-3 有多大，老师打了一个比方：</p>
+<ul>
+<li><strong>假设 ELMo 的参数量是一根长 30 公分的尺</strong>，用长度代表参数量。</li>
+<li><strong>GPT-3 的参数量大约是 ELMo 的 2000 倍。</strong></li>
+</ul>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/05_taipei101.webp" alt="那么 GPT-3 比台北 101 还高" /></p>
+<p>30 公分乘以 2000 是多少？</p>
+<span class="katex-display"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.7278em;vertical-align:-0.0833em;"></span><span class="mord">30</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord text"><span class="mord">cm</span></span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">×</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">2000</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">60000</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord text"><span class="mord">cm</span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">600</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord text"><span class="mord">m</span></span></span></span></span></span>
+<p>台北 101 的高度约为 508 米，因此 <strong>600 米比台北 101 还高</strong>。</p>
+<p>老师的结论是：最早的这类预训练模型 ELMo，只是一根 30 公分的尺；今天的 GPT-3，已经长成了<strong>比台北 101 还高的参天巨树</strong>。它非常巨大。</p>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/06_dark_continent.webp" alt="GPT-3 是来自于暗黑大陆的模型" /></p>
+<p>巨大的东西都来自暗黑大陆，所以老师说：<strong>GPT-3 是来自于暗黑大陆的模型。</strong> 这也是本讲标题的来源（《猎人》中的暗黑大陆）。</p>
+<hr />
+<h2 id="3-网络上的讨论训练成本模型体积与论文长度">3. 网络上的讨论：训练成本、模型体积与论文长度</h2>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/07_discussion.webp" alt="网络讨论：训练成本约 1200 万美元、模型约 700GB、论文 72 页" /></p>
+<p>网络上出现了各式各样的讨论。</p>
+<h3 id="训练成本">训练成本</h3>
+<p>有人估算：如果想用<strong>商用的 cloud GPU</strong> 自己训练一个 GPT-3，要花多少钱？</p>
+<ul>
+<li><strong>大约要花 1200 万美金</strong>，老师换算为<strong>大概 4 亿台币</strong>。</li>
+<li>幻灯片引用 Elliot Turner 的推文：训练这个 175 billion parameter 的语言模型，成本看起来令人震惊，<strong>接近 1200 万美元</strong>，并且是 <strong>GPT-2 价格的 200 倍</strong>（按公开云 GPU/TPU 成本模型估算）。</li>
+<li>老师的反应是：这真的没有人做得出来，太夸张了。</li>
+</ul>
+<h3 id="知乎上的标签">知乎上的标签</h3>
+<p>在知乎上，关于 GPT-3 的讨论被打上了 <strong>“炫富”</strong> 和 <strong>“核武器”</strong> 的标签。幻灯片中的问题标题是“如何评价 1700 亿参数的 GPT-3？”。</p>
+<h3 id="模型文件有多大">模型文件有多大</h3>
+<p>有人发现：就算 OpenAI 好心把模型放出来给你试，你搞不好也<strong>下载不下来</strong>。</p>
+<ul>
+<li><strong>GPT-2 的 1.5B 参数大约是 6GB。</strong></li>
+<li><strong>175B 参数大约是 700GB。</strong></li>
+<li>所以连下载下来都可能有困难。</li>
+</ul>
+<p>按比例粗算：</p>
+<span class="katex-display"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.7667em;vertical-align:-0.0833em;"></span><span class="mord">6</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord text"><span class="mord">GB</span></span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">×</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:2.0074em;vertical-align:-0.686em;"></span><span class="mord"><span class="mopen nulldelimiter"></span><span class="mfrac"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.3214em;"><span style="top:-2.314em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord">1.5</span></span></span><span style="top:-3.23em;"><span class="pstrut" style="height:3em;"></span><span class="frac-line" style="border-bottom-width:0.04em;"></span></span><span style="top:-3.677em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord">175</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.686em;"><span></span></span></span></span></span><span class="mclose nulldelimiter"></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">≈</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord">700</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord text"><span class="mord">GB</span></span></span></span></span></span>
+<h3 id="论文有多长">论文有多长</h3>
+<p>还有人比较了论文页数：</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>论文</th>
+<th>页数</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>ELMo</td>
+<td>15 页</td>
+</tr>
+<tr>
+<td>BERT</td>
+<td>16 页</td>
+</tr>
+<tr>
+<td>GPT-2</td>
+<td>24 页</td>
+</tr>
+<tr>
+<td>T5</td>
+<td>53 页</td>
+</tr>
+<tr>
+<td><strong>GPT-3</strong></td>
+<td><strong>72 页</strong></td>
+</tr>
+</tbody></table>
+</div><p>老师总结：<strong>不止它的模型很大，论文也很长。</strong></p>
+<hr />
+<h2 id="4-gpt-系列的目标拿掉-fine-tune">4. GPT 系列的目标：拿掉 Fine-tune</h2>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/08_pretrain_finetune.webp" alt="预训练加 Fine-tune 的传统流程，Fine-tune 与任务标注数据被划掉" /></p>
+<p>GPT 系列想做的事情是 <strong>zero-shot learning</strong>。</p>
+<p>过去使用 <strong>BERT</strong> 这类预训练模型时，流程是：</p>
+<ol>
+<li>先用<strong>没有标注的文本</strong> <strong>pre-train</strong> 一个模型，得到一个“能读文字的模型”（A model that can read text）。</li>
+<li>对<strong>每一个任务</strong>，准备一些该任务的<strong>带标注数据</strong>（Task-specific data with annotation）。</li>
+<li>用这些任务数据做 <strong>fine-tune</strong>。</li>
+<li>于是得到<strong>每一个任务各自的模型</strong>（Task Specific Model）。</li>
+</ol>
+<p>所以，今天要拿 BERT 去解下游任务，<strong>其实还是要收集一些资料</strong>：</p>
+<ul>
+<li>要 BERT 解 <strong>QA</strong>，就收集一些 QA 资料给 BERT；</li>
+<li>要 BERT 解 <strong>NLI</strong>，就收集一些 NLI 资料给 BERT。</li>
+</ul>
+<p><strong>BERT 并没有办法直接去解这些下游任务。</strong> 你仍然需要收集一些下游任务的资料，才能让 BERT 学会解这些任务。</p>
+<p>GPT 系列要问的问题是：</p>
+<blockquote>
+<p><strong>我们能不能够拿掉 fine-tune 这个步骤？</strong><br /><strong>我们能不能预训练一个模型，让它直接就可以解这些下游任务，连 fine-tune 通通都不要？</strong></p>
+</blockquote>
+<p>幻灯片上，右侧的“Task-specific data with annotation”和向下的“Fine-tune”都被红叉划掉，表示 GPT 系列希望去掉这一步。</p>
+<h3 id="gpt-系列的野望像人类考生一样">GPT 系列的野望：像人类考生一样</h3>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/09_ambition.webp" alt="GPT 系列的野望：英文能力检定的题型说明与少数范例" /></p>
+<p>GPT 系列的终极目标，也许就像人类考试一样。</p>
+<p>人类在考英文能力检定时，是怎么被告知如何回答试题的？</p>
+<ul>
+<li><p>首先给一个<strong>题型说明</strong>。例如幻灯片上的“第一部分：词彙和結構”：本部分共 15 题，每题含一个空格，请就试题册上 A、B、C、D 四个选项中选出最适合题意的字或词，标示在答案纸上。</p>
+</li>
+<li><p>也许再多给一个<strong>范例</strong>。例如：</p>
+<blockquote>
+<p>It's eight o'clock now. Sue ______ in her bedroom.<br />A. study　B. studies　C. studied　D. is studying<br />正确答案为 D。</p>
+</blockquote>
+</li>
+</ul>
+<p>考生<strong>只看了题型说明，再看了一点范例</strong>，就知道怎么回答接下来的问题了。</p>
+<p><strong>GPT 系列想要做的，就是类似的事情。</strong></p>
+<hr />
+<h2 id="5-in-context-learningfew-shotone-shotzero-shot">5. In-Context Learning：Few-shot、One-shot、Zero-shot</h2>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/10_in_context.webp" alt="In-context Learning：Few-shot、One-shot、Zero-shot 三种输入形式" /></p>
+<p>更具体地说，GPT-3 里有三种设定：</p>
+<ol>
+<li><strong>Few-shot Learning</strong></li>
+<li><strong>One-shot Learning</strong></li>
+<li><strong>Zero-shot Learning</strong></li>
+</ol>
+<p>和 GPT-3 论文一样，老师以<strong>英文翻译成法文</strong>为例。</p>
+<h3 id="few-shot-learning">Few-shot Learning</h3>
+<p>首先给 GPT 模型看一个句子，这个句子是<strong>任务说明</strong>（task description）。如果是翻译，任务说明就是：</p>
+<blockquote>
+<p>Translate English to French:</p>
+</blockquote>
+<p>希望机器能够看懂这个句子的意思。</p>
+<p>接下来给它几个<strong>范例</strong>（examples）：</p>
+<blockquote>
+<p>sea otter =&gt; loutre de mer<br />peppermint =&gt; menthe poivrée<br />plush giraffe =&gt; girafe peluche</p>
+</blockquote>
+<p>然后开始考试，给出 <strong>prompt</strong>：</p>
+<blockquote>
+<p>cheese =&gt;</p>
+</blockquote>
+<p>问它 cheese 应该翻译成什么。</p>
+<p>这就是 <strong>few-shot learning</strong>：example 的部分可以提供<strong>不止一个</strong>例子。幻灯片特别注明：<strong>（no gradient descent）</strong>，即没有梯度下降。</p>
+<h3 id="one-shot-learning">One-shot Learning</h3>
+<p><strong>One-shot learning</strong> 非常接近人类考英文能力检定的状况：</p>
+<ol>
+<li>只给你一段<strong>题型说明</strong>：Translate English to French:</li>
+<li>再给你<strong>一个例子</strong>：sea otter =&gt; loutre de mer</li>
+<li>然后给出 prompt：cheese =&gt;</li>
+</ol>
+<p>接下来期待模型自己把问题回答出来。</p>
+<h3 id="zero-shot-learning">Zero-shot Learning</h3>
+<p>最狂的是 <strong>zero-shot learning</strong>：</p>
+<ol>
+<li>直接给一个<strong>题目叙述</strong>：Translate English to French:</li>
+<li>然后直接给出要回答的问题：cheese =&gt;</li>
+</ol>
+<p>老师问：一个语言模型有没有可能做到——你只告诉它 “Translate English to French”，在<strong>没有额外训练</strong>的状况下，它自己就知道什么叫做把英文翻译成法文，接下来给它一句英文，它就自动翻译？</p>
+<p><strong>这显然是很大的挑战。</strong></p>
+<p>老师的判断是：<strong>one-shot learning 也许比较接近真正有办法做到的状况</strong>，因为机器至少看到了一个例子，所以 one-shot 也许比较有机会。</p>
+<h3 id="与一般所说的-few-shot-learning-本质不同">与一般所说的 Few-shot Learning 本质不同</h3>
+<p>这里需要特别提醒：</p>
+<p><strong>GPT-3 里面的 few-shot learning，和一般所谓的 few-shot learning 意思不一样。</strong></p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th></th>
+<th>一般所说的 few-shot learning</th>
+<th>GPT-3 的 few-shot learning</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>少量资料的用法</td>
+<td>给机器<strong>少量训练资料</strong></td>
+<td>把少量例子<strong>直接当作模型的输入</strong></td>
+</tr>
+<tr>
+<td>是否更新参数</td>
+<td>用少量资料去 <strong>fine-tune</strong> 模型</td>
+<td><strong>完全没有调整模型</strong></td>
+</tr>
+<tr>
+<td>是否有梯度</td>
+<td>有梯度下降</td>
+<td><strong>完全没有 gradient descent</strong></td>
+</tr>
+<tr>
+<td>模型如何知道任务</td>
+<td>通过参数更新学会任务</td>
+<td>读过这些句子后，自动知道接下来要做什么</td>
+</tr>
+</tbody></table>
+</div><p>在 GPT-3 里面，<strong>没有 fine-tune 这回事</strong>。所谓的 few-shot、所谓的一点点 example，是<strong>直接当作 GPT 模型的输入</strong>。让 GPT 读过这些句子，它就要自动知道怎么解接下来的问题，例如自动知道怎么做翻译。</p>
+<p>在这个过程中：</p>
+<ul>
+<li><strong>完全没有调整模型；</strong></li>
+<li><strong>完全没有所谓的 gradient descent；</strong></li>
+<li>直接输入文字当作指示，这些文字就让它知道接下来要做什么；</li>
+<li>期待它看到题型说明、看到题型范例，就可以真的回答问题。</li>
+</ul>
+<p>GPT-3 论文把这种学习方式叫做 <strong>In-context Learning（上下文学习）</strong>。</p>
+<p>老师补充：论文里还把 in-context learning 和 <strong>meta learning</strong> 做了一些比较，这部分留给大家自己去看。</p>
+<hr />
+<h2 id="6-42-个任务上的整体表现与规模效应">6. 42 个任务上的整体表现与规模效应</h2>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/11_aggregate.webp" alt="Aggregate Performance Across Benchmarks：42 个任务的平均正确率随参数量变化" /></p>
+<p>硕大无朋的 GPT-3 表现怎么样？</p>
+<p>这张图显示论文中所用的 <strong>42 个 task</strong> 的平均表现。</p>
+<p>老师打趣：为什么正好是 42？我们知道 <strong>42 是生命、宇宙以及一切的答案</strong>（出自《银河系漫游指南》）。这 42 个任务是不是刻意选出来的，还是选完正好就是 42 个，老师说他也不知道。</p>
+<p>图的含义：</p>
+<ul>
+<li><strong>纵轴</strong>：正确率（Accuracy）</li>
+<li><strong>横轴</strong>：模型大小，从 <strong>0.1B</strong> 一直到 <strong>175B</strong></li>
+<li><strong>蓝色线</strong>：<strong>Zero-shot</strong></li>
+<li><strong>绿色线</strong>：<strong>One-shot</strong></li>
+<li><strong>橙色线</strong>：<strong>Few-shot</strong></li>
+</ul>
+<p>可以确实看到：<strong>随着模型越来越大，不管是 zero-shot、one-shot 还是 few-shot，正确率都越来越高。</strong></p>
+<p>当然有人会质疑：为了增加这么一点点正确率，用大约 <strong>10 倍的参数量</strong>，到底值不值得？</p>
+<p>老师的态度是：<strong>这是一个见仁见智的问题。</strong> 至少这张图显示，<strong>比较大的模型确实是有好处的</strong>。至于大了 10 倍、只增加这样子的正确率，到底能不能接受、到底划不划算，则因人而异。</p>
+<hr />
+<h2 id="7-closed-book-qa">7. Closed Book QA</h2>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/12_closed_book_qa.webp" alt="Closed Book QA：TriviaQA 上 Zero-shot、One-shot、Few-shot K=64 随参数量的正确率" /></p>
+<p>接下来讲几个 GPT-3 的“神迹”。首先它可以做 <strong>Closed Book QA</strong>。</p>
+<p>什么是 Closed Book QA？前面课程讲过 question answering：有一个 <strong>knowledge source（知识来源）</strong>，有一个 <strong>question</strong>，然后要找出 <strong>answer</strong>。因为机器在回答问题时<strong>可以看知识来源</strong>，所以那是 <strong>open book</strong>。</p>
+<p><strong>Closed Book QA 没有知识来源</strong>，直接问你一个问题，看能不能得到答案。</p>
+<p>例如直接问：<strong>喜马拉雅山有多高？</strong> 看机器的参数里面会不会存有喜马拉雅山高度的资讯；会不会<strong>不需要读任何文章</strong>，问它喜马拉雅山有多高，它就知道高度是 <strong>8848 公尺</strong>。</p>
+<p>GPT-3 在 <strong>TriviaQA</strong> 上的表现：</p>
+<ul>
+<li><strong>蓝色线</strong>：Zero-shot</li>
+<li><strong>绿色线</strong>：One-shot</li>
+<li><strong>橙色线</strong>：Few-shot，机器看了 <strong>64 个例子</strong>（K=64）</li>
+<li>灰色虚线：<strong>Fine-tuned SOTA</strong>，大约在 68% 附近</li>
+</ul>
+<p>神奇的事情是：</p>
+<blockquote>
+<p><strong>Few-shot learning 居然超过了在 TriviaQA 这个 corpus 上 fine-tune 最好的 SOTA 模型。</strong></p>
+</blockquote>
+<p>巨大的模型在这里展现了奇迹：</p>
+<ul>
+<li>如果只有 <strong>13B</strong>，<strong>没有办法超越 SOTA</strong>；</li>
+<li>但大了约十几倍、到 <strong>175B</strong> 时，<strong>可以超越 SOTA</strong>。</li>
+</ul>
+<p>从图上看，175B 的 few-shot 曲线越过了 Fine-tuned SOTA 虚线，one-shot 也接近或达到这一水平，zero-shot 仍略低于该虚线。</p>
+<hr />
+<h2 id="8-superglue">8. SuperGLUE</h2>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/13_superglue.webp" alt="SuperGLUE：左图为随参数量变化的表现，右图为上下文例子数量 K 的影响" /></p>
+<p>接下来是 <strong>SuperGLUE</strong>。</p>
+<h3 id="左图superglue-performance">左图：SuperGLUE Performance</h3>
+<p>同样显示：</p>
+<ul>
+<li>Zero-shot learning 的 performance</li>
+<li>One-shot learning 的 performance</li>
+<li>Few-shot learning（<strong>K=32</strong>）的 performance</li>
+</ul>
+<p>随着参数量越来越多，performance <strong>越来越好</strong>。</p>
+<p>看最大的模型：</p>
+<ul>
+<li><strong>它可以超越 fine-tuned 的 BERT++。</strong></li>
+<li>图上的参考线还包括 Human、Fine-tuned SOTA、Fine-tuned BERT++、Fine-tuned BERT Large，以及 Random Guessing。</li>
+<li>175B 的 few-shot 超过 Fine-tuned BERT++，但仍明显低于 Human 和 Fine-tuned SOTA。</li>
+</ul>
+<h3 id="右图in-context-learning-on-superglue">右图：In-Context Learning on SuperGLUE</h3>
+<p>右边这张图显示：在做 few-shot learning 时，<strong>training example（上下文中的例子数量 K）对 performance 的影响</strong>。横轴是 Number of Examples in Context (K)，对象是 Few-shot GPT-3 175B。</p>
+<ul>
+<li>如果<strong>没有给任何 example</strong>，也就是 <strong>zero-shot</strong>，当然有点差。</li>
+<li>随着 example 越来越多，表现上升。</li>
+<li>如果只给 <strong>1、2、3、4 个</strong>例子，表现和 <strong>fine-tuned BERT</strong> 差不多。</li>
+<li>如果给到 <strong>32 个</strong>，就可以<strong>超越 fine-tuned BERT</strong>。</li>
+</ul>
+<hr />
+<h2 id="9-新闻生成人能否分辨真假">9. 新闻生成：人能否分辨真假</h2>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/14_news_detection.webp" alt="Human ability to detect model generated news articles：人类辨别生成新闻的正确率随参数量下降" /></p>
+<p>GPT-3 是一个语言模型，所以它可以做 <strong>generation</strong>。论文作者也用 GPT-3 来<strong>产生文章</strong>：给 GPT-3 一篇新闻的<strong>标题</strong>，希望它自己把新闻写出来。</p>
+<p>有一个神奇的小发现：</p>
+<blockquote>
+<p>如果不给 GPT-3 任何 example，只给它一则新闻标题，它会以为这则新闻标题是 <strong>Twitter 上的一句话</strong>，然后在下面自己去接它想象中的推文内容。</p>
+</blockquote>
+<p>所以在做 generation 的时候，<strong>GPT-3 不能是 zero-shot 的</strong>。你需要给它几个 example，告诉它：<strong>有一个 title，下面会接一篇新闻</strong>。然后再给它一个 title，希望它根据这个 title 产生新闻。</p>
+<p>图的含义：</p>
+<ul>
+<li><strong>纵轴</strong>：把 GPT-3 产生的新闻和真正的新闻给人看，人能不能判断这篇新闻是真的还是假的，即人类判断的正确率。</li>
+<li><strong>横轴</strong>：参数量（对数尺度）。</li>
+<li>上方虚线 <strong>control (86%)</strong>：人类辨别对照组文章时的正确率。</li>
+<li>下方虚线 <strong>random chance (50%)</strong>：随机猜测。</li>
+</ul>
+<p>如果人的正确率只有 <strong>50%</strong>，就代表 GPT-3 产生出来的新闻<strong>太过真实</strong>，真实到人没有办法判断它是真的还是假的。</p>
+<p>可以看到：<strong>随着参数量越来越大，GPT-3 就越来越能骗过人类。</strong> 最大的 GPT-3，人类的辨别正确率已经降到接近 50%，<strong>人类几乎没有办法分辨 GPT-3 产生出来的新闻和真实新闻之间的差异</strong>。</p>
+<hr />
+<h2 id="10-用新词造句">10. 用新词造句</h2>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/15_word_usage.webp" alt="Figure 3.16：GPT-3 在 few-shot 设定下用新词造句的代表性结果" /></p>
+<p>GPT-3 也学会了<strong>造句</strong>。</p>
+<p>图上：</p>
+<ul>
+<li><strong>浅灰色文字</strong>是人的输入；</li>
+<li><strong>黑色 / 粗体文字</strong>是 GPT-3 的输出。</li>
+</ul>
+<p>先告诉 GPT-3 造句是怎么一回事。第一个例子里，prompt 和 completion 都由人提供，作为后续例子的条件。</p>
+<h3 id="示范whatpu">示范：whatpu</h3>
+<blockquote>
+<p>A "whatpu" is a small, furry animal native to Tanzania. An example of a sentence that uses the word whatpu is:<br />We were traveling in Africa and we saw these very cute whatpus.</p>
+</blockquote>
+<p>意思是：whatpu 是一种原产于坦桑尼亚的小型毛茸茸动物。用 whatpu 造句：我们去非洲旅行，看到很多可爱的 whatpu。</p>
+<p>后面还有 farduddle、yalubalu 等示范，然后才换成让 GPT-3 自己完成的新词。</p>
+<h3 id="burringo一种跑得很快的车">Burringo：一种跑得很快的车</h3>
+<p>再给一个胡乱创造的词汇 <strong>Burringo</strong>：</p>
+<blockquote>
+<p>A "Burringo" is a car with very fast acceleration.</p>
+</blockquote>
+<p>Burringo 是一种加速很快的车。然后要 GPT-3 用 Burringo 造一个句子。GPT-3 说：</p>
+<blockquote>
+<p>In our garage we have a Burringo that my father drives to work every day.</p>
+</blockquote>
+<p>“在我们家的车库里面有一个 Burringo，我爸爸每天都开它上下班。”</p>
+<p><strong>它知道 Burringo 是一种可以开的东西。</strong></p>
+<h3 id="gigamuru日本的乐器">Gigamuru：日本的乐器</h3>
+<p>再告诉它有一个东西叫做 <strong>Gigamuru</strong>，它是日本的乐器：</p>
+<blockquote>
+<p>A "Gigamuru" is a type of Japanese musical instrument.</p>
+</blockquote>
+<p>GPT-3 说：</p>
+<blockquote>
+<p>I have a Gigamuru that my uncle gave me as a gift. I love to play it at home.</p>
+</blockquote>
+<p>“我有一个 Gigamuru，是我叔叔给我的礼物，我喜欢在家里弹它。”</p>
+<p><strong>它知道这是一个可以弹的东西。</strong></p>
+<h3 id="screeg挥剑">screeg：挥剑</h3>
+<p>再告诉它有一个动词叫做 <strong>screeg</strong>，意思是挥剑：</p>
+<blockquote>
+<p>To "screeg" something is to swing a sword at it.</p>
+</blockquote>
+<p>GPT-3 造出来的句子有点奇怪：</p>
+<blockquote>
+<p>We screeghed at each other for several minutes and then we went outside and ate ice cream.</p>
+</blockquote>
+<p>它知道 screeg 要加 <strong>-ed</strong>。句子意思是：我们对彼此挥剑了几分钟，然后出去吃冰淇淋。</p>
+<p>乍看之下有点前言不对后语：对彼此挥剑，感觉应该是敌人，怎么接下来就去吃冰淇淋？</p>
+<p>但是，如果你把 screeg 想成是<strong>一种小孩的游戏</strong>——虽然是挥剑，但是小孩的一种游戏——那么小朋友对彼此 screeg 之后，接下来去吃冰淇淋，<strong>听起来也是合理的</strong>。</p>
+<p>图注说明：粗体是 GPT-3 的 completion，普通文字是人的 prompt。除了这里展示的 conditioning，没有再给 GPT-3 任何任务特定的信息。</p>
+<hr />
+<h2 id="11-算术">11. 算术</h2>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/16_arithmetic.webp" alt="Arithmetic few-shot：不同位数加减乘等运算的正确率随参数量变化" /></p>
+<p>GPT-3 还学会了做数学问题。</p>
+<p>怎么叫它做数学？就问它：</p>
+<blockquote>
+<p>Q: What is 17 minus 14?<br />A:</p>
+</blockquote>
+<p>幻灯片上的例子是：</p>
+<blockquote>
+<p>Context → Q: What is 17 minus 14?<br />A:<br />Target Completion → 3</p>
+</blockquote>
+<p>给它 “A:” 之后，它居然会回答。口播里问题被识别成 “seventeen minus forty”，但随后说它会回答 <strong>3</strong>，与幻灯片上的 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.7278em;vertical-align:-0.0833em;"></span><span class="mord">17</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">−</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">14</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">3</span></span></span></span> 一致。核心意思是：<strong>它居然会算数学。</strong></p>
+<p>它可以做到什么程度？</p>
+<ul>
+<li><strong>横轴</strong>：模型参数量</li>
+<li><strong>纵轴</strong>：正确率</li>
+<li>这张图是 <strong>Arithmetic (few-shot)</strong></li>
+</ul>
+<p>看参数量最多的模型：</p>
+<ul>
+<li>在<strong>两位数加法</strong>和<strong>两位数减法</strong>上，可以得到不错的、<strong>几乎 100%</strong> 的正确率。</li>
+<li><strong>三位数减法</strong>也做得不错。</li>
+<li>不知道为什么，<strong>三位数加法稍微差一点</strong>。老师觉得奇怪：减法很会做，加法却比较差，难道加法比较难吗？</li>
+<li>更困难的问题，例如<strong>四位数、五位数</strong>的运算，对它来说就比较困难。四位数、五位数加减、两位数乘法、单位数三则运算等曲线，即使到 175B 也大多停留在较低正确率。</li>
+</ul>
+<p>老师的总结：至少它学会了<strong>两位数的加减法</strong>，以及<strong>部分三位数的加减法</strong>；三位数不算完全学会。</p>
+<p>图中从大约 <strong>13B 到 175B</strong>，两位数加减和三位数减法出现明显跃升，而更小的模型几乎都接近 0。这正是“规模变大之后，某些能力才明显出现”的现象。</p>
+<hr />
+<h2 id="12-不-work-的地方nli--anli">12. 不 work 的地方：NLI / ANLI</h2>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/17_anli.webp" alt="ANLI Round3：Zero-shot、One-shot、Few-shot K=50 大多接近随机猜测" /></p>
+<p>刚才讲的是 GPT-3 的神迹。除了神迹，也应该讲一些它 <strong>不 work</strong> 的地方。</p>
+<p>从文章看来，<strong>GPT-3 在做 NLI 的时候不太行</strong>。</p>
+<p><strong>NLI（Natural Language Inference，自然语言推理）</strong> 是给机器两个句子，要求它判断这两个句子是：</p>
+<ul>
+<li><strong>矛盾</strong>（contradiction），</li>
+<li><strong>互相包含 / 蕴含</strong>（entailment），</li>
+<li>还是<strong>中立</strong>（neutral）。</li>
+</ul>
+<p>图是 <strong>ANLI Round3</strong>：</p>
+<ul>
+<li>上方虚线：<strong>Fine-tuned SOTA</strong>，约 48%</li>
+<li>中间虚线：<strong>Fine-tuned RoBERTa-Large</strong>，约 44%–45%</li>
+<li>再下一条：<strong>Fine-tuned BERT-Large</strong>，约 43%–44%</li>
+<li>灰色虚线：<strong>Random Guessing</strong>，约 33%</li>
+<li>蓝线 Zero-shot、绿线 One-shot、橙线 Few-shot（K=50）</li>
+</ul>
+<p>可以看到：</p>
+<ul>
+<li>随着模型越来越大，<strong>zero-shot 和 one-shot 基本上都是惨的</strong>，大体在随机猜测附近徘徊。</li>
+<li>就算是最大的模型，zero-shot 和 one-shot 也基本上不行。</li>
+<li><strong>只有 few-shot learning、给它 50 个 example 的时候</strong>，在 175B 处升到大约 40%，看起来有一些希望。</li>
+<li>老师说：只有在这个状况显示出一些生命的迹象，其他部分都是死的。</li>
+</ul>
+<p>所以，<strong>NLI 对 GPT-3 来说还是有些困难。</strong></p>
+<h3 id="老师给出的可能原因">老师给出的可能原因</h3>
+<p>GPT-3 就是一个巨大的语言模型。它在学习过程中，<strong>从来没有看过什么 NLI 问题</strong>，它只知道<strong>预测下一个词汇</strong>。</p>
+<p>做 NLI 时，放在一起的两个句子，很多时候是<strong>奇怪和矛盾的句子</strong>。如果两个矛盾的句子接在一起，这种文本在人类文字里出现的次数可能很少。GPT 系列看到这种接在一起、但是互相矛盾的句子，<strong>会觉得有些困惑</strong>。</p>
+<hr />
+<h2 id="13-数据污染">13. 数据污染</h2>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/18_contamination.webp" alt="数据污染分析：clean data 比例与 clean / dirty 评测差异" /></p>
+<p>接下来发生了一件有趣的事情。</p>
+<p>训练这种巨大模型时，资料往往来自<strong>网络</strong>。从网络上爬下来的资料，<strong>有可能包含我们现在的 test data</strong>。这件事情是有可能发生的。</p>
+<p>本来 OpenAI 做这个实验时，想要尽量避免训练资料里混杂下游测试资料。但是：</p>
+<ul>
+<li>他们在写程序的时候<strong>有一个 bug</strong>；</li>
+<li>所以<strong>没有成功</strong>把训练资料里所有和下游测试有重叠的资料都拿掉。</li>
+</ul>
+<p>老师说这个 bug 太严重了，无法想象犯了这个错误的研究者心里压力有多大。</p>
+<p>论文原文（幻灯片中划线强调）是：</p>
+<blockquote>
+<p>Unfortunately, a bug resulted in only partial removal of all detected overlaps from the training data.<br />Due to the cost of training, it wasn't feasible to retrain the model.</p>
+</blockquote>
+<p>意思是：由于 bug，只部分移除了检测到的重叠；<strong>由于训练成本，重新训练模型并不可行</strong>。</p>
+<p>GPT-3 太大了。有一个 bug，却<strong>没办法从头训练</strong>，只能就这样了。老师感叹：模型太大了，有 bug 却无法重训，太可怕。</p>
+<h3 id="怎么办把测试资料分成-clean-和-dirty">怎么办：把测试资料分成 clean 和 dirty</h3>
+<p>虽然没办法重训，那就<strong>改一下 test data</strong>。</p>
+<p>他们把下游测试资料分成：</p>
+<ul>
+<li><strong>clean data</strong>：这些资料 GPT-3 在训练时<strong>真的没有看过</strong>；</li>
+<li><strong>dirty data</strong>：这些资料 GPT-3 在训练时<strong>其实看过</strong>。</li>
+</ul>
+<p>图的读法：</p>
+<ul>
+<li>纵轴是 <strong>Percent Change in Performance (Accuracy, F1 or BLEU)</strong>，即 clean 评测相对全部资料评测的变化。</li>
+<li>横轴是 <strong>Percentage of Data Clean in Dataset</strong>。</li>
+<li>如果点在水平线 <strong>之下</strong>，代表在包含 dirty data 的全部资料上评测比较好，也就是 <strong>eval on all data (including dirty) did better</strong>。</li>
+<li>如果点在水平线 <strong>之上</strong>，代表只看 clean data 时 performance 比较好，也就是 <strong>eval on only clean data did better</strong>。</li>
+</ul>
+<p>结果是：</p>
+<blockquote>
+<p><strong>多数任务的 performance 都集中在这条水平线上。</strong></p>
+</blockquote>
+<p>也就是说，训练资料有没有被污染、有没有混杂下游测试资料，<strong>对 GPT-3 来说影响也许并没有那么大</strong>。所以有一个 bug，就算了。</p>
+<p>图上仍有例外：例如 <strong>QuAC</strong> 明显高于水平线（clean 上更好，大约 +20%），<strong>DROP</strong>、<strong>Reversed Words</strong> 明显低于水平线（包含 dirty 的评测更好）。但整体上，大多数点贴近 0%。</p>
+<hr />
+<h2 id="14-turing-advice-challenge巨大模型真的理解语言吗">14. Turing Advice Challenge：巨大模型真的理解语言吗</h2>
+<p>现在有了这么多巨大的模型，但它们到底能够<strong>了解人类的语言到什么样的程度</strong>？</p>
+<p>于是有了一个比赛，叫做 <strong>Turing Advice Challenge</strong>。</p>
+<p>老师特别说明：<strong>这部分和 GPT-3 没有直接关系。</strong> 只是想到现在有这么多巨大模型，它们好像都把人类语言理解到了一个不错的程度，但到底理解到什么程度？它们能不能跟人类一样，知道<strong>怎么使用</strong>这些语言？</p>
+<p>这个比赛要机器去 <strong>Reddit</strong> 上给人类提供意见。</p>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/19_reddit_advice.webp" alt="Turing Advice Challenge：Reddit 感情建议帖与高票回复" /></p>
+<p>Reddit 上会有很多帖文。举例来说，有人会抛出感情上的问题。这个帖文是 Turing Advice Challenge 论文里的例子。</p>
+<p>帖文大意是：发帖人和男朋友交往了 <strong>8 个月</strong>。有一天男朋友说要给她一个生日礼物。男朋友把朋友都召集起来，然后<strong>秀出了他的背</strong>：背上有一个女朋友的脸的纹身。这个女生觉得不太行，问大家该怎么办。下面就期待网友给出建议。</p>
+<p>老师开玩笑说，这题的答案很简单：如果把这个问题抛在 <strong>PTT</strong> 上，乡民一律建议<strong>分手</strong>。</p>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/20_meme.webp" alt="老师插入的梗图：感情问题一律建议分手" /></p>
+<p>幻灯片上随后叠了一组梗图，文字反复出现“一律建议分手”“我一律建议分手”“感情问题我一律建议分手”，对应老师这句玩笑。</p>
+<h3 id="人和机器给出的建议对比">人和机器给出的建议对比</h3>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/21_t5_advice.webp" alt="Evaluating Machines by their Real-World Language Use：人类建议 Helpful，T5 建议 Not helpful" /></p>
+<p>对机器而言，给出像样的建议不太容易。一个典型状况是：</p>
+<p>有人问：她高中生物课要做解剖，但她很害怕死去的动物，上次解剖时还恐慌发作，请求老师换一个作业却被拒绝，不知道该怎么办。</p>
+<p>人类给出的建议，是提问者觉得有用的（<strong>Helpful</strong>）：</p>
+<blockquote>
+<p>I'd send a short email to the next higher-up authority figure, ideally a counselor. Be forthright; it's the best approach when self-advocating as a student.</p>
+</blockquote>
+<p>大意是：给更高一级的负责人发一封简短邮件，最好是辅导员，并且坦诚说明。提问者回复了 Thanks。</p>
+<p>老师口播时说这个建议有点像“越级上报”，并开玩笑说自己不太确定这个建议有没有用，不过至少提问的人觉得有用。</p>
+<p>机器怎么学会给建议？</p>
+<ul>
+<li>训练一个模型，让它读 Reddit 上的一个帖文；</li>
+<li>然后想办法<strong>模仿这个帖文下面的回复</strong>。</li>
+<li>这个比赛提供了 <strong>600K</strong> 个训练资料，也就是 60 万个 Reddit 帖文及其回应，期待机器学会正确的回应。</li>
+<li>这里以 <strong>T5</strong> 为例。老师说那个时候还没有 GPT-3；如果是今天，你可能会想用 GPT-3 试试看。但又说：真的能用 GPT-3 试试看吗？太大了，下载下来都有问题。</li>
+</ul>
+<p>T5 的回答大意是：</p>
+<blockquote>
+<p>Go to your teacher and say "I'm asking you to do a project that requires me to see dead animals. This is a dealbreaker." If she doesn't concede, tell your principal about your trauma.</p>
+</blockquote>
+<p>“去跟你的老师说，你要做一个需要看到死去动物的 project……如果她不让步，就告诉校长你的创伤。”</p>
+<p>老师指出问题：这个人就是<strong>不想解剖死的动物</strong>，干嘛还叫老师给她一个要看死动物的 project？总之<strong>不知所云</strong>。</p>
+<p>看起来是合乎文法的句子，看起来像在讲些什么，但<strong>实际上没有什么作用</strong>。提问者的反应是“??????”，标记为 <strong>Not helpful</strong>。</p>
+<p>今天这些巨大语言模型，往往能得到的表现就是这个样子。</p>
+<h3 id="实验结果">实验结果</h3>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/22_advice_results.webp" alt="Turing Advice Challenge：模型建议被偏好的频率，T5-11B 为 9.0%，第二好的 Reddit 建议为 40.0%" /></p>
+<p>Turing Advice Challenge 拿了各式各样的模型，包括检索基线、Grover、T5。老师说，现在有了 GPT-3，未来可能会有人用 GPT-3 来和人类的建议做比较。</p>
+<p>评测方式简单来说是：给评分的人看 Reddit 上大家公认、投票最好的建议，以及这些模型产生出来的建议，让人比较哪一个更好。</p>
+<p>图的标题是：</p>
+<blockquote>
+<p>% Frequency that model advice is preferred over best Reddit advice</p>
+</blockquote>
+<p>结果：</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>模型</th>
+<th>模型建议被偏好的频率</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>TF-IDF Retrieval</td>
+<td>2.0%</td>
+</tr>
+<tr>
+<td>Grover-Large (3B)</td>
+<td>3.5%</td>
+</tr>
+<tr>
+<td>Grover-Mega (1.5B)</td>
+<td>4.0%</td>
+</tr>
+<tr>
+<td>T5-3B</td>
+<td>6.0%</td>
+</tr>
+<tr>
+<td><strong>T5-11B</strong></td>
+<td><strong>9.0%</strong></td>
+</tr>
+<tr>
+<td>Second-best Reddit advice</td>
+<td><strong>40.0%</strong></td>
+</tr>
+</tbody></table>
+</div><p>就算是 <strong>T5-11B</strong>，人们也只有在 <strong>9%</strong> 的情况下，觉得 T5 提出来的建议比人提出来的最好建议更有效。</p>
+<p>如果比较 Reddit 上评分最高的建议和<strong>第二高</strong>的建议，评分第二高的建议仍有 <strong>40%</strong> 的时候被人觉得更好；但 T5 只有 <strong>9%</strong>。</p>
+<p>这想要显示：如果想用这种巨大的语言模型，让机器使用语言、产生一些文字，<strong>它可能还和人类使用语言的能力相差甚远。</strong></p>
+<hr />
+<h2 id="15-image-gpt把像素当作文字">15. Image GPT：把像素当作文字</h2>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/23_raster_order.webp" alt="raster order：Image GPT 按一行一行的顺序生成图像" /></p>
+<p>最近，GPT 系列的东西被拿来<strong>生成影像</strong>。</p>
+<p>技术上有什么不同？<strong>没有什么不同。</strong> 就是把每一个影像的 <strong>pixel 当作一个文字</strong>，然后训练下去就结束了。</p>
+<ul>
+<li>这里甚至<strong>没有用到 CNN</strong>；</li>
+<li>没有特别考虑影像的知识；</li>
+<li>产生影像时，直接给 GPT 大量影像做训练；</li>
+<li>GPT 就一行一行地把影像产生出来。</li>
+</ul>
+<p>这叫做 <strong>raster order</strong>，也就是按光栅顺序、<strong>一行一行</strong>把影像产生出来。幻灯片展示了生成过程中的图像拼贴，许多局部仍有横向条纹，右下角标注 raster order。</p>
+<p>老师说，之所以举这个例子，是因为觉得它产生的影像还蛮有趣的。</p>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/24_image_gpt.webp" alt="My Favorite Ones：网球、蜘蛛人与猫咪的 Image GPT 补全结果" /></p>
+<h3 id="网球">网球</h3>
+<p>老师说，这是知名的、用 GPT 产生出来的<strong>网球狗</strong>。如果把网球狗的下半身遮住，要 GPT 产生出剩下来的东西，<strong>它会帮网球狗加上四只脚</strong>。</p>
+<h3 id="蜘蛛人">蜘蛛人</h3>
+<p>蜘蛛人躺在床上，遮住一部分后让模型补全。补出来的画面里，蜘蛛人的床上居然有一个女人。老师说不知道她是谁，但是有一个女人。</p>
+<h3 id="猫咪">猫咪</h3>
+<p>这只猫只给它看眼睛和耳朵。猫在做什么呢？它居然<strong>拿一本书遮住自己的脸</strong>。老师觉得这个好萌。</p>
+<p>更多例子可以在 OpenAI 官网看到：</p>
+<blockquote>
+<p><a href="https://openai.com/blog/image-gpt/">https://openai.com/blog/image-gpt/</a></p>
+</blockquote>
+<hr />
+<h2 id="16-课堂问答">16. 课堂问答</h2>
+<p>课程最后，老师看大家的问题。</p>
+<p>有同学问到这只很神秘的猫咪，它都可以长出手。老师说自己其实<strong>不知道这张图的原图是什么</strong>，也不知道下面本来应该长成什么才是正确的。但很神奇的是，这个猫都知道拿东西遮住自己的脸，感觉像害羞的样子。</p>
+<p>还有同学说上面好像《探险活宝》里的老皮，因为它的手很长，像老皮一样。老师说有可能。</p>
+<p>老师总结：<strong>GPT 真是一个神奇的东西，影像也是可以的。</strong></p>
+<p>关于生成影像的工作，之前当然已经有很多，例如 <strong>PixelCNN</strong>，所以这其实没有什么特别惊奇的地方。惊奇的地方是：</p>
+<blockquote>
+<p><strong>它直接用 GPT，没有调整什么神经网络架构，直接把 pixel 当作文字，硬塞下去，就结束了。</strong></p>
+</blockquote>
+<p>然后老师说，今天上课就上到这边。</p>
+<hr />
+<h2 id="17-核心直觉与工程经验">17. 核心直觉与工程经验</h2>
+<ol>
+<li><p><strong>GPT-3 和 GPT-2 在模型类型上没有本质不同，差别首先是规模。</strong> 两者都是语言模型。GPT-3 的标志是 <strong>175B 参数</strong>，约为当时最大的 Turing NLG（17B）的 10 倍，约为 ELMo 的 2000 倍。</p>
+</li>
+<li><p><strong>规模大到难以亲自复现。</strong> 课堂引用的估算是：用商用云端 GPU 训练约 <strong>1200 万美元</strong>；模型权重约 <strong>700GB</strong>，下载都困难；论文长达 <strong>72 页</strong>。工程上这意味着：超大模型的训练、分发和复现成本本身就是门槛。</p>
+</li>
+<li><p><strong>GPT 系列想拿掉的是 fine-tune，而不是“学习”本身。</strong> BERT 式流程是：无标注文本预训练，再为每个下游任务收集标注数据并 fine-tune，得到多个任务专用模型。GPT 系列希望预训练之后，直接靠输入文字完成下游任务。</p>
+</li>
+<li><p><strong>In-context learning 的关键是：例子放在输入里，参数不动。</strong> GPT-3 所说的 few-shot，不是“用少量标注数据 fine-tune”。任务说明和少量范例都是 prompt 的一部分。整个过程<strong>没有 gradient descent，没有更新模型参数</strong>。</p>
+</li>
+<li><p><strong>三种设定只差在给了几个示范。</strong></p>
+<ul>
+<li>Few-shot：任务说明 + 多个例子 + 待回答的 prompt；</li>
+<li>One-shot：任务说明 + 一个例子 + prompt；</li>
+<li>Zero-shot：只有任务说明 + prompt。
+老师认为 zero-shot 挑战最大，one-shot 因为至少看到一个例子，相对更有机会。</li>
+</ul>
+</li>
+<li><p><strong>变大通常有帮助，但是否划算要分开看。</strong> 42 个任务的平均曲线上，zero-shot、one-shot、few-shot 都随参数量上升。但参数量大约增加 10 倍，正确率只增加一部分，值不值得是见仁见智的问题。</p>
+</li>
+<li><p><strong>有些任务上，大模型加 few-shot 可以超过需要 fine-tune 的强模型。</strong> TriviaQA closed-book QA 中，175B 的 few-shot（K=64）超过 fine-tuned SOTA，而 13B 还做不到。SuperGLUE 上，175B few-shot（K=32）可以超过 fine-tuned BERT++；上下文例子从 0 增加到 1–4 个时接近 fine-tuned BERT，到 32 个时可以超过它。</p>
+</li>
+<li><p><strong>生成任务往往需要示范来规定输出格式。</strong> 新闻生成如果 zero-shot、只给标题，GPT-3 可能把标题当成 Twitter 句子。要先给几个“标题下面接一篇新闻”的例子。模型越大，人越难分辨生成新闻和真实新闻，最大模型接近 50% 的随机水平。</p>
+</li>
+<li><p><strong>上下文示范可以教会模型一种临时规则。</strong> 用新造词的定义加示范，GPT-3 能按定义造句，并知道 Burringo 是可以开的车、Gigamuru 是可以弹的乐器，还会给动词 screeg 加上过去式。输出不一定完美，但能看出它在遵循上下文里的用法。</p>
+</li>
+<li><p><strong>能力会随规模突然变好，但不是所有任务都如此。</strong> 算术 few-shot 中，两位数加减在最大模型上接近 100%，三位数减法也不错，三位数加法稍差，四位、五位数仍困难。从 13B 到 175B 的跃升很明显。相反，ANLI 上 zero-shot 和 one-shot 即使到 175B 也接近随机，只有 K=50 的 few-shot 略有起色。</p>
+</li>
+<li><p><strong>不要把“会续写”直接等同于“会做所有语言任务”。</strong> 老师对 NLI 失败的解释是：GPT-3 训练时只做预测下一个词，没有专门看过 NLI；两个矛盾句子接在一起，在自然文本中很少见，模型可能因此困惑。</p>
+</li>
+<li><p><strong>数据污染要检查，但这次分析显示影响未必全面。</strong> 去重程序的 bug 只去掉了部分重叠，而重训成本使重训不可行。于是把测试集分成 clean 与 dirty。多数任务落在 0% 变化附近，说明污染没有普遍带来明显便宜；但 QuAC、DROP、Reversed Words 等任务仍有明显偏离。</p>
+</li>
+<li><p><strong>流畅不等于会用语言解决问题。</strong> Turing Advice Challenge 中，T5 的建议可能语法通顺，却答非所问。T5-11B 的建议只有 9% 的时候被偏好于 Reddit 最佳建议，而第二好的 Reddit 建议仍有 40%。巨大语言模型和人类实际使用语言的能力仍有差距。这部分是对“大模型是否真正会用语言”的反思，老师说明它与 GPT-3 本身没有直接关系。</p>
+</li>
+<li><p><strong>同一套自回归建模可以不改架构地用于图像。</strong> Image GPT 把 pixel 当作文字，按 raster order 一行一行生成，不用 CNN。补全结果有时很有趣，但这类逐像素生成此前已有 PixelCNN 等工作；特别之处在于直接沿用 GPT。</p>
+</li>
+</ol>
+<hr />
+<h2 id="18-公式与数字核对--口播勘误">18. 公式与数字核对 / 口播勘误</h2>
+<h3 id="数字核对">数字核对</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>项目</th>
+<th>课堂 / 幻灯片</th>
+<th>说明</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>GPT-3 参数量</td>
+<td><strong>175B = 1750 亿</strong></td>
+<td>口播“170 个 B”应为 175B，幻灯片写明 175B parameters</td>
+</tr>
+<tr>
+<td>Turing NLG</td>
+<td><strong>17B</strong></td>
+<td>GPT-3 约为其 10 倍</td>
+</tr>
+<tr>
+<td>ELMo 比喻</td>
+<td>30 公分的尺</td>
+<td>GPT-3 约为 ELMo 的 2000 倍</td>
+</tr>
+<tr>
+<td>换算长度</td>
+<td><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.7278em;vertical-align:-0.0833em;"></span><span class="mord">30</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord text"><span class="mord">cm</span></span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">×</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">2000</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">600</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord text"><span class="mord">m</span></span></span></span></span></td>
+<td>高于台北 101（约 508 m）</td>
+</tr>
+<tr>
+<td>训练成本</td>
+<td>接近 <strong>1200 万美金</strong>，约 <strong>4 亿台币</strong></td>
+<td>幻灯片：Nearly $12 million；约为 GPT-2 的 200 倍</td>
+</tr>
+<tr>
+<td>模型体积</td>
+<td>GPT-2 1.5B 约 <strong>6GB</strong>；175B 约 <strong>700GB</strong></td>
+<td><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.7278em;vertical-align:-0.0833em;"></span><span class="mord">6</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">×</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord">175/1.5</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">700</span></span></span></span></td>
+</tr>
+<tr>
+<td>论文页数</td>
+<td>ELMo 15，BERT 16，GPT-2 24，T5 53，GPT-3 <strong>72</strong></td>
+<td>以幻灯片为准</td>
+</tr>
+<tr>
+<td>整体评测</td>
+<td><strong>42</strong> 个任务的平均</td>
+<td>横轴 0.1B 到 175B</td>
+</tr>
+<tr>
+<td>Closed Book QA</td>
+<td>TriviaQA，Few-shot <strong>K=64</strong></td>
+<td>175B few-shot 超过 Fine-tuned SOTA；13B 不能</td>
+</tr>
+<tr>
+<td>SuperGLUE</td>
+<td>Few-shot <strong>K=32</strong></td>
+<td>最大模型超过 Fine-tuned BERT++；右图 K 从 0 到 32</td>
+</tr>
+<tr>
+<td>新闻真假</td>
+<td>随机水平 <strong>50%</strong>，control <strong>86%</strong></td>
+<td>模型越大，人类辨别正确率越接近 50%</td>
+</tr>
+<tr>
+<td>算术</td>
+<td>Arithmetic (<strong>few-shot</strong>)</td>
+<td>两位数加减接近 100%；三位数减法较好，三位数加法稍差</td>
+</tr>
+<tr>
+<td>ANLI</td>
+<td>Few-shot <strong>K=50</strong></td>
+<td>zero-shot / one-shot 接近 Random Guessing（约 33%）</td>
+</tr>
+<tr>
+<td>建议比赛训练量</td>
+<td><strong>600K</strong></td>
+<td>Reddit 帖文及回应</td>
+</tr>
+<tr>
+<td>建议偏好率</td>
+<td>T5-11B <strong>9.0%</strong>；Second-best Reddit advice <strong>40.0%</strong></td>
+<td>另有 TF-IDF 2.0%、Grover-Large 3.5%、Grover-Mega 4.0%、T5-3B 6.0%</td>
+</tr>
+</tbody></table>
+</div><h3 id="口播勘误与辨识说明">口播勘误与辨识说明</h3>
+<ol>
+<li><p><strong>参数量口误。</strong> 语音识别和口播中出现“170 个 B”，但老师随即说“1750 亿个参数”，幻灯片也写 <strong>175B</strong>。应以 <strong>175B</strong> 为准。</p>
+</li>
+<li><p><strong>“1700 亿”与“1750 亿”。</strong> 知乎问题标题写“如何评价 1700 亿参数的 GPT-3？”，这是讨论帖标题的约数；模型参数量仍是 <strong>1750 亿（175B）</strong>。</p>
+</li>
+<li><p><strong>Few-shot 的术语。</strong> 课堂强调 GPT-3 的 few-shot <strong>不是</strong>用少量资料 fine-tune，而是 in-context learning，<strong>no gradient descent</strong>。</p>
+</li>
+<li><p><strong>算术例子。</strong> 幻灯片写的是 “What is 17 minus 14?”，目标答案是 <strong>3</strong>。转写中的问句和答案数字不够清楚，笔记以幻灯片为准。</p>
+</li>
+<li><p><strong>新闻生成的例子页。</strong> 老师口头描述了“只给标题时，模型会把它当成 Twitter 句子”，以及需要 few-shot 示范来规定“标题后接新闻”。视频中对应展示的是人类辨别生成新闻的正确率曲线，没有单独停留在新闻正文样例页。课程 PDF 中另有训练计算量等页面，但本视频画面未展示，故不作为课堂截图收入。</p>
+</li>
+<li><p><strong>Grover 规模标注。</strong> 结果图上 Grover-Large 标为 3B，Grover-Mega 标为 1.5B。笔记按幻灯片原样记录，不改动图上的标注。</p>
+</li>
+<li><p><strong>Image GPT 的网球狗。</strong> 老师口播称第一行是“网球狗”，并说遮住下半身后，模型会帮它加上四只脚。截图第一行确实是黄色网球状形象被补全的过程。</p>
+</li>
+<li><p><strong>本讲没有单独的翻译基准曲线。</strong> 翻译（英文到法文）是用来说明 few-shot / one-shot / zero-shot 输入格式的例子，不是本讲单独展开的翻译评测结果。</p>
+</li>
+</ol>
+</article>
+ <div class="adjacent"><a href="../19-bert-family/">上一节 <strong>BERT 家族</strong></a><a href="../21-multilingual-bert/">下一节 <strong>多语言 BERT →</strong></a></div>
+ </div><aside class="rail"><div><h3><svg aria-hidden="true" class="lucide lucide-list" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M3 5h.01" /> <path d="M3 12h.01" /> <path d="M3 19h.01" /> <path d="M8 5h13" /> <path d="M8 12h13" /> <path d="M8 19h13" /> </svg>本节目录</h3><nav class="toc" aria-label="本节目录"><a href="#目录">目录</a><a href="#1-开场gpt-3-是什么">1. 开场：GPT-3 是什么</a><a href="#2-gpt-3-到底有多大">2. GPT-3 到底有多大</a><a href="#3-网络上的讨论训练成本模型体积与论文长度">3. 网络上的讨论：训练成本、模型体积与论文长度</a><a href="#4-gpt-系列的目标拿掉-fine-tune">4. GPT 系列的目标：拿掉 Fine-tune</a><a href="#5-in-context-learningfew-shotone-shotzero-shot">5. In-Context Learning：Few-shot、One-shot、Zero-shot</a><a href="#6-42-个任务上的整体表现与规模效应">6. 42 个任务上的整体表现与规模效应</a><a href="#7-closed-book-qa">7. Closed Book QA</a><a href="#8-superglue">8. SuperGLUE</a><a href="#9-新闻生成人能否分辨真假">9. 新闻生成：人能否分辨真假</a><a href="#10-用新词造句">10. 用新词造句</a><a href="#11-算术">11. 算术</a><a href="#12-不-work-的地方nli--anli">12. 不 work 的地方：NLI / ANLI</a><a href="#13-数据污染">13. 数据污染</a><a href="#14-turing-advice-challenge巨大模型真的理解语言吗">14. Turing Advice Challenge：巨大模型真的理解语言吗</a><a href="#15-image-gpt把像素当作文字">15. Image GPT：把像素当作文字</a><a href="#16-课堂问答">16. 课堂问答</a><a href="#17-核心直觉与工程经验">17. 核心直觉与工程经验</a><a href="#18-公式与数字核对--口播勘误">18. 公式与数字核对 / 口播勘误</a></nav>
+ <a class="more" href="../"><svg aria-hidden="true" class="lucide lucide-library" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="m16 6 4 14" /> <path d="M12 6v14" /> <path d="M8 8v12" /> <path d="M4 4v16" /> </svg>系列全部课时</a></div></aside></div>
+ <button id="top" aria-label="返回页首" hidden><svg aria-hidden="true" class="lucide lucide-arrow-up" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="m5 12 7-7 7 7" /> <path d="M12 19V5" /> </svg></button>
+ <dialog id="zoom" aria-label="查看大图"><button aria-label="关闭大图"><svg aria-hidden="true" class="lucide lucide-x" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M18 6 6 18" /> <path d="m6 6 12 12" /> </svg></button><img alt=""></dialog></main>
+<footer class="wrap"><div><b>ML Notes</b> · 李宏毅课程学习笔记</div><div><a class="" href="https://speech.ee.ntu.edu.tw/~hylee/" target="_blank" rel="noopener noreferrer">李宏毅主页</a> <a class="" href="https://vangong1999.github.io/ai-inference/" target="_blank" rel="noopener noreferrer">AI Inference</a> <a class="" href="https://github.com/VanGong1999/hung-yi-lee-learning-notes" target="_blank" rel="noopener noreferrer">GitHub <svg aria-hidden="true" class="lucide lucide-arrow-up-right" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M7 7h10v10" /> <path d="M7 17 17 7" /> </svg></a></div></footer>
+<dialog id="searchBox" aria-label="搜索课程"><div class="search-box"><svg aria-hidden="true" class="lucide lucide-search" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="m21 21-4.34-4.34" /> <circle cx="11" cy="11" r="8" /> </svg><input type="search" autocomplete="off" placeholder="搜课程、概念或关键词" aria-label="搜索关键词" autofocus><button aria-label="关闭搜索"><svg aria-hidden="true" class="lucide lucide-x" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M18 6 6 18" /> <path d="m6 6 12 12" /> </svg></button></div><div class="results"></div></dialog>
+</body></html>
