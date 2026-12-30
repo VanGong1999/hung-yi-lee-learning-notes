@@ -121,6 +121,7 @@ const palettes = [
   ["#eee8ff", "#6c45c9", "#a98cf8"],
   ["#ffece1", "#d25926", "#ff9a60"],
   ["#dff3ff", "#016ca3", "#50b8ef"],
+  ["#f3e9ff", "#6d3cc9", "#b48cff"],
 ];
 export function illustration(i) {
   const [bg, ink, light] = palettes[i % palettes.length];
@@ -233,7 +234,7 @@ export function illustration(i) {
         );
       }),
     );
-  } else {
+  } else if (i === 4) {
     g = range(3, (k) =>
       range(6, (j) =>
         range(
@@ -253,6 +254,27 @@ export function illustration(i) {
       "M160 47h50l-6 -5m6 5 -6 5 M235 64h50l-6 -5m6 5 -6 5",
       'stroke-width="2"',
     );
+  } else if (i === 5) {
+    g = range(28, (k) => {
+      const x = 78 + k * 9.2;
+      const h = 10 + 28 * Math.abs(Math.sin(k * 0.55)) + 8 * Math.abs(Math.cos(k * 0.31));
+      return (
+        '<rect x="' +
+        x +
+        '" y="' +
+        (80 - h / 2) +
+        '" width="5" height="' +
+        h +
+        '" rx="2" fill="' +
+        (k % 5 === 0 ? yellow : k % 2 ? light : ink) +
+        '" stroke="none"/>'
+      );
+    });
+    g +=
+      '<rect x="86" y="118" width="238" height="18" rx="9" fill="white"/>' +
+      range(7, (k) =>
+        node([108 + k * 32, 127], 4, k === 3 ? yellow : ink),
+      );
   }
   return svg(
     410,
