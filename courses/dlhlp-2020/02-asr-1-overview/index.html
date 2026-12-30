@@ -1,0 +1,1001 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>语音识别概览 · 李宏毅机器学习笔记</title><meta name="description" content="一段声音怎样变成一串文字？从 token 选择、声学特征和标注数据入手，先建立语音识别的输入输出，再预告后面会拆开的模型。">
+<link rel="canonical" href="https://vangong1999.github.io/hung-yi-lee-learning-notes/courses/dlhlp-2020/02-asr-1-overview/"><link rel="icon" href="../../../assets/book.svg">
+<script>try{if(localStorage.getItem("lee:theme")==="dark")document.documentElement.dataset.theme="dark"}catch{}</script>
+<link rel="stylesheet" href="../../../assets/katex.css">
+<link rel="stylesheet" href="../../../assets/site.css">
+<script defer src="../../../assets/index.js"></script><script defer src="../../../assets/app.js"></script>
+</head>
+<body data-base="../../../" data-path="courses/dlhlp-2020/02-asr-1-overview/">
+<a class="skip" href="#main">跳至正文</a>
+<header class="top"><div class="wrap bar">
+<a href="../../../" class="brand"><img src="../../../assets/book.svg" width="36" height="36" alt="">ML Notes</a>
+<nav><a href="../../../" >课程总览</a><a href="../../../lessons/" aria-current="page">课时索引</a><a href="../../../history/" >学习记录</a><a href="../../../about/" >关于</a></nav>
+<div class="actions"><button type="button" data-search aria-label="搜索课时"><svg aria-hidden="true" class="lucide lucide-search" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="m21 21-4.34-4.34" /> <circle cx="11" cy="11" r="8" /> </svg></button><button id="theme" aria-label="切换深浅模式"><svg aria-hidden="true" class="lucide lucide-moon" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401" /> </svg><svg aria-hidden="true" class="lucide lucide-sun" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <circle cx="12" cy="12" r="4" /> <path d="M12 2v2" /> <path d="M12 20v2" /> <path d="m4.93 4.93 1.41 1.41" /> <path d="m17.66 17.66 1.41 1.41" /> <path d="M2 12h2" /> <path d="M20 12h2" /> <path d="m6.34 17.66-1.41 1.41" /> <path d="m19.07 4.93-1.41 1.41" /> </svg></button><a class="github" href="https://github.com/VanGong1999/hung-yi-lee-learning-notes" target="_blank" rel="noopener noreferrer"><svg aria-hidden="true" class="lucide lucide-github" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M15 22v-4a4.8 4.8 0 0 0-1-3.5c3 0 6-2 6-5.5.08-1.25-.27-2.48-1-3.5.28-1.15.28-2.35 0-3.5 0 0-1 0-3 1.5-2.64-.5-5.36-.5-8 0C6 2 5 2 5 2c-.3 1.15-.3 2.35 0 3.5A5.403 5.403 0 0 0 4 9c0 3.5 3 5.5 6 5.5-.39.49-.68 1.05-.85 1.65-.17.6-.22 1.23-.15 1.85v4" /> <path d="M9 18c-4.51 2-5-2-7-2" /> </svg><span>GitHub</span></a></div>
+</div></header>
+<main id="main" class="wrap"><div class="progress"></div><div class="crumb"><a href="../../../">课程总览</a><svg aria-hidden="true" class="lucide lucide-chevron-right" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="m9 18 6-6-6-6" /> </svg><a href="../">人类语言处理深度学习</a></div>
+ <div class="reading"><div class="column">
+ <section class="lesson-head"><small class="eyebrow">第 02 讲 <i></i> 18 张配图</small><h1>语音识别概览</h1><p>一段声音怎样变成一串文字？从 token 选择、声学特征和标注数据入手，先建立语音识别的输入输出，再预告后面会拆开的模型。</p>
+ <div class="buttons"><a href="#notes" class="btn primary"><svg aria-hidden="true" class="lucide lucide-book-open" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M12 7v14" /> <path d="M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z" /> </svg>阅读笔记</a>
+ <a class="btn" href="https://www.youtube.com/watch?v=AIKu43goh-8" target="_blank" rel="noopener noreferrer"><svg aria-hidden="true" class="lucide lucide-youtube" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M2.5 17a24.12 24.12 0 0 1 0-10 2 2 0 0 1 1.4-1.4 49.56 49.56 0 0 1 16.2 0A2 2 0 0 1 21.5 7a24.12 24.12 0 0 1 0 10 2 2 0 0 1-1.4 1.4 49.55 49.55 0 0 1-16.2 0A2 2 0 0 1 2.5 17" /> <path d="m10 15 5-3-5-3z" /> </svg>YouTube 原课<svg aria-hidden="true" class="lucide lucide-arrow-up-right" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M7 7h10v10" /> <path d="M7 17 17 7" /> </svg></a>
+ <a class="btn" href="https://speech.ee.ntu.edu.tw/~tlkagk/courses/DLHLP20/ASR%20(v12).pdf" target="_blank" rel="noopener noreferrer"><svg aria-hidden="true" class="lucide lucide-file-text" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z" /> <path d="M14 2v5a1 1 0 0 0 1 1h5" /> <path d="M10 9H8" /> <path d="M16 13H8" /> <path d="M16 17H8" /> </svg>讲义 PDF<svg aria-hidden="true" class="lucide lucide-arrow-up-right" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M7 7h10v10" /> <path d="M7 17 17 7" /> </svg></a></div><p class="resource">第 2 至 4 讲共用这份语音识别讲义。</p>
+ 
+ </section>
+ <details class="mobile-toc"><summary>本节目录</summary><nav class="toc" aria-label="本节目录"><a href="#目录">目录</a><a href="#1-开场50-年前语音识别曾被当成骗钱的题目">1. 开场：50 年前，语音识别曾被当成“骗钱”的题目</a><a href="#2-语音识别的输入与输出向量序列与-token-序列">2. 语音识别的输入与输出：向量序列与 token 序列</a><a href="#3-输出-token-的各种选择">3. 输出 token 的各种选择</a><a href="#4-输入声学特征">4. 输入：声学特征</a><a href="#5-训练语音识别需要多少数据">5. 训练语音识别需要多少数据</a><a href="#6-模型全景两种观点与五个将要介绍的模型">6. 模型全景：两种观点与五个将要介绍的模型</a><a href="#7-2019-年文献里大家常用哪种模型">7. 2019 年文献里大家常用哪种模型</a><a href="#8-核心直觉与工程经验">8. 核心直觉与工程经验</a><a href="#9-公式与数字核对--口播勘误">9. 公式与数字核对 / 口播勘误</a></nav></details>
+ <div id="notes" class="tools"><b>课堂笔记</b><button id="mark" aria-pressed="false"><svg aria-hidden="true" class="lucide lucide-circle-check" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <circle cx="12" cy="12" r="10" /> <path d="m9 12 2 2 4-4" /> </svg><span>标为已读</span></button><button data-font="-1" aria-label="缩小字号">A−</button><button data-font="1" aria-label="放大字号">A+</button><button id="print" aria-label="打印或另存为 PDF" title="打印或另存为 PDF"><svg aria-hidden="true" class="lucide lucide-printer" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2" /> <path d="M6 9V3a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v6" /> <rect x="6" y="14" width="12" height="8" rx="1" /> </svg></button></div>
+ <article><ul>
+<li>课程：Deep Learning for Human Language Processing（DLHLP）2020，李宏毅</li>
+<li>视频：[DLHLP 2020] Speech Recognition (1/7) - Overview</li>
+<li>链接：<a href="https://www.youtube.com/watch?v=AIKu43goh-8">https://www.youtube.com/watch?v=AIKu43goh-8</a></li>
+<li>时长：41:41</li>
+<li>本讲定位：语音识别（Speech Recognition / ASR）系列的第 1 部分，只做<strong>全景概览</strong>：输入与输出如何表示、输出 token 有哪些选择、声学特征怎么抽取、训练需要多少标注数据、后续会讲哪些模型。具体模型（LAS、CTC、RNN-T 等）留到后面几讲。</li>
+</ul>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/01_title.webp" alt="课程标题页 Speech Recognition" /></p>
+<hr />
+<h2 id="目录">目录</h2>
+<ol>
+<li>开场：50 年前，语音识别曾被当成“骗钱”的题目</li>
+<li>语音识别的输入与输出：向量序列与 token 序列</li>
+<li>输出 token 的各种选择<ul>
+<li>3.1 Phoneme（音素）与 Lexicon（词典）</li>
+<li>3.2 Grapheme（字素）</li>
+<li>3.3 Word（词）</li>
+<li>3.4 土耳其语：黏着语为什么不适合用词</li>
+<li>3.5 Morpheme（词素）</li>
+<li>3.6 Bytes（字节）</li>
+<li>3.7 2019 年文献里大家常用哪种 token</li>
+<li>3.8 更“狂”的输出：词向量、翻译、意图、槽填充</li>
+</ul>
+</li>
+<li>输入：声学特征<ul>
+<li>4.1 Frame、Window、Shift</li>
+<li>4.2 波形、Spectrogram、Filter Bank、MFCC</li>
+<li>4.3 2019 年文献里大家常用哪种声学特征</li>
+</ul>
+</li>
+<li>训练语音识别需要多少数据</li>
+<li>模型全景：两种观点与五个将要介绍的模型</li>
+<li>2019 年文献里大家常用哪种模型</li>
+<li>核心直觉与工程经验</li>
+<li>公式与数字核对 / 口播勘误</li>
+</ol>
+<hr />
+<h2 id="1-开场50-年前语音识别曾被当成骗钱的题目">1. 开场：50 年前，语音识别曾被当成“骗钱”的题目</h2>
+<p>老师开场说，<strong>语音识别今天大家一点都不陌生</strong>，但 50 年前的人怎么看这个问题？他引用了一篇 <strong>1969 年</strong>、距今超过 50 年的文章。</p>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/02_speech_recognition_is_difficult.webp" alt="1969 年 J. R. Pierce 的文章 Whither Speech Recognition" /></p>
+<ul>
+<li>文章标题：<strong>Whither Speech Recognition?</strong> 老师译为“<strong>语音识别应该何去何从？</strong>”</li>
+<li>作者：<strong>J. R. Pierce</strong>，Bell Telephone Laboratories。老师强调他不是随便找来的人，而是<strong>大名鼎鼎</strong>：老师说<strong>晶体管（transistor）这个名字就是他命名的</strong>。</li>
+<li>有人请他为语音识别下一些评论，他写了这篇文章谈自己的感觉。老师概括他的态度是：语音识别就是在<strong>骗钱</strong>，大家应该好好想一想，语音识别这件事是不是真的有可能做出来。</li>
+<li>文章把语音识别的吸引力，比作下面这些“方案”对金钱的吸引力（幻灯片红线标出）：<ul>
+<li><strong>turning water into gasoline</strong>（把水变成汽油）</li>
+<li><strong>extracting gold from the sea</strong>（从大海中淘金）</li>
+<li><strong>curing cancer</strong>（治疗癌症）</li>
+<li><strong>going to the moon</strong>（登陆月球）</li>
+</ul>
+</li>
+<li>老师补充：当时登月还没有实现（人类后来才登上月球），总之这些都是<strong>看起来不太可能做成、或者要花非常大的力气才可能做成</strong>的事情。文章的意思是，大家要审慎思考语音识别值不值得做。</li>
+<li><strong>据说这篇文章使得 Bell 停止了对语音识别相关的研究。</strong></li>
+<li>幻灯片底部注明：<em>I heard the story from Prof Haizhou Li.</em>（这个故事是从李海洲教授那里听来的。）</li>
+</ul>
+<p><strong>但这是 50 年前的观点。</strong> 今天不会再有人说语音识别不可行，老师说也不需要再举例证明它可行：<strong>每一只手机都可以做语音识别了。</strong></p>
+<hr />
+<h2 id="2-语音识别的输入与输出向量序列与-token-序列">2. 语音识别的输入与输出：向量序列与 token 序列</h2>
+<p>语音识别怎么做？想得简单一点：<strong>需要一个 model，或者说一个 function，输入是声音信号，输出是文字。</strong></p>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/03_input_output_sequences.webp" alt="语音识别的输入是向量序列，输出是 token 序列，通常 T &gt; N" /></p>
+<p>对这个系统而言，声音和文字被表示成：</p>
+<ul>
+<li><strong>声音（Speech）</strong>：一串<strong>向量（a sequence of vector）</strong>。<ul>
+<li>这串向量的<strong>长度用大写 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.1389em;">T</span></span></span></span> 表示</strong>；</li>
+<li>每个向量的<strong>维度用小写 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6944em;"></span><span class="mord mathnormal">d</span></span></span></span> 表示</strong>。</li>
+<li>幻灯片写法：<em>Speech: a sequence of vector (length <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.1389em;">T</span></span></span></span>, dimension <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6944em;"></span><span class="mord mathnormal">d</span></span></span></span>)</em>。</li>
+<li>“声音信号为什么是一串向量”，后面讲声学特征时再展开。</li>
+</ul>
+</li>
+<li><strong>文字（Text）</strong>：一串 <strong>token（a sequence of token）</strong>。<ul>
+<li>这串 token 的<strong>长度是大写 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.109em;">N</span></span></span></span></strong>；</li>
+<li>总共有 <strong><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.2222em;">V</span></span></span></span> 种不同的 token</strong>。</li>
+<li>幻灯片写法：<em>Text: a sequence of token (length <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.109em;">N</span></span></span></span>, <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.2222em;">V</span></span></span></span> different tokens)</em>。</li>
+<li>对机器来说，输出一个句子、一段文字，就是输出一串 token；token 的种类是固定的，共有 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.2222em;">V</span></span></span></span> 种。</li>
+</ul>
+</li>
+</ul>
+<p><strong>一般而言，语音识别系统的输入远比输出要长，也就是说 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.1389em;">T</span></span></span></span> 通常会远比 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.109em;">N</span></span></span></span> 大：</strong></p>
+<span class="katex-display"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8889em;vertical-align:-0.1944em;"></span><span class="mord text"><span class="mord">Usually </span></span><span class="mord mathnormal" style="margin-right:0.1389em;">T</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">&gt;</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.109em;">N</span></span></span></span></span>
+<p>接下来分别仔细看：<strong>输出有哪些可能的不同变形，输入有哪些可能性。</strong></p>
+<hr />
+<h2 id="3-输出-token-的各种选择">3. 输出 token 的各种选择</h2>
+<p>先看输出。输出就是把文字想成一个一个 token。<strong>这里所谓的 token 到底指什么？token 有很多种不同的样貌。</strong></p>
+<h3 id="31-phoneme音素与-lexicon词典">3.1 Phoneme（音素）与 Lexicon（词典）</h3>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/04_phoneme_and_lexicon.webp" alt="Phoneme 是发音的基本单位，Lexicon 记录词到音素的对应" /></p>
+<p>做语音识别时，常用的一种 token 叫做 <strong>Phoneme（音素）</strong>。</p>
+<ul>
+<li><strong>Phoneme 是发音的基本单位</strong>（<em>a unit of sound</em>）。</li>
+<li>如果不好想象 phoneme 是什么，可以先把它想成<strong>音标</strong>：国中学英文时都会学音标，可以把 phoneme 想成音标。</li>
+<li><strong>但这个比喻不完全对</strong>：有些音标其实不止一个 phoneme，而是由超过一个 phoneme 组成的；有些音标并不是发音的基本单位。<strong>Phoneme 才是发音的基本单位。</strong></li>
+</ul>
+<p>例子：如果机器输出的 token 是 phoneme，识别结果看起来像这样：</p>
+<span class="katex-display"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord text"><span class="mord">W AH N P AH N CH M AE N</span></span></span></span></span></span>
+<ul>
+<li>这里每一个符号都是一个发音的基本单位，<strong>每个符号对应一种声音</strong>。例如看到 <strong>P</strong>，就对应某一种声音；看到 <strong>CH</strong>，就对应另一种声音。</li>
+<li>但这种输出<strong>人看不懂</strong>：机器输出这种符号，你根本不知道这句话说的是什么。</li>
+</ul>
+<p>所以需要一个东西，叫做 <strong>Lexicon（词典）</strong>：</p>
+<ul>
+<li><strong>Lexicon 记录文字（词）和 phoneme 之间的关系</strong>（<em>Lexicon: word to phonemes</em>）。</li>
+<li>幻灯片上的词典条目：</li>
+</ul>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>词</th>
+<th>音素序列</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>cat</td>
+<td>K AE T</td>
+</tr>
+<tr>
+<td>good</td>
+<td>G UH D</td>
+</tr>
+<tr>
+<td>man</td>
+<td>M AE N</td>
+</tr>
+<tr>
+<td>one</td>
+<td>W AH N</td>
+</tr>
+<tr>
+<td>punch</td>
+<td>P AH N CH</td>
+</tr>
+</tbody></table>
+</div><ul>
+<li>词典告诉你：cat 由三个 phoneme 组成，man 由三个 phoneme 组成，等等。</li>
+<li>语音识别系统跑出一串 phoneme 之后，要<strong>根据手上的词典，把 phoneme 转成文字</strong>。于是上面那串音素对应：<ul>
+<li>W AH N → one</li>
+<li>P AH N CH → punch</li>
+<li>M AE N → man</li>
+<li>也就是 <strong>one punch man</strong>，即“<strong>一拳超人</strong>”。</li>
+</ul>
+</li>
+</ul>
+<p><strong>为什么过去常用 phoneme？</strong></p>
+<ul>
+<li><strong>在深度学习还没有那么流行之前，phoneme 是一种常见的选择。</strong></li>
+<li>原因：如果只要求语音识别系统输出 phoneme，<strong>phoneme 跟声音之间的关系非常明确</strong>。phoneme 是发音的基本单位，每一个 phoneme 对应固定样子的声音；看到某个音素，它的声音可能会有各种各样的变化，但<strong>变化不会太大</strong>。所以 phoneme 与声音信号之间的关系比较明确，识别这一步相对简单。</li>
+</ul>
+<p><strong>Phoneme 的坏处：</strong></p>
+<ul>
+<li><strong>需要一个词典。</strong> 词典不会凭空冒出来，需要比较懂语言学的人告诉你这个语言里有哪些词汇，并帮你把每一个词汇的 phoneme 标出来，你才有办法进行语音识别。</li>
+<li><strong>一个语言有哪些 phoneme，也不是自然而然就知道的。</strong> 一般人可能没有办法直接看这个语言的文字、听这个语言的声音，就知道它有哪些 phoneme。要<strong>语言学家</strong>对这个语言进行分析，告诉你这个语言里有哪些 phoneme。</li>
+<li><strong>不同的语言学家会给出不同的答案。</strong> 老师说，没有办法直接告诉你英文到底有几个 phoneme，因为<strong>不同的文献会给你不同的答案</strong>。</li>
+<li>所以，用 phoneme 当输出单位，<strong>需要一些语言学知识</strong>，不是随便收集一些文字、收集一些声音信号就有办法使用的。</li>
+</ul>
+<h3 id="32-grapheme字素">3.2 Grapheme（字素）</h3>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/05_grapheme.webp" alt="Grapheme 是书写系统的最小单位，Lexicon free" /></p>
+<p>第二种输出单位叫做 <strong>Grapheme（字素）</strong>。</p>
+<ul>
+<li><strong>Grapheme 是书写的基本单位</strong>（<em>smallest unit of a writing system</em>）。</li>
+</ul>
+<p><strong>英文：</strong></p>
+<ul>
+<li>英文里所谓书写的基本单位，就是<strong>英文字母</strong>，也就是那 <strong>26 个英文字母</strong>。</li>
+<li>但做语音识别时，光把所有英文字母当作 token <strong>不够</strong>，<strong>至少还要加入一个符号：空白（space）</strong>。英文的词汇和词汇之间是用空白分隔的。</li>
+<li>所以如果用 grapheme、也就是英文字母当识别单位，除了英文字母以外，还需要加上空白这个符号。</li>
+<li>机器输出时，不只可以输出英文字母。当它觉得自己已经输出了一个完整的词汇，例如已经输出了 one，觉得这是一个完整的词汇、接下来要换一个新的词汇了，它必须<strong>自己判断现在要输出一个空白</strong>，然后接下来输出的才是下一个词汇的字母。</li>
+<li>例子里的文字是 one punch man。把它用 grapheme 表示，要写成带空白的形式：</li>
+</ul>
+<span class="katex-display"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1.0044em;vertical-align:-0.31em;"></span><span class="mord text"><span class="mord">one_punch_man</span></span></span></span></span></span>
+<ul>
+<li>字母数目加上空白数目：one 3 个字母 + 1 个空白 + punch 5 个字母 + 1 个空白 + man 3 个字母，所以</li>
+</ul>
+<span class="katex-display"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.109em;">N</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.8778em;vertical-align:-0.1944em;"></span><span class="mord">13</span><span class="mpunct">,</span><span class="mspace" style="margin-right:2em;"></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord mathnormal" style="margin-right:0.2222em;">V</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.7778em;vertical-align:-0.0833em;"></span><span class="mord">26</span><span class="mord">+</span><span class="mclose">?</span></span></span></span></span>
+<ul>
+<li>有几种不同的 grapheme？<strong>会大于 26</strong>：除了 26 个英文字母以外，还需要包括空白，<strong>甚至加上一些标点符号</strong>，如逗号、句号、感叹号、问号等等。</li>
+<li>把这些标点符号加进 token 集合，机器做语音识别时就<strong>有机会自动输出这些标点符号</strong>。这样就<strong>不需要事后</strong>再在机器输出文字之后，用别的方法把标点符号加进去，而是让机器自动判断什么时候应该下一个标点符号。</li>
+</ul>
+<p><strong>中文：</strong></p>
+<ul>
+<li>中文的基本书写单位，可以用<strong>方块字</strong>。</li>
+<li>“一拳超人”由四个方块字组成，所以 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.109em;">N</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">4</span></span></span></span>。</li>
+<li>中文有多少方块字？如果查《康熙字典》之类，可能有<strong>超过 1 万个</strong>方块字；不过一般人比较常用的，大约是 <strong>4000 多个</strong>方块字。幻灯片写的是：</li>
+</ul>
+<span class="katex-display"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.109em;">N</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.8778em;vertical-align:-0.1944em;"></span><span class="mord">4</span><span class="mpunct">,</span><span class="mspace" style="margin-right:2em;"></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord mathnormal" style="margin-right:0.2222em;">V</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">≈</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">4000</span></span></span></span></span>
+<ul>
+<li>中文和英文有一个不一样的地方：英文有空白，所以需要把空白加入 grapheme 集合，token 集合里需要空白来分隔词汇；<strong>中文不需要空白</strong>，中文的词汇和词汇之间没有空白，句子里面没有空白（<em>Chinese does not need “space”</em>）。</li>
+</ul>
+<p><strong>Grapheme 的好处：</strong></p>
+<ul>
+<li>幻灯片用黄色标出：<strong>Lexicon free!</strong></li>
+<li>所以<strong>不需要词典</strong>。如果今天要做一个新语言的语音识别，用 grapheme 可能是一个非常直接的想法。</li>
+<li>做法：收集那个语言的文字，看看文字里书写的基本单位是什么、这个语言有哪些字母，把它们拿出来，就可以做识别。</li>
+<li><strong>不需要再去找语言学家帮你建词典</strong>，也不需要语言学家告诉你这个语言有哪些 phoneme。拿到那个新语言的语音和文字，自己就可以直接开始做语音识别。这是 grapheme 的好处。</li>
+<li><strong>另一个好处：即使某些词汇在训练资料里从来没有出现过</strong>，也可以期待机器靠着“听力”，自己拼写出它从来没有听过的词汇。也就是对**未登录词（训练中没见过的词）**仍有机会输出。</li>
+</ul>
+<p><strong>Grapheme 的挑战与风险：</strong></p>
+<ul>
+<li>用 grapheme 有比较大的挑战，因为<strong>这些书写符号跟声音之间的关系可能会比较复杂</strong>。</li>
+<li>例子：听到 /k/ 这个声音的时候，在英文里它<strong>可以对应到字母 K，也可以对应到字母 C</strong>。到底对应哪一个，关系非常复杂，可能要看很长的上下文、很长一段声音才能够决定。</li>
+<li>因此模型必须<strong>比较有能力</strong>，才能够解决这种比较复杂的问题。所以用 grapheme 比较难。</li>
+<li>还有一种风险：如果是英文、用 grapheme，<strong>机器必须自己学会一个词汇里面有哪些字母，必须自己把词汇拼出来</strong>，所以<strong>有时候可能会拼错字</strong>。</li>
+<li>一般人可能很难接受：一个语音识别系统居然比人类还不如，偶尔还会拼错字。所以用 grapheme 比较困难，有一定程度的风险。</li>
+</ul>
+<h3 id="33-word词">3.3 Word（词）</h3>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/06_word.webp" alt="以 Word 为 token：英文 N=3，通常 V&gt;100K；中文词数不好确定" /></p>
+<p>还有一个比 grapheme 更大的单位：<strong>Word，就是词。</strong></p>
+<ul>
+<li><strong>对英文而言，词是非常明确的：用空白分隔的就是词。</strong></li>
+<li>one punch man 中间有两个空白，所以它是三个词：</li>
+</ul>
+<span class="katex-display"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.109em;">N</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.8889em;vertical-align:-0.1944em;"></span><span class="mord">3</span><span class="mpunct">,</span><span class="mspace" style="margin-right:2em;"></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord text"><span class="mord">usually </span></span><span class="mord mathnormal" style="margin-right:0.2222em;">V</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">&gt;</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord">100</span><span class="mord text"><span class="mord">K</span></span></span></span></span></span>
+<ul>
+<li><p>英文的词汇非常多，<strong>至少有 10 万个以上</strong>；而且人名、地名等等都是新的词汇，英文创造新词汇也很方便。</p>
+</li>
+<li><p><strong>对中文而言，讨论“词汇”比较困难</strong>，因为中文并没有用空白来分隔词汇。所以一个中文句子里有几个词汇，很难说明清楚。</p>
+</li>
+<li><p>幻灯片把“一拳”“超人”当作两个词：</p>
+</li>
+</ul>
+<span class="katex-display"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.109em;">N</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.8778em;vertical-align:-0.1944em;"></span><span class="mord">2</span><span class="mpunct">,</span><span class="mspace" style="margin-right:2em;"></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord mathnormal" style="margin-right:0.2222em;">V</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span></span><span class="base"><span class="strut" style="height:0.6944em;"></span><span class="mclose">???</span></span></span></span></span>
+<p><strong>用词汇当作语音识别的单位，往往不是一个非常好的选择。</strong> 原因是：<strong>对某些语言来说，词汇的数量可能会非常非常巨大。</strong> 中文有这个问题，还有很多其他语言也有这个问题。幻灯片红字：</p>
+<blockquote>
+<p>For some languages, V can be too large!</p>
+</blockquote>
+<h3 id="34-土耳其语黏着语为什么不适合用词">3.4 土耳其语：黏着语为什么不适合用词</h3>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/07_turkish_agglutinative.webp" alt="土耳其语是黏着语，可以不断加后缀造出 70 个字符的词" /></p>
+<p>老师举了一个<strong>土耳其文</strong>的例子。资料来源是“土女时代”，一个介绍土耳其相关事情的中文网站：<a href="http://tkturkey.com/">http://tkturkey.com/</a></p>
+<ul>
+<li><strong>土耳其文是黏着语（Agglutinative language）</strong>：可以不断在一个词汇后面加词缀（老师口中的“字根”），产生新的词汇。</li>
+</ul>
+<p>具体例子（幻灯片上的拆解）：</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>形式</th>
+<th>幻灯片上的意思</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Muvaffak</td>
+<td>是成功的</td>
+</tr>
+<tr>
+<td>Muvaffakiyet</td>
+<td>则转为名词</td>
+</tr>
+<tr>
+<td>Muvaffakiyetsiz</td>
+<td>变成是不成功</td>
+</tr>
+<tr>
+<td>Muvaffakiyetsizleş</td>
+<td>是变得不成功</td>
+</tr>
+<tr>
+<td>Muvaffakiyetsizleştir</td>
+<td>是使变得不成功</td>
+</tr>
+</tbody></table>
+</div><p>老师的讲解过程：</p>
+<ul>
+<li>这个词老师说自己也不会念，所以就不念了。<strong>Muvaffak</strong> 是“成功的”，形容词。</li>
+<li>在后面加上 <strong>iyet</strong>，变成名词，代表“成功”。</li>
+<li>再加 <strong>siz</strong>，代表“不成功”。</li>
+<li>再加 <strong>leş</strong>。老师特别指出，这里<strong>其实不是 s，而是土耳其文里的一个特殊符号 ş</strong>。意思变成“变得不成功”。</li>
+<li>再加 <strong>tir</strong>，就是“使变得不成功”。</li>
+<li>所以可以不断在一个词后面加上新的词缀，就可以不断创造新的词汇。</li>
+</ul>
+<p>最终可以产生这样一个词，幻灯片标注 <strong>70 characters?!</strong>：</p>
+<span class="katex-display"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8889em;vertical-align:-0.1944em;"></span><span class="mord text"><span class="mord">Muvaffakiyetsizle</span><span class="mord accent"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.4306em;"><span style="top:-3em;"><span class="pstrut" style="height:3em;"></span><span class="mord">s</span></span><span style="top:-3em;"><span class="pstrut" style="height:3em;"></span><span class="accent-body" style="left:-0.2222em;"><span class="mord">¸</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.1701em;"><span></span></span></span></span></span><span class="mord">tiricile</span><span class="mord accent"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.4306em;"><span style="top:-3em;"><span class="pstrut" style="height:3em;"></span><span class="mord">s</span></span><span style="top:-3em;"><span class="pstrut" style="height:3em;"></span><span class="accent-body" style="left:-0.2222em;"><span class="mord">¸</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.1701em;"><span></span></span></span></span></span><span class="mord">tiriveremeyebileceklerimizdenmi</span><span class="mord accent"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.4306em;"><span style="top:-3em;"><span class="pstrut" style="height:3em;"></span><span class="mord">s</span></span><span style="top:-3em;"><span class="pstrut" style="height:3em;"></span><span class="accent-body" style="left:-0.2222em;"><span class="mord">¸</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.1701em;"><span></span></span></span></span></span><span class="mord">sinizcesine</span></span></span></span></span></span>
+<p>幻灯片给出的中文翻译是：</p>
+<blockquote>
+<p>如果你是我们当中不容易变成不成功者的其中一个</p>
+</blockquote>
+<p>老师说，他看了这个中文看了很久，还是不太确定是什么意思，并开玩笑地琢磨“这到底是成功还是不成功”：好像是“你不容易变成不成功”。不成功是件坏事，但你不容易变成不成功是件好事；然后你是一群人当中不容易变成不成功的，所以是不错的。他又补了一句：这是假设，不见得是真的（指他对意思的理解）。</p>
+<p><strong>结论：</strong></p>
+<ul>
+<li><strong>土耳其文的词汇是没有办法穷举的</strong>，因为你永远可以创造出新的词汇。</li>
+<li>所以像这样的语言，<strong>用词汇当作语音识别的单位，可能就不是一个太明智的选择</strong>，因为没有办法穷举出所有的词、所有的 word。</li>
+</ul>
+<h3 id="35-morpheme词素">3.5 Morpheme（词素）</h3>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/08_morpheme.webp" alt="Morpheme 是最小的有意义单位，介于 word 与 grapheme 之间" /></p>
+<p>还有一个可以拿来作为识别单位的，叫做 <strong>Morpheme（词素）</strong>。</p>
+<ul>
+<li><strong>Morpheme 是这个语言里面可以传达意思的最小单位。</strong></li>
+<li>幻灯片定义：<em>the smallest meaningful unit (<span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.5782em;vertical-align:-0.0391em;"></span><span class="mrel">&lt;</span></span></span></span> word, <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.5782em;vertical-align:-0.0391em;"></span><span class="mrel">&gt;</span></span></span></span> grapheme)</em>。</li>
+<li>这样讲可能有点模糊。它是一个<strong>比词（word）还要小，但是比 grapheme 还要大</strong>的单位。</li>
+</ul>
+<p>例子：</p>
+<span class="katex-display"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6944em;"></span><span class="mord text"><span class="mord">unbreakable</span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">→</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6944em;"></span><span class="mord text"><span class="mord">“un” “break” “able”</span></span></span></span></span></span>
+<ul>
+<li>unbreakable 这个 word 可以拆成三个 morpheme：<strong>un</strong>、<strong>break</strong>、<strong>able</strong>。</li>
+<li>这三个 morpheme 本身都有意思：un 有意思，break 有意思，able 有意思。</li>
+<li><strong>break 和 able 本身也是词，但是 un 本身不是一个词</strong>，它比词还要小一些。</li>
+<li>但这些东西又<strong>比 grapheme 还要大</strong>。grapheme 就是字母，而<strong>字母本身没有什么语义、没有什么含义</strong>。</li>
+<li>morpheme 是几个字母凑起来，还没有大到 word，比 word 还要小，但它是有意思的。可以简单把它理解成<strong>词缀、字根</strong>。</li>
+</ul>
+<p>另一个例子：</p>
+<span class="katex-display"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6944em;"></span><span class="mord text"><span class="mord">rekillable</span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">→</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6944em;"></span><span class="mord text"><span class="mord">“re” “kill” “able”</span></span></span></span></span></span>
+<ul>
+<li>可以用一些 morpheme 凑出一个新的词汇。这个词汇在英文里不见得常见，但你也可以猜出它的意思。</li>
+<li>老师说，你之前可能没有看过 rekillable 这个词汇，但也可以想象它的意思是“<strong>一个可以反复被杀的东西</strong>”。他开玩笑说，那可能类似游戏里的角色，每周都会被杀一次然后再复活。所以即使没看过这个词，也可以大概猜出它的意思。</li>
+</ul>
+<p><strong>怎么知道一个语言里有哪些 morpheme？</strong> 幻灯片提问：<em>What are the morphemes in a language?</em> 通常有两个路径，这里不细讲：</p>
+<ol>
+<li><strong>linguistic（语言学）</strong>：请语言学家告诉你这个语言里有哪些 morpheme。</li>
+<li><strong>statistic（统计）</strong>：收集大量这个语言的文字，再看看里面有没有哪些 pattern 常常出现。那些常常出现的 pattern，也许就是 morpheme。<ul>
+<li>但<strong>没有办法保证</strong>那些常常出现的 pattern 一定就是 morpheme，也没有办法保证常常出现的 pattern 一定有意思。</li>
+<li>用统计的方法，可以得到一些<strong>比较不精确</strong>的结果。</li>
+</ul>
+</li>
+</ol>
+<p>这里只是列出各种各样可能的输出单位，供参考。</p>
+<h3 id="36-bytes字节">3.6 Bytes（字节）</h3>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/09_bytes_utf8.webp" alt="用 UTF-8 字节作为 token，系统可以与语言无关，V 永远是 256" /></p>
+<p>还有一个<strong>最“狂”的方法：直接用 byte 当单位。</strong></p>
+<ul>
+<li>每一个符号，多数语言的符号都可以用 <strong>UTF-8</strong> 来表示。</li>
+<li>幻灯片表格（UTF-8 / Binary）：</li>
+</ul>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>符号</th>
+<th>UTF-8 二进制</th>
+<th>字节数</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>$</td>
+<td>00100100</td>
+<td>1</td>
+</tr>
+<tr>
+<td>¢</td>
+<td>11000010 10100010</td>
+<td>2</td>
+</tr>
+<tr>
+<td>ह</td>
+<td>11100000 10100100 10111001</td>
+<td>3</td>
+</tr>
+<tr>
+<td>€</td>
+<td>11100010 10000010 10101100</td>
+<td>3</td>
+</tr>
+<tr>
+<td>한</td>
+<td>11101101 10010101 10011100</td>
+<td>3</td>
+</tr>
+<tr>
+<td>🀄️（麻将牌）</td>
+<td>11110000 10010000 10001101 10001000</td>
+<td>4</td>
+</tr>
+</tbody></table>
+</div><ul>
+<li>老师举例：<strong>美元符号 $</strong> 对应到 <strong>1 个 byte</strong>；某个符号对应 <strong>2 个 byte</strong>；<strong>韩文</strong>的一个字对应到 <strong>3 个 byte</strong>；还有一个老师说自己也不知道是什么的符号，对应到 <strong>4 个 byte</strong>。</li>
+<li>所以，各种不同语言的各种不同符号，都可以用 <strong>byte 的 sequence</strong> 来描述。</li>
+</ul>
+<p><strong>这样做的意义：</strong></p>
+<ul>
+<li>如果把所有不同的语言都用 byte 的 sequence 来描述，语音识别的输出就可以是 <strong>language independent（与语言无关）</strong> 的。</li>
+<li>前面讨论各种输出单位时，都还要想一下：也许不同的单位适用于不同的语言，不同语言有自己的特性，适用不同的单位。</li>
+<li>但如果用 byte，就可以 language independent：不管要做的语言是什么，直接都用 UTF-8 来表示。</li>
+<li>可以做一个语音识别系统：听到的是日文，就输出一段 UTF-8，把这段 UTF-8 转出来就是日文；听到中文，就输出一段 UTF-8，再根据 UTF-8 查表，就是中文。它可以做到 language independent。</li>
+<li><strong>token 的种类不会太大</strong>：一个 byte 可能的取值就是 <strong>256</strong> 种。幻灯片写：</li>
+</ul>
+<span class="katex-display"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8889em;vertical-align:-0.1944em;"></span><span class="mord mathnormal" style="margin-right:0.2222em;">V</span><span class="mord text"><span class="mord"> is always </span></span><span class="mord">256</span></span></span></span></span>
+<ul>
+<li>有没有人这么做？<strong>有。</strong> 老师引用了一篇前一年（2019 年）ICASSP 的文章：<strong>[Li, et al., ICASSP’19]</strong>。</li>
+<li>老师说明：幻灯片上蓝色方括号里的内容代表引用一篇文章。这些引用的文章都可以在影片最后找到，对某篇文章有兴趣可以直接去搜索。</li>
+</ul>
+<h3 id="37-2019-年文献里大家常用哪种-token">3.7 2019 年文献里大家常用哪种 token</h3>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/10_token_statistics_2019.webp" alt="2019 年论文中输出 token 的使用比例" /></p>
+<p>大家通常喜欢用什么样的 token？老师请助教做了一个非常辛苦的统计。</p>
+<ul>
+<li>助教看了 <strong>2019 年的 INTERSPEECH、ICASSP 和 ASRU</strong>，总计<strong>超过 100 篇</strong>与语音识别相关的文章，看看这些做语音识别的人最喜欢用什么样的输出 token。</li>
+<li>语音领域一年有三个国际会议：<strong>INTERSPEECH</strong> 每年都会举办，另外两个重要会议并不是每年都开。老师说，语音领域最重要的国际会议，一年有三个。</li>
+<li>助教把这三个国际会议里超过 100 篇与语音识别有关的论文都看过，做了统计，让大家知道 2019 年的大趋势。幻灯片注明：<strong>感謝助教群的辛勞</strong>。</li>
+</ul>
+<p>统计结果：</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>输出单位</th>
+<th>比例</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>grapheme</strong></td>
+<td><strong>41%</strong></td>
+</tr>
+<tr>
+<td><strong>phoneme</strong></td>
+<td><strong>32%</strong></td>
+</tr>
+<tr>
+<td><strong>morpheme</strong></td>
+<td><strong>17%</strong></td>
+</tr>
+<tr>
+<td><strong>word</strong></td>
+<td><strong>10%</strong></td>
+</tr>
+</tbody></table>
+</div><p>老师的解读：</p>
+<ul>
+<li><strong>最多人使用的单位是 grapheme，占 41%。</strong> grapheme 非常容易使用：收集到一个语言的文字，自己就可以知道采用哪些 grapheme，不需要请语言学家帮忙，非常“无脑”，所以非常受欢迎。</li>
+<li><strong>也有很多人使用 phoneme，占 32%。</strong> phoneme 的好处是它跟声音之间的关系比较明确，所以识别这一部分比较简单；但之后要有比较好的词典，把 phoneme 转成文字。</li>
+<li><strong>介于 grapheme 和 word 之间的单位 morpheme，占 17%。</strong></li>
+<li><strong>word 用的人最少，占 10%。</strong></li>
+<li>这个统计是让大家知道语音识别的大趋势是什么样子。</li>
+</ul>
+<h3 id="38-更狂的输出词向量翻译意图槽填充">3.8 更“狂”的输出：词向量、翻译、意图、槽填充</h3>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/11_other_output_forms.webp" alt="语音识别还可以直接输出词向量、翻译、意图或槽位标签" /></p>
+<p>除了刚才讲的那些输出可能性以外，还有很多很“狂”的想法。</p>
+<ol>
+<li><p><strong>直接输出 word embedding（词向量）</strong></p>
+<ul>
+<li>有没有可能直接输入声音信号，就直接输出 <strong>word embedding</strong>？<strong>是有可能的。</strong></li>
+<li>有可能直接从声音信号得到词的向量表示。老师说，当年（2020 年）的 ICASSP 就有一篇这样的文章。</li>
+<li>幻灯片：输入 “one punch man” 的语音，输出一串 word embeddings。</li>
+</ul>
+</li>
+<li><p><strong>语音识别 + 翻译（+ Translation）</strong></p>
+<ul>
+<li>也有可能直接把语音识别和翻译塞在一起。</li>
+<li>输入 “one punch man” 的语音，<strong>输出直接就是它的翻译结果“一拳超人”</strong>。</li>
+</ul>
+</li>
+<li><p><strong>语音识别 + 意图分类（+ Intent classification）</strong></p>
+<ul>
+<li>也可以把语音识别和 intent classification 放在一起。</li>
+<li>intent 的意思是：你对机器说一句话，它要判断你的<strong>意图</strong>。做对话系统时，常常需要 intent 的功能。</li>
+<li>例子：有人说“我要买一张去台北的车票”（one ticket to Taipei on March 2nd）。这时不一定要输出语音识别的文字结果，反正关心的是这个人想干什么，于是<strong>直接输出他的意图</strong>：他要买票，即 <strong>&lt;buy ticket&gt;</strong>。</li>
+</ul>
+</li>
+<li><p><strong>语音识别 + 槽填充（+ Slot filling）</strong></p>
+<ul>
+<li>也可以把语音识别和 slot filling 直接接在一起。</li>
+<li>slot filling 是做对话系统时常常要做的事。简单来说：给一段文字，判断这段文字里<strong>哪些东西是我们要的</strong>。</li>
+<li>例子：做一个订票系统，听一句话，找出<strong>哪些部分对应到时间，哪些部分对应到地点</strong>。时间、地点就是你要的 slot。</li>
+<li>幻灯片：输入 “one ticket to Taipei on March 2nd”，这里有若干个词，系统直接输出同样数目的 token，但这些 token <strong>不是文字</strong>，而是槽位标签：</li>
+</ul>
+</li>
+</ol>
+<span class="katex-display"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord text"><span class="mord">NA</span></span><span class="mspace" style="margin-right:1em;"></span><span class="mord text"><span class="mord">NA</span></span><span class="mspace" style="margin-right:1em;"></span><span class="mord text"><span class="mord">NA</span></span><span class="mspace" style="margin-right:1em;"></span><span class="mopen">⟨</span><span class="mord text"><span class="mord">LOC</span></span><span class="mclose">⟩</span><span class="mspace" style="margin-right:2em;"></span><span class="mord text"><span class="mord">NA</span></span><span class="mspace" style="margin-right:1em;"></span><span class="mopen">⟨</span><span class="mord text"><span class="mord">TIME</span></span><span class="mclose">⟩</span><span class="mspace" style="margin-right:1em;"></span><span class="mopen">⟨</span><span class="mord text"><span class="mord">TIME</span></span><span class="mclose">⟩</span></span></span></span></span>
+<ul>
+<li>也就是：不属于任何 slot 的位置标成 NA，地点标成 &lt;LOC&gt;，时间标成 &lt;TIME&gt;。</li>
+<li>所以也可以把语音识别和 slot filling 塞在同一个 model 里，让模型直接输出槽填充的结果。</li>
+</ul>
+<p>老师说，上述这些事情在文献上都有人做过，也不算特别稀奇。今天如果在语音会议上看到这些东西，不会觉得是特别破天荒的结果。</p>
+<hr />
+<h2 id="4-输入声学特征">4. 输入：声学特征</h2>
+<p>讲完输出，接下来看输入。</p>
+<p>前面说过，输入一段声音信号，会把它描述成一个 <strong>vector 的 sequence</strong>：这个序列的长度是 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.1389em;">T</span></span></span></span>，每个向量的维度是 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6944em;"></span><span class="mord mathnormal">d</span></span></span></span>。</p>
+<h3 id="41-framewindowshift">4.1 Frame、Window、Shift</h3>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/12_acoustic_feature_frames.webp" alt="25 ms 的 window、10 ms 的移动，1 秒得到 100 个 frame" /></p>
+<p>怎么把一段声音信号变成一个 vector sequence？</p>
+<ol>
+<li>一段声音信号进来，取一个 <strong>window（窗）</strong>。</li>
+<li>这个 window 的长度<strong>通常是 25 毫秒（25 ms）</strong>。</li>
+<li>把这 25 ms 范围内的声音信号，用<strong>一个向量</strong>来描述。这个向量描述的是这一小段声音的特征。</li>
+<li><strong>通常这一个向量叫做一个 frame（帧）</strong>，中文可能翻译成“音框”。</li>
+</ol>
+<p><strong>有哪些方法来描述这一小个 window 范围内的声音信号？</strong></p>
+<ul>
+<li><strong>最“无脑”的方法：什么也不做，直接把这里面的 sample 拿出来。</strong></li>
+<li>假设声音的采样率是 <strong>16 kHz</strong>，那么 25 ms 的 window 里有多少个 sample？</li>
+</ul>
+<span class="katex-display"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.7278em;vertical-align:-0.0833em;"></span><span class="mord">16000</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">×</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">0.025</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">400</span></span></span></span></span>
+<ul>
+<li>也就是 <strong>400 个 sample points</strong>，400 个数字。</li>
+<li>直接把这 400 个数字拿出来排成一排，当作一个向量，这个向量有 <strong>400 维</strong>。可不可以？<strong>可以，有人这么做，但这不是一个特别推荐的方法。</strong></li>
+</ul>
+<p>幻灯片列出一个 frame 的几种表示：</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>表示</th>
+<th>维度</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>原始 sample points（16 kHz，25 ms）</td>
+<td>400 sample points</td>
+</tr>
+<tr>
+<td><strong>MFCC</strong></td>
+<td><strong>39-dim</strong></td>
+</tr>
+<tr>
+<td><strong>filter bank output</strong></td>
+<td><strong>80-dim</strong></td>
+</tr>
+</tbody></table>
+</div><ul>
+<li><strong>过去在深度学习还不风行之前，常用的是 MFCC，有 39 维。</strong> 老师说这里不会细讲 MFCC 是什么，只要知道：给你 25 ms 的信号，有一个方法可以把它表示成 39 维的向量，这个 39 维向量叫做 MFCC。</li>
+<li><strong>近年来特别流行的是 filter bank 的输出，有 80 维，它逐渐取代了 MFCC。</strong></li>
+</ul>
+<p><strong>移动 window：</strong></p>
+<ul>
+<li>把这 25 ms 里的声音信号表示成一个向量之后，接下来<strong>移动这个 window</strong>，把它往右移。</li>
+<li><strong>通常往右移 10 毫秒（10 ms）。</strong></li>
+<li>所以 <strong>window 和 window 之间其实是有重叠的</strong>：窗长 25 ms，每次只移 10 ms，相邻两窗重叠 15 ms。</li>
+<li>每次往右移动的距离，通常是 10 ms。这个移动距离就是 <strong>shift（帧移）</strong>。</li>
+</ul>
+<p><strong>1 秒钟有多少个 frame？</strong></p>
+<span class="katex-display"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">1</span><span class="mord text"><span class="mord"> s</span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">→</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6944em;"></span><span class="mord">100</span><span class="mord text"><span class="mord"> frames</span></span></span></span></span></span>
+<ul>
+<li>如果有一秒钟的声音信号，会有 <strong>100 个 frame</strong>。</li>
+<li>所以说一秒钟的话，会被转成 <strong>100 个向量</strong>。<strong>这个资料量很大。</strong></li>
+<li>可以想象，每一个向量和它的邻居向量之间，资讯其实<strong>颇为相近</strong>。</li>
+<li>老师指出：<strong>这是改进模型、节省运算量的其中一个要点。</strong> 因为相邻帧高度相似，后面的模型可以用下采样等方式减少序列长度。</li>
+</ul>
+<p>小结：一段时间的声音信号进来，就算只是一秒钟，也会被描述成 100 个向量。这些向量有多少维？可能是 400 维，可能是 39 维，可能是 80 维，取决于你想用哪一种表示声音特征的方式。</p>
+<p>如果想知道更多 MFCC 等细节，老师推荐李琳山老师《数字语音处理》的第七章 <em>Speech Signal and Front-end Processing</em>（幻灯片给出课程链接）。</p>
+<h3 id="42-波形spectrogramfilter-bankmfcc">4.2 波形、Spectrogram、Filter Bank、MFCC</h3>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/13_feature_extraction_pipeline.webp" alt="从波形经 DFT 得到 spectrogram，再经 filter bank、log、DCT 得到 MFCC" /></p>
+<p>老师用一张图说明这些声音特征是怎么被抽出来的，让大家感觉哪些 feature 比较复杂、哪些比较简单。</p>
+<p>流程：</p>
+<span class="katex-display"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1.1113em;vertical-align:-0.011em;"></span><span class="mord text"><span class="mord">Waveform</span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel x-arrow"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.1003em;"><span style="top:-3.322em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight x-arrow-pad"><span class="mord mtight"><span class="mspace mtight"><span class="mtight"> </span></span><span class="mord text mtight"><span class="mord mtight">DFT</span></span><span class="mspace mtight"><span class="mtight"> </span></span></span></span></span><span class="svg-align" style="top:-2.689em;"><span class="pstrut" style="height:2.7em;"></span><span class="hide-tail" style="height:0.522em;min-width:1.469em;"><svg xmlns="http://www.w3.org/2000/svg" width="400em" height="0.522em" viewBox="0 0 400000 522" preserveAspectRatio="xMaxYMin slice"><path d="M0 241v40h399891c-47.3 35.3-84 78-110 128
+-16.7 32-27.7 63.7-33 95 0 1.3-.2 2.7-.5 4-.3 1.3-.5 2.3-.5 3 0 7.3 6.7 11 20
+ 11 8 0 13.2-.8 15.5-2.5 2.3-1.7 4.2-5.5 5.5-11.5 2-13.3 5.7-27 11-41 14.7-44.7
+ 39-84.5 73-119.5s73.7-60.2 119-75.5c6-2 9-5.7 9-11s-3-9-9-11c-45.3-15.3-85
+-40.5-119-75.5s-58.3-74.8-73-119.5c-4.7-14-8.3-27.3-11-40-1.3-6.7-3.2-10.8-5.5
+-12.5-2.3-1.7-7.5-2.5-15.5-2.5-14 0-21 3.7-21 11 0 2 2 10.3 6 25 20.7 83.3 67
+ 151.7 139 205zm0 0v40h399900v-40z"/></svg></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.011em;"><span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:1.3025em;vertical-align:-0.1944em;"></span><span class="mord text"><span class="mord">Spectrogram</span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel x-arrow"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.1081em;"><span style="top:-3.322em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight x-arrow-pad"><span class="mord mtight"><span class="mspace mtight"><span class="mtight"> </span></span><span class="mord text mtight"><span class="mord mtight">filter bank</span></span><span class="mspace mtight"><span class="mtight"> </span></span></span></span></span><span class="svg-align" style="top:-2.689em;"><span class="pstrut" style="height:2.7em;"></span><span class="hide-tail" style="height:0.522em;min-width:1.469em;"><svg xmlns="http://www.w3.org/2000/svg" width="400em" height="0.522em" viewBox="0 0 400000 522" preserveAspectRatio="xMaxYMin slice"><path d="M0 241v40h399891c-47.3 35.3-84 78-110 128
+-16.7 32-27.7 63.7-33 95 0 1.3-.2 2.7-.5 4-.3 1.3-.5 2.3-.5 3 0 7.3 6.7 11 20
+ 11 8 0 13.2-.8 15.5-2.5 2.3-1.7 4.2-5.5 5.5-11.5 2-13.3 5.7-27 11-41 14.7-44.7
+ 39-84.5 73-119.5s73.7-60.2 119-75.5c6-2 9-5.7 9-11s-3-9-9-11c-45.3-15.3-85
+-40.5-119-75.5s-58.3-74.8-73-119.5c-4.7-14-8.3-27.3-11-40-1.3-6.7-3.2-10.8-5.5
+-12.5-2.3-1.7-7.5-2.5-15.5-2.5-14 0-21 3.7-21 11 0 2 2 10.3 6 25 20.7 83.3 67
+ 151.7 139 205zm0 0v40h399900v-40z"/></svg></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.011em;"><span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:1.3025em;vertical-align:-0.1944em;"></span><span class="mord text"><span class="mord">filter bank output</span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel x-arrow"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.1081em;"><span style="top:-3.322em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight x-arrow-pad"><span class="mord mtight"><span class="mspace mtight"><span class="mtight"> </span></span><span class="mop mtight"><span class="mtight">l</span><span class="mtight">o</span><span class="mtight" style="margin-right:0.0139em;">g</span></span><span class="mspace mtight"><span class="mtight"> </span></span></span></span></span><span class="svg-align" style="top:-2.689em;"><span class="pstrut" style="height:2.7em;"></span><span class="hide-tail" style="height:0.522em;min-width:1.469em;"><svg xmlns="http://www.w3.org/2000/svg" width="400em" height="0.522em" viewBox="0 0 400000 522" preserveAspectRatio="xMaxYMin slice"><path d="M0 241v40h399891c-47.3 35.3-84 78-110 128
+-16.7 32-27.7 63.7-33 95 0 1.3-.2 2.7-.5 4-.3 1.3-.5 2.3-.5 3 0 7.3 6.7 11 20
+ 11 8 0 13.2-.8 15.5-2.5 2.3-1.7 4.2-5.5 5.5-11.5 2-13.3 5.7-27 11-41 14.7-44.7
+ 39-84.5 73-119.5s73.7-60.2 119-75.5c6-2 9-5.7 9-11s-3-9-9-11c-45.3-15.3-85
+-40.5-119-75.5s-58.3-74.8-73-119.5c-4.7-14-8.3-27.3-11-40-1.3-6.7-3.2-10.8-5.5
+-12.5-2.3-1.7-7.5-2.5-15.5-2.5-14 0-21 3.7-21 11 0 2 2 10.3 6 25 20.7 83.3 67
+ 151.7 139 205zm0 0v40h399900v-40z"/></svg></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.011em;"><span></span></span></span></span></span></span><span class="base"><span class="strut" style="height:1.1113em;vertical-align:-0.011em;"></span><span class="mrel x-arrow"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.1003em;"><span style="top:-3.322em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight x-arrow-pad"><span class="mord mtight"><span class="mspace mtight"><span class="mtight"> </span></span><span class="mord text mtight"><span class="mord mtight">DCT</span></span><span class="mspace mtight"><span class="mtight"> </span></span></span></span></span><span class="svg-align" style="top:-2.689em;"><span class="pstrut" style="height:2.7em;"></span><span class="hide-tail" style="height:0.522em;min-width:1.469em;"><svg xmlns="http://www.w3.org/2000/svg" width="400em" height="0.522em" viewBox="0 0 400000 522" preserveAspectRatio="xMaxYMin slice"><path d="M0 241v40h399891c-47.3 35.3-84 78-110 128
+-16.7 32-27.7 63.7-33 95 0 1.3-.2 2.7-.5 4-.3 1.3-.5 2.3-.5 3 0 7.3 6.7 11 20
+ 11 8 0 13.2-.8 15.5-2.5 2.3-1.7 4.2-5.5 5.5-11.5 2-13.3 5.7-27 11-41 14.7-44.7
+ 39-84.5 73-119.5s73.7-60.2 119-75.5c6-2 9-5.7 9-11s-3-9-9-11c-45.3-15.3-85
+-40.5-119-75.5s-58.3-74.8-73-119.5c-4.7-14-8.3-27.3-11-40-1.3-6.7-3.2-10.8-5.5
+-12.5-2.3-1.7-7.5-2.5-15.5-2.5-14 0-21 3.7-21 11 0 2 2 10.3 6 25 20.7 83.3 67
+ 151.7 139 205zm0 0v40h399900v-40z"/></svg></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.011em;"><span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord text"><span class="mord">MFCC</span></span></span></span></span></span>
+<p><strong>1. Waveform（波形）→ Spectrogram（频谱图）</strong></p>
+<ul>
+<li>一个声音信号进来，首先把一个 window 里的声音信号做 <strong>DFT（离散傅里叶变换）</strong>，得到频谱，把各帧的频谱沿时间排起来就是 <strong>spectrogram</strong>。</li>
+<li>做这件事其实<strong>颇为重要</strong>。声音信号如果只看 waveform，其实颇为复杂：<strong>同样、人听起来一模一样的声音，它的 waveform 可以非常非常不同。</strong></li>
+<li><strong>spectrogram 就不一样。</strong> spectrogram 和声音内容之间的关联性比较明确。</li>
+</ul>
+<p><strong>Spectrogram reading：</strong></p>
+<ul>
+<li>明确到什么程度？甚至有人可以练成特别的技能：<strong>直接读 spectrogram，就知道它的内容是什么</strong>，这叫做 spectrogram reading。</li>
+<li>老师回忆：2013 年到 2014 年左右，他在 <strong>MIT</strong> 的语音团队时，有一个传统。他们<strong>每周五下午</strong>有一个时段，把整个实验室的人聚集起来，拿出一个频谱，大家开始猜这个频谱的内容是什么。</li>
+<li>不要想象成拿出一张图、怎么看就知道这句话是什么，没有那么厉害。<strong>通常要猜一个小时左右</strong>，不过通常得到的结果都会是对的。</li>
+<li>做法是：花很多时间，一段一段地猜“这一小段声音听起来像是某个音吗？像是 O 吗？像是 S 吗？”，再把每一段的猜测结果拼凑起来，看组成的句子是什么。</li>
+<li>但如果其中有一个词汇你本来就不知道，你就永远猜不出来。</li>
+<li>所以：<strong>通常不会直接拿声音信号（waveform）做语音识别，太难了；但是拿 spectrogram 做语音识别，倒不是完全没有机会。</strong> 因为有些人类都可以做到，人类都可以看 spectrogram 知道它是什么样的声音，所以机器也有机会做到。</li>
+</ul>
+<p><strong>2. Spectrogram → Filter Bank 输出</strong></p>
+<ul>
+<li>但是 <strong>spectrogram 并不是拿来做语音识别的主流</strong>。</li>
+<li>通常会把 spectrogram <strong>通过一些 filter</strong>，这些 filter 叫做 <strong>filter bank</strong>。通过 filter bank 之后，得到一个向量。</li>
+<li>这些 filter 怎么来的？它们是根据对<strong>哺乳类的听觉器官、对人类听觉器官</strong>的理解所设计出来的。这是<strong>先贤</strong>设计出来的 filter，非常强，后来的人通常只是做些微调。</li>
+<li>通过这些 filter 以后，得到 <strong>filter bank 的输出</strong>。</li>
+</ul>
+<p><strong>3. 取 log</strong></p>
+<ul>
+<li>然后<strong>通常会取 log</strong>。</li>
+<li>取 log 这件事，你可能觉得只是一个不知道从哪里来的步骤。但如果熟知声音信号处理，会发现 <strong>log 非常重要</strong>：通常都会取 log，<strong>很少有人不取 log 就直接拿去做其他事情</strong>。</li>
+<li>老师说，了解信号处理的话，会知道先贤的智慧不可思议，取一个 log 就有无穷的妙用。</li>
+</ul>
+<p><strong>4. DCT → MFCC</strong></p>
+<ul>
+<li>接下来做 <strong>DCT（离散余弦变换）</strong>，就得到 <strong>MFCC</strong>。</li>
+</ul>
+<p><strong>复杂度顺序：</strong></p>
+<ul>
+<li>从这张图也可以知道：<strong>waveform 是最简单的</strong>（几乎不做处理），<strong>spectrogram 复杂一点</strong>，<strong>filter bank 再复杂一点</strong>，<strong>MFCC 是最复杂的</strong>。</li>
+<li>这些东西叫做 <strong>acoustic feature（声学特征）</strong>。</li>
+</ul>
+<h3 id="43-2019-年文献里大家常用哪种声学特征">4.3 2019 年文献里大家常用哪种声学特征</h3>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/14_acoustic_feature_statistics_2019.webp" alt="2019 年论文中声学特征的使用比例，filter bank output 占 75%" /></p>
+<p>这些 acoustic feature 哪些比较受欢迎？再看 2019 年的大趋势。</p>
+<ul>
+<li><strong>过去，比如 2010 年之前，MFCC 当然是主流。</strong> 语音识别就是用 MFCC，难道还讲别的东西吗？老师说，那时候如果自己讲一些新的怪招，结果往往比较差，MFCC 很强。</li>
+<li><strong>但是有了深度学习以后，大家发现 MFCC 逐渐有被取代的趋势。</strong></li>
+<li><strong>2014 年</strong>，在新加坡的 INTERSPEECH 上，微软的 <strong>邓力（Li Deng）</strong> 做 keynote。他在 keynote 里大声说出一个大胆的预言：<strong>“Bye bye MFCC”</strong>。他说 MFCC 会越来越少被使用，直到从我们的视野中完全消失。</li>
+<li>老师说，来看看他的预言是不是对的。现在看的是 2019 年的统计结果。邓力说了 bye bye MFCC，过了 5 年，看看现在的变化如何。</li>
+</ul>
+<p>统计结果（同样来自 INTERSPEECH’19、ICASSP’19、ASRU’19 超过 100 篇论文）：</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>声学特征</th>
+<th>比例</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>filter bank output</strong></td>
+<td><strong>75%</strong></td>
+</tr>
+<tr>
+<td><strong>MFCC</strong></td>
+<td><strong>18%</strong></td>
+</tr>
+<tr>
+<td>spectrogram / waveform / other</td>
+<td>其余很小的几块，图上挤在一起，约为个位数百分比</td>
+</tr>
+</tbody></table>
+</div><p>老师的解读：</p>
+<ul>
+<li><strong>有 75% 的人用 filter bank output 当作语音识别的输入。</strong></li>
+<li><strong>MFCC 现在只剩 18%。</strong></li>
+<li>spectrogram、waveform 用得真的很少。</li>
+<li>所以可以说，<strong>filter bank output 已经取代 MFCC，成为语音识别的主流输入。</strong></li>
+<li>为什么？老师说，今天可以少做一些步骤：不必再做 DCT，也不必再加 delta、delta-delta 之类的特征（这些这里不讲）。现在不需要那些东西，<strong>直接用 filter bank 的输出就足够了</strong>。深度学习模型有能力自己从较原始的 filter bank 特征里学到需要的表示，所以不必再做 MFCC 后面那些去相关、压缩的步骤。</li>
+</ul>
+<hr />
+<h2 id="5-训练语音识别需要多少数据">5. 训练语音识别需要多少数据</h2>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/15_how_much_data.webp" alt="英文语音语料与图像数据集按 16 kHz 换算后的时长对比" /></p>
+<p>接下来：要训练语音识别系统，输入声音信号、输出文字，就需要<strong>声音跟文字之间的对应关系</strong>。</p>
+<ul>
+<li>不只需要收集大量声音信号，这些声音信号<strong>都还要有文字的标注</strong>，才有办法做语音识别。</li>
+<li>问题是：<strong>到底需要多少有文字标注的声音信号，才足够训练一个语音识别系统？</strong></li>
+</ul>
+<p>老师列举了一些英文上常用来训练语音识别系统的语料库（English corpora）：</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>语料 / 数据集</th>
+<th>时长</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>MNIST（换算成 16 kHz 语音）</td>
+<td>“49 min”</td>
+</tr>
+<tr>
+<td>CIFAR-10（换算成 16 kHz 语音）</td>
+<td>“2 hr 40 min”</td>
+</tr>
+<tr>
+<td><strong>TIMIT</strong></td>
+<td><strong>4 hr</strong></td>
+</tr>
+<tr>
+<td><strong>WSJ</strong>（Wall Street Journal）</td>
+<td><strong>80 hr</strong></td>
+</tr>
+<tr>
+<td><strong>Switchboard</strong></td>
+<td><strong>300 hr</strong></td>
+</tr>
+<tr>
+<td><strong>LibriSpeech</strong></td>
+<td><strong>960 hr</strong></td>
+</tr>
+<tr>
+<td><strong>Fisher</strong></td>
+<td><strong>2000 hr</strong></td>
+</tr>
+<tr>
+<td>ISLVRC（ImageNet，换算）</td>
+<td>“4096 hr”</td>
+</tr>
+<tr>
+<td>Google Voice Search [Chiu, et al., ICASSP, 2018]</td>
+<td>约 12000 多小时</td>
+</tr>
+<tr>
+<td>FB Video [Huang, et al., arXiv’19]</td>
+<td>超过 13000 小时</td>
+</tr>
+</tbody></table>
+</div><p><strong>TIMIT 与 LibriSpeech：</strong></p>
+<ul>
+<li>这些语料库里，语音语料中最小的是 <strong>TIMIT，只有 4 个小时</strong>。</li>
+<li>再来是 <strong>WSJ，80 个小时</strong>；<strong>Switchboard，300 个小时</strong>；<strong>LibriSpeech，960 个小时</strong>；<strong>Fisher，2000 个小时</strong>。</li>
+<li><strong>LibriSpeech 是免费的，在网络上就可以直接下载。</strong> 所以今天要做一个语音识别系统，从 <strong>960 个小时的 LibriSpeech 开始，是一个合理的起始点</strong>。</li>
+<li><strong>TIMIT 非常小，只有 4 个小时，它就是语音领域的 MNIST。</strong> 做图像的时候，想到什么新方法，都是先用 MNIST 做一下。TIMIT 非常小，可能十几分钟就可以跑完。</li>
+<li>TIMIT 的地位就有点像语音界的 MNIST：想到什么新方法，就先在 TIMIT 上试试看 work 不 work；在 TIMIT 上做起来了，再去试比较大的 corpus。</li>
+</ul>
+<p><strong>把图像数据集换算成语音时长：</strong></p>
+<p>老师说，有人可能会觉得 4 个小时很小。但如果把 MNIST 换算成语音，把 MNIST 当作一个语音 corpus 来看，它有多长？这个问题听起来很奇怪，下面来算。</p>
+<p><strong>MNIST：</strong></p>
+<ul>
+<li>把 MNIST 里所有图片的数值个数统计一下。</li>
+<li>图片大小是 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.7278em;vertical-align:-0.0833em;"></span><span class="mord">28</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">×</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">28</span></span></span></span>，黑白，所以每个像素 1 个通道；训练资料总共 <strong>60000</strong> 张。</li>
+</ul>
+<span class="katex-display"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.7278em;vertical-align:-0.0833em;"></span><span class="mord">28</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">×</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.7278em;vertical-align:-0.0833em;"></span><span class="mord">28</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">×</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.7278em;vertical-align:-0.0833em;"></span><span class="mord">1</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">×</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">60000</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.8389em;vertical-align:-0.1944em;"></span><span class="mord">47</span><span class="mord"><span class="mpunct">,</span></span><span class="mord">040</span><span class="mord"><span class="mpunct">,</span></span><span class="mord">000</span></span></span></span></span>
+<ul>
+<li>每一个像素就是一个数值，所以数据量是这么多。</li>
+<li>语音方面：采样率 16 kHz，<strong>每一秒钟有 16000 个 sample points</strong>，也就是 16000 个数字。</li>
+<li>把上面的数字除以 16000，当作一段 16 kHz 的声音来看：</li>
+</ul>
+<span class="katex-display"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:2.0074em;vertical-align:-0.686em;"></span><span class="mord"><span class="mopen nulldelimiter"></span><span class="mfrac"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.3214em;"><span style="top:-2.314em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord">16000</span></span></span><span style="top:-3.23em;"><span class="pstrut" style="height:3em;"></span><span class="frac-line" style="border-bottom-width:0.04em;"></span></span><span style="top:-3.677em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord">47</span><span class="mord"><span class="mpunct">,</span></span><span class="mord">040</span><span class="mord"><span class="mpunct">,</span></span><span class="mord">000</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.686em;"><span></span></span></span></span></span><span class="mclose nulldelimiter"></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord">2940</span><span class="mord text"><span class="mord"> </span><span class="mord cjk_fallback">秒</span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord">49</span><span class="mord text"><span class="mord"> </span><span class="mord cjk_fallback">分钟</span></span></span></span></span></span>
+<ul>
+<li>所以 MNIST 相当于 <strong>49 分钟</strong>的语音。它比 TIMIT 的 4 小时还要小。</li>
+</ul>
+<p><strong>CIFAR-10：</strong></p>
+<ul>
+<li>CIFAR-10 比 MNIST 大一点。图片大小 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.7278em;vertical-align:-0.0833em;"></span><span class="mord">32</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">×</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">32</span></span></span></span>，彩色，每个像素用 3 个数字（RGB）表示，训练资料 <strong>50000</strong> 张。</li>
+</ul>
+<span class="katex-display"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.7278em;vertical-align:-0.0833em;"></span><span class="mord">32</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">×</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.7278em;vertical-align:-0.0833em;"></span><span class="mord">32</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">×</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.7278em;vertical-align:-0.0833em;"></span><span class="mord">3</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">×</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">50000</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.8389em;vertical-align:-0.1944em;"></span><span class="mord">153</span><span class="mord"><span class="mpunct">,</span></span><span class="mord">600</span><span class="mord"><span class="mpunct">,</span></span><span class="mord">000</span></span></span></span></span>
+<ul>
+<li>除以 16 kHz，当作 16 kHz 的声音信号来看：</li>
+</ul>
+<span class="katex-display"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:2.0074em;vertical-align:-0.686em;"></span><span class="mord"><span class="mopen nulldelimiter"></span><span class="mfrac"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.3214em;"><span style="top:-2.314em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord">16000</span></span></span><span style="top:-3.23em;"><span class="pstrut" style="height:3em;"></span><span class="frac-line" style="border-bottom-width:0.04em;"></span></span><span style="top:-3.677em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord">153</span><span class="mord"><span class="mpunct">,</span></span><span class="mord">600</span><span class="mord"><span class="mpunct">,</span></span><span class="mord">000</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.686em;"><span></span></span></span></span></span><span class="mclose nulldelimiter"></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord">9600</span><span class="mord text"><span class="mord"> </span><span class="mord cjk_fallback">秒</span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord">2</span><span class="mord text"><span class="mord"> </span><span class="mord cjk_fallback">小时</span><span class="mord"> </span></span><span class="mord">40</span><span class="mord text"><span class="mord"> </span><span class="mord cjk_fallback">分钟</span></span></span></span></span></span>
+<ul>
+<li>所以相当于 <strong>2 小时 40 分钟</strong>的语音量。</li>
+</ul>
+<p><strong>结论：</strong> MNIST 和 CIFAR-10 其实都还比 TIMIT 更小一点。幻灯片上的时长加了双引号，代表它们<strong>其实不是语音 corpus</strong>，只是把这些数据集假想成声音信号时，相当于多少声音信号的数据量。</p>
+<p><strong>更大的数据：</strong></p>
+<ul>
+<li>图像上也有非常大的 corpus，例如 <strong>ImageNet（幻灯片写作 ISLVRC (ImageNet)）</strong>。把它换算成语音，有 <strong>4096 个小时</strong>那么多，比可以轻易下载的 LibriSpeech 还要大 4 倍左右。</li>
+<li>如果看大企业发表的文章：<ul>
+<li><strong>Google 的 Voice Search</strong>：文献里说用了 <strong>12000 多个小时</strong>有标注的声音信号进行训练。[Chiu, et al., ICASSP, 2018]</li>
+<li><strong>Facebook</strong>：用来识别 Facebook 上 video 的语音识别系统，用了<strong>超过 13000 个小时</strong>的声音信号。[Huang, et al., arXiv’19]</li>
+</ul>
+</li>
+<li>幻灯片注明：<em>The commercial systems use more than that ……</em></li>
+</ul>
+<p>老师特别说明：</p>
+<ul>
+<li>这些<strong>都只是文献上可以找到的结果</strong>。</li>
+<li>他听说，对这些大公司而言，<strong>真正拿来用在产品里的系统，训练资料是文献上所写的 10 倍到 20 倍以上</strong>。</li>
+<li>所以文献里用了 1 万小时，实际上用的资料量很有可能<strong>超过 20 万小时</strong>。这里呈现的是 paper 里的结果，实际上用的数据量可能远比 paper 里呈现的还要多 10 倍到 20 倍左右。</li>
+</ul>
+<hr />
+<h2 id="6-模型全景两种观点与五个将要介绍的模型">6. 模型全景：两种观点与五个将要介绍的模型</h2>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/16_two_points_of_views.webp" alt="从 Seq-to-seq 与 HMM 两种观点看语音识别模型" /></p>
+<p>接下来进入语音识别常用的模型。老师说，会从<strong>两个不同的观点</strong>来看待后面要讲的模型：</p>
+<ol>
+<li><strong>从 sequence-to-sequence model 的角度来看</strong>：从大家最熟知、拿来做很多任务的 seq2seq model 开始讲起，再看它是怎么一步一步被改造，以适应语音识别。</li>
+<li><strong>从 Hidden Markov Model（HMM）的角度讲起</strong>：看 HMM 和现有模型之间会有什么样的关联性。</li>
+</ol>
+<p>幻灯片标题是 <strong>Two Points of Views</strong>，左边是 Seq-to-seq 的示意图，右边是 HMM 的状态—时间格状图。图片来源注明：<strong>李琳山老师《數位語音處理概論》</strong>。</p>
+<p>老师说，这一讲因为时间有限，模型部分只能先开个头，具体内容留到后面几讲。</p>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/17_models_to_be_introduced.webp" alt="后续将介绍的五个模型" /></p>
+<p>老师分享 <strong>5 个模型</strong>：</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>模型</th>
+<th>出处</th>
+<th>备注</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>Listen, Attend, and Spell (LAS)</strong></td>
+<td>[Chorowski. et al., NIPS’15]</td>
+<td>目前比较常用</td>
+</tr>
+<tr>
+<td><strong>Connectionist Temporal Classification (CTC)</strong></td>
+<td>[Graves, et al., ICML’06]</td>
+<td>目前比较常用</td>
+</tr>
+<tr>
+<td><strong>RNN Transducer (RNN-T)</strong></td>
+<td>[Graves, ICML workshop’12]</td>
+<td>目前比较常用</td>
+</tr>
+<tr>
+<td><strong>Neural Transducer</strong></td>
+<td>[Jaitly, et al., NIPS’16]</td>
+<td>比较新</td>
+</tr>
+<tr>
+<td><strong>Monotonic Chunkwise Attention (MoChA)</strong></td>
+<td>[Chiu, et al., ICLR’18]</td>
+<td>比较新</td>
+</tr>
+</tbody></table>
+</div><ul>
+<li>前三个模型（LAS、CTC、RNN-T）是<strong>目前比较常用</strong>的模型。</li>
+<li>后两个（Neural Transducer、MoChA）是<strong>比较新</strong>的模型，会稍微介绍一下。</li>
+<li>老师说，这一讲的时间恐怕讲不完第一个模型，之后还要请助教讲作业。所以本讲在介绍模型的具体内容之前，先看 2019 年的大趋势：大家最爱用的模型是什么。</li>
+</ul>
+<hr />
+<h2 id="7-2019-年文献里大家常用哪种模型">7. 2019 年文献里大家常用哪种模型</h2>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/18_model_statistics_2019.webp" alt="2019 年论文中语音识别模型的使用比例" /></p>
+<p>2019 年的大趋势：</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>模型</th>
+<th>比例</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>LAS</strong></td>
+<td><strong>40%</strong></td>
+</tr>
+<tr>
+<td><strong>CTC</strong></td>
+<td><strong>24%</strong></td>
+</tr>
+<tr>
+<td><strong>HMM-hybrid</strong></td>
+<td><strong>15%</strong></td>
+</tr>
+<tr>
+<td><strong>LAS + CTC</strong></td>
+<td><strong>11%</strong></td>
+</tr>
+<tr>
+<td><strong>RNN-T</strong></td>
+<td><strong>10%</strong></td>
+</tr>
+</tbody></table>
+</div><p>老师的解读：</p>
+<ul>
+<li><strong>40% 的论文用 LAS。</strong> LAS 实际上是什么？<strong>它就是你所知道的那个 sequence-to-sequence model。</strong> 如果脑中浮现一个 seq2seq model，就是那一个。LAS 是大家最知道、最熟悉的，所以难怪用得最广。</li>
+<li><strong>24% 用 CTC。</strong></li>
+<li><strong>有趣的是，LAS + CTC 这样的想法也有一席之地，占 11%。</strong></li>
+<li><strong>RNN-T 可能是未来的发展趋势</strong>，不过目前文献上没有那么多（10%）。老师说后面会花不少时间讲 RNN-T，因为它可能是未来非常重要的方向。</li>
+<li><strong>15% 是 HMM-hybrid。</strong> 老师强调：这里的 HMM <strong>并不是单独的 HMM，而是 HMM 加上深度学习</strong>的混合系统。</li>
+<li>今天做语音识别，几乎没有不用深度学习的。大概从 <strong>2013 年</strong>开始，用深度学习的越来越多。</li>
+<li>一开始还会区分：这边是传统方法在发表，那边是深度学习在发表；深度学习那边人很多，传统方法那边就没有那么多。</li>
+<li>不过现在，已经找不到不用深度学习的语音识别论文了。虽然不是说传统方法完全消失，但 HMM-hybrid 这一块仍然把深度学习加在里面，占 15%。</li>
+</ul>
+<p>这就是 2019 年文献上的大趋势。本讲到此结束，具体模型从下一讲开始展开。</p>
+<hr />
+<h2 id="8-核心直觉与工程经验">8. 核心直觉与工程经验</h2>
+<ol>
+<li><p><strong>语音识别是一个序列到序列的问题，而且输入通常比输出长得多。</strong> 声音被表示成长度 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.1389em;">T</span></span></span></span>、维度 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6944em;"></span><span class="mord mathnormal">d</span></span></span></span> 的向量序列，文字被表示成长度 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.109em;">N</span></span></span></span>、共有 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.2222em;">V</span></span></span></span> 种的 token 序列，并且 <strong>Usually <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.7224em;vertical-align:-0.0391em;"></span><span class="mord mathnormal" style="margin-right:0.1389em;">T</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">&gt;</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.109em;">N</span></span></span></span></strong>。后面做下采样、对齐，都和这个长度差有关。</p>
+</li>
+<li><p><strong>选输出单位，本质是在“语言学成本、词表大小、声音—符号对应难度、未登录词能力”之间取舍。</strong></p>
+<ul>
+<li><strong>Phoneme</strong>：和声音的对应最明确，识别相对容易，但<strong>必须有词典</strong>，而且需要语言学家给出音素集合和发音标注；不同文献对音素数目的说法也不一致。</li>
+<li><strong>Grapheme</strong>：<strong>Lexicon free</strong>，换一个新语言时最直接；还可能拼出训练中没见过的词。代价是字母和声音的对应更复杂（同一个 /k/ 可能写成 K 或 C），模型要更强，而且可能<strong>拼错字</strong>。英文 grapheme 集合至少要加空白，通常还会加标点，这样模型可以顺便输出标点。</li>
+<li><strong>Word</strong>：英文词边界清楚，但 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.2222em;">V</span></span></span></span> 通常大于 10 万；中文没有空白，词边界本身就不好定。黏着语（如土耳其语）可以不断加后缀造新词，<strong>词表无法穷举</strong>，用 word 不明智。</li>
+<li><strong>Morpheme</strong>：比词小、比字母大的最小有意义单位，能兼顾新词和词表大小。难点是“一个语言有哪些 morpheme”：靠语言学家，或靠统计高频片段，而统计结果并不保证就是真正的 morpheme。</li>
+<li><strong>Byte（UTF-8）</strong>：最彻底的 language independent，<span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.2222em;">V</span></span></span></span> 永远是 256，同一套系统可以输出不同语言的文字。</li>
+</ul>
+</li>
+<li><p><strong>2019 年的经验分布可以作为默认起点，但不是定律。</strong> 输出单位里 grapheme 最多（41%），其次 phoneme（32%）；声学特征里 <strong>filter bank output 已经是主流（75%）</strong>，MFCC 降到 18%；模型里 LAS（典型的带注意力 seq2seq）最多（40%），CTC 24%，HMM-hybrid 仍有 15%，RNN-T 当时只有 10% 但被老师看作未来方向。</p>
+</li>
+<li><p><strong>不要直接拿原始波形做识别。</strong> 听起来一样的声音，waveform 可以差很多。先做 DFT 得到 spectrogram，内容和声音的对应清楚得多，人甚至能靠训练去读频谱。再经过按人耳特性设计的 filter bank，并<strong>取 log</strong>。log 在信号处理里很重要，实际系统很少不取 log。</p>
+</li>
+<li><p><strong>分帧参数要记住这组常用值：</strong> 采样率 <strong>16 kHz</strong>，窗长 <strong>25 ms</strong>（400 个采样点），帧移 <strong>10 ms</strong>，相邻窗重叠，<strong>1 秒约 100 帧</strong>。相邻帧非常相似，这是后面用下采样减少计算量的依据。直接把 400 个采样点当特征可以做，但不推荐。</p>
+</li>
+<li><p><strong>MFCC 是在 filter bank 之后再做 DCT 得到的。</strong> 深度学习兴起后，模型可以直接吃 filter bank 输出，不必再做 DCT 和 delta 特征，所以 filter bank 取代了 MFCC。2014 年邓力提出 “Bye bye MFCC”，到 2019 年的统计里这个趋势已经很明显，但 MFCC 并没有完全消失。</p>
+</li>
+<li><p><strong>训练数据必须是“声音 + 文字标注”成对出现。</strong> 做实验时，<strong>TIMIT（4 小时）相当于语音界的 MNIST</strong>，适合先验证新方法；真正起步做系统，免费的 <strong>LibriSpeech（960 小时）</strong> 是合理起点。按 16 kHz 把像素数换算成时长，MNIST 只有约 49 分钟，CIFAR-10 约 2 小时 40 分钟，都比 TIMIT 还短。工业界论文里的一万多小时，老师听说产品系统实际可能再用上 10 到 20 倍。</p>
+</li>
+<li><p><strong>输出不一定是文字。</strong> 同一个“听声音”的框架，可以直接输出词向量、翻译结果、意图标签或槽位标签。做对话系统时，把识别和意图分类、槽填充合成一个模型，是文献里已经常见的做法。</p>
+</li>
+<li><p><strong>看模型时准备两套语言：</strong> 一套是大家熟悉的 <strong>seq2seq</strong>，LAS 就是它；另一套是传统语音识别的 <strong>HMM</strong>。后面的 CTC、RNN-T、Neural Transducer、MoChA，都可以放在这两种观点下来理解。HMM-hybrid 指的是 HMM 加上深度学习，不是完全不用神经网络的老系统。</p>
+</li>
+</ol>
+<hr />
+<h2 id="9-公式与数字核对--口播勘误">9. 公式与数字核对 / 口播勘误</h2>
+<h3 id="公式与数字核对">公式与数字核对</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>项目</th>
+<th>核对结果</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>输入 / 输出</td>
+<td>声音：长度 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.1389em;">T</span></span></span></span>、维度 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6944em;"></span><span class="mord mathnormal">d</span></span></span></span> 的向量序列；文字：长度 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.109em;">N</span></span></span></span>、<span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.2222em;">V</span></span></span></span> 种 token 的序列；Usually <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.7224em;vertical-align:-0.0391em;"></span><span class="mord mathnormal" style="margin-right:0.1389em;">T</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">&gt;</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.109em;">N</span></span></span></span></td>
+</tr>
+<tr>
+<td>Phoneme 例子</td>
+<td>W AH N P AH N CH M AE N → one punch man（一拳超人）</td>
+</tr>
+<tr>
+<td>词典</td>
+<td>cat → K AE T；good → G UH D；man → M AE N；one → W AH N；punch → P AH N CH</td>
+</tr>
+<tr>
+<td>英文 grapheme</td>
+<td>one_punch_man，<span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.109em;">N</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">13</span></span></span></span>，<span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.2222em;">V</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.7778em;vertical-align:-0.0833em;"></span><span class="mord">26</span><span class="mord">+</span><span class="mclose">?</span></span></span></span>（26 个字母 + 空白 + 可选标点）</td>
+</tr>
+<tr>
+<td>中文 grapheme</td>
+<td>“一”“拳”“超”“人”，<span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.109em;">N</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">4</span></span></span></span>，<span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.2222em;">V</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">≈</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">4000</span></span></span></span>；中文不需要 space</td>
+</tr>
+<tr>
+<td>英文 word</td>
+<td>one punch man，<span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.109em;">N</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">3</span></span></span></span>，usually <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.7224em;vertical-align:-0.0391em;"></span><span class="mord mathnormal" style="margin-right:0.2222em;">V</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">&gt;</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">100</span></span></span></span>K</td>
+</tr>
+<tr>
+<td>中文 word</td>
+<td>“一拳”“超人”，<span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.109em;">N</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">2</span></span></span></span>，<span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.2222em;">V</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span></span><span class="base"><span class="strut" style="height:0.6944em;"></span><span class="mclose">???</span></span></span></span></td>
+</tr>
+<tr>
+<td>土耳其语长词</td>
+<td>幻灯片写 70 characters。按字符逐个计数，该词长度为 <strong>70</strong>，与幻灯片一致</td>
+</tr>
+<tr>
+<td>Byte</td>
+<td>UTF-8 下 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.2222em;">V</span></span></span></span> is always 256；引用 [Li, et al., ICASSP’19]</td>
+</tr>
+<tr>
+<td>Token 统计</td>
+<td>grapheme 41% + phoneme 32% + morpheme 17% + word 10% = 100%</td>
+</tr>
+<tr>
+<td>分帧</td>
+<td>window 25 ms，shift 10 ms，16 kHz 时 25 ms = 400 sample points；1 s → 100 frames</td>
+</tr>
+<tr>
+<td>特征维度</td>
+<td>原始采样 400 维；39-dim MFCC；80-dim filter bank output</td>
+</tr>
+<tr>
+<td>特征流程</td>
+<td>Waveform → DFT → spectrogram → filter bank → log → DCT → MFCC</td>
+</tr>
+<tr>
+<td>特征统计</td>
+<td>filter bank output 75%，MFCC 18%，其余为 spectrogram、waveform、other 的小扇区</td>
+</tr>
+<tr>
+<td>MNIST 换算</td>
+<td><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.7278em;vertical-align:-0.0833em;"></span><span class="mord">28</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">×</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.7278em;vertical-align:-0.0833em;"></span><span class="mord">28</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">×</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.7278em;vertical-align:-0.0833em;"></span><span class="mord">1</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">×</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">60000</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.8389em;vertical-align:-0.1944em;"></span><span class="mord">47</span><span class="mord"><span class="mpunct">,</span></span><span class="mord">040</span><span class="mord"><span class="mpunct">,</span></span><span class="mord">000</span></span></span></span>；<span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord">47</span><span class="mord"><span class="mpunct">,</span></span><span class="mord">040</span><span class="mord"><span class="mpunct">,</span></span><span class="mord">000/16000</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">2940</span></span></span></span> 秒 = 49 分钟</td>
+</tr>
+<tr>
+<td>CIFAR-10 换算</td>
+<td><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.7278em;vertical-align:-0.0833em;"></span><span class="mord">32</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">×</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.7278em;vertical-align:-0.0833em;"></span><span class="mord">32</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">×</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.7278em;vertical-align:-0.0833em;"></span><span class="mord">3</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">×</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">50000</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.8389em;vertical-align:-0.1944em;"></span><span class="mord">153</span><span class="mord"><span class="mpunct">,</span></span><span class="mord">600</span><span class="mord"><span class="mpunct">,</span></span><span class="mord">000</span></span></span></span>；<span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord">153</span><span class="mord"><span class="mpunct">,</span></span><span class="mord">600</span><span class="mord"><span class="mpunct">,</span></span><span class="mord">000/16000</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">9600</span></span></span></span> 秒 = 2 小时 40 分钟</td>
+</tr>
+<tr>
+<td>语音语料</td>
+<td>TIMIT 4 hr，WSJ 80 hr，Switchboard 300 hr，LibriSpeech 960 hr，Fisher 2000 hr</td>
+</tr>
+<tr>
+<td>ImageNet 换算</td>
+<td>“4096 hr”，约为 LibriSpeech 960 hr 的 4 倍多，与口播“大 4 倍”一致</td>
+</tr>
+<tr>
+<td>模型统计</td>
+<td>LAS 40% + CTC 24% + HMM-hybrid 15% + LAS + CTC 11% + RNN-T 10% = 100%</td>
+</tr>
+</tbody></table>
+</div><h3 id="口播与转写勘误">口播与转写勘误</h3>
+<p>本地语音转写把不少专有名词识别错了，笔记已按幻灯片和上下文改正：</p>
+<ul>
+<li>“语音面试 / 语音辨试 / 云音面视”等，均为 <strong>语音识别（Speech Recognition）</strong>。</li>
+<li>“风铃 / phonny / 风ing / 风ny”等，均为 <strong>Phoneme（音素）</strong>。</li>
+<li>“graphffing / graing / bray / gray”等，均为 <strong>Grapheme（字素）</strong>。</li>
+<li>“morphphy / mophy / moing”等，均为 <strong>Morpheme（词素）</strong>。</li>
+<li>“拜 / by”在 byte 一段中指 <strong>byte（字节）</strong>。</li>
+<li>“NFCCC / NNCC / NLCC / MLCC / MCC”等，均为 <strong>MFCC</strong>。</li>
+<li>“fe / spectro”在特征流程中指 <strong>DFT</strong> 与 <strong>spectrogram</strong>。</li>
+<li>“list / 听力 / ten”在数据一段中，分别指 <strong>TIMIT</strong> 和图像数据集；“miss”指 <strong>MNIST</strong>。</li>
+<li>“sequ to sequence”指 <strong>sequence-to-sequence</strong>；“HNN / HN”指 <strong>HMM</strong>；“RNT / RNNP”指 <strong>RNN-T</strong>；“list / LAS / AS”在模型一段指 <strong>LAS</strong>。</li>
+<li>文章标题口播只清楚听到 recognition，幻灯片完整标题是 <strong>Whither Speech Recognition?</strong></li>
+<li>作者口播被转成 “JRP ZPs”，幻灯片是 <strong>J. R. Pierce</strong>。</li>
+<li>土耳其语例子里，老师特别说明后缀中的字母不是普通的 s，而是土耳其语特殊字母 <strong>ş</strong>（leş）。</li>
+<li>特征饼图上 spectrogram、waveform、other 三块很小，百分比标签挤在一起，只能看出都是个位数；正文以幻灯片清楚标出的 <strong>75%</strong> 和 <strong>18%</strong> 为准，不把那三个小标签强行对应成精确数字。</li>
+<li>Google Voice Search 与 FB Video 的柱状图没有印出具体小时数。口播为 Google <strong>12000 多个小时</strong>、Facebook <strong>超过 13000 个小时</strong>；横轴画到 14000。</li>
+<li>槽填充幻灯片的输出是两行：第一行 NA NA NA &lt;LOC&gt;，第二行 NA &lt;TIME&gt; &lt;TIME&gt;。口播说这句话里有若干个词，并直接输出同样数目的 token；以画面上的 7 个标签为准。</li>
+<li>本讲视频在模型比例饼图处结束，没有单独的参考文献讲解画面；幻灯片 PDF 中后续页面属于这个系列后面几讲的内容，不纳入本讲。</li>
+</ul>
+</article>
+ <div class="adjacent"><a href="../01-course-overview/">上一节 <strong>课程总览</strong></a><a href="../03-asr-2-las/">下一节 <strong>Listen, Attend, Spell →</strong></a></div>
+ </div><aside class="rail"><div><h3><svg aria-hidden="true" class="lucide lucide-list" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M3 5h.01" /> <path d="M3 12h.01" /> <path d="M3 19h.01" /> <path d="M8 5h13" /> <path d="M8 12h13" /> <path d="M8 19h13" /> </svg>本节目录</h3><nav class="toc" aria-label="本节目录"><a href="#目录">目录</a><a href="#1-开场50-年前语音识别曾被当成骗钱的题目">1. 开场：50 年前，语音识别曾被当成“骗钱”的题目</a><a href="#2-语音识别的输入与输出向量序列与-token-序列">2. 语音识别的输入与输出：向量序列与 token 序列</a><a href="#3-输出-token-的各种选择">3. 输出 token 的各种选择</a><a href="#4-输入声学特征">4. 输入：声学特征</a><a href="#5-训练语音识别需要多少数据">5. 训练语音识别需要多少数据</a><a href="#6-模型全景两种观点与五个将要介绍的模型">6. 模型全景：两种观点与五个将要介绍的模型</a><a href="#7-2019-年文献里大家常用哪种模型">7. 2019 年文献里大家常用哪种模型</a><a href="#8-核心直觉与工程经验">8. 核心直觉与工程经验</a><a href="#9-公式与数字核对--口播勘误">9. 公式与数字核对 / 口播勘误</a></nav>
+ <a class="more" href="../"><svg aria-hidden="true" class="lucide lucide-library" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="m16 6 4 14" /> <path d="M12 6v14" /> <path d="M8 8v12" /> <path d="M4 4v16" /> </svg>系列全部课时</a></div></aside></div>
+ <button id="top" aria-label="返回页首" hidden><svg aria-hidden="true" class="lucide lucide-arrow-up" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="m5 12 7-7 7 7" /> <path d="M12 19V5" /> </svg></button>
+ <dialog id="zoom" aria-label="查看大图"><button aria-label="关闭大图"><svg aria-hidden="true" class="lucide lucide-x" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M18 6 6 18" /> <path d="m6 6 12 12" /> </svg></button><img alt=""></dialog></main>
+<footer class="wrap"><div><b>ML Notes</b> · 李宏毅课程学习笔记</div><div><a class="" href="https://speech.ee.ntu.edu.tw/~hylee/" target="_blank" rel="noopener noreferrer">李宏毅主页</a> <a class="" href="https://vangong1999.github.io/ai-inference/" target="_blank" rel="noopener noreferrer">AI Inference</a> <a class="" href="https://github.com/VanGong1999/hung-yi-lee-learning-notes" target="_blank" rel="noopener noreferrer">GitHub <svg aria-hidden="true" class="lucide lucide-arrow-up-right" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M7 7h10v10" /> <path d="M7 17 17 7" /> </svg></a></div></footer>
+<dialog id="searchBox" aria-label="搜索课程"><div class="search-box"><svg aria-hidden="true" class="lucide lucide-search" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="m21 21-4.34-4.34" /> <circle cx="11" cy="11" r="8" /> </svg><input type="search" autocomplete="off" placeholder="搜课程、概念或关键词" aria-label="搜索关键词" autofocus><button aria-label="关闭搜索"><svg aria-hidden="true" class="lucide lucide-x" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M18 6 6 18" /> <path d="m6 6 12 12" /> </svg></button></div><div class="results"></div></dialog>
+</body></html>

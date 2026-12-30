@@ -733,5 +733,503 @@
         "icon": "database-zap"
       }
     ]
+  },
+  {
+    "slug": "dlhlp-2020",
+    "title": "人类语言处理深度学习",
+    "en": "DLHLP 2020",
+    "level": "进阶",
+    "source": "https://speech.ee.ntu.edu.tw/~hylee/dlhlp/2020-spring.php",
+    "blurb": "从语音识别、合成与分离，读到 BERT 家族与各类自然语言处理任务。",
+    "audience": "了解深度学习基础，希望系统学习语音处理和自然语言处理的读者。",
+    "guide": "先看第 1 讲建立全课地图。第 2 至 8 讲走完语音识别，再进入声音转换、分离、合成与语者验证。第 17 讲之后转向文字任务、BERT 家族，以及问答、解析和对话。",
+    "tags": [
+      "语音识别",
+      "语音合成",
+      "BERT"
+    ],
+    "lessons": [
+      {
+        "folder": "01-course-overview",
+        "number": "01",
+        "title": "课程总览",
+        "intro": "这门课为什么不叫自然语言处理？先看文字与语音为何各占一半，再用一张图把识别、合成、分离、转换和文字任务收成六种模型。",
+        "keywords": "课程目标、六种模型与人类语言处理",
+        "videos": [
+          "nER51ZyJaCQ"
+        ],
+        "pdfs": [
+          "https://speech.ee.ntu.edu.tw/~tlkagk/courses/DLHLP20/Introduction%20(v9).pdf"
+        ],
+        "resourceNote": "",
+        "icon": "graduation-cap"
+      },
+      {
+        "folder": "02-asr-1-overview",
+        "number": "02",
+        "title": "语音识别概览",
+        "intro": "一段声音怎样变成一串文字？从 token 选择、声学特征和标注数据入手，先建立语音识别的输入输出，再预告后面会拆开的模型。",
+        "keywords": "ASR 输入输出、token 与声学特征",
+        "videos": [
+          "AIKu43goh-8"
+        ],
+        "pdfs": [
+          "https://speech.ee.ntu.edu.tw/~tlkagk/courses/DLHLP20/ASR%20(v12).pdf"
+        ],
+        "resourceNote": "第 2 至 4 讲共用这份语音识别讲义。",
+        "icon": "audio-lines"
+      },
+      {
+        "folder": "03-asr-2-las",
+        "number": "03",
+        "title": "Listen, Attend, Spell",
+        "intro": "为什么语音识别里的序列到序列不能直接照搬翻译模型？拆开 Listener、Attention 和 Speller，跟着一次解码看注意力怎样对准声音。",
+        "keywords": "LAS、注意力与自回归解码",
+        "videos": [
+          "BdUeBa6NbXA"
+        ],
+        "pdfs": [
+          "https://speech.ee.ntu.edu.tw/~tlkagk/courses/DLHLP20/ASR%20(v12).pdf"
+        ],
+        "resourceNote": "第 2 至 4 讲共用这份语音识别讲义。",
+        "icon": "ear"
+      },
+      {
+        "folder": "04-asr-3-ctc-rnnt",
+        "number": "04",
+        "title": "CTC、RNN-T 与更多模型",
+        "intro": "用户希望边说边出字，LAS 为什么做不到？对照 CTC、RNA、RNN-T、Neural Transducer 和 MoChA，看在线识别如何一边听一边输出。",
+        "keywords": "CTC、RNN-T 与在线识别",
+        "videos": [
+          "CGuLuBaLIeI"
+        ],
+        "pdfs": [
+          "https://speech.ee.ntu.edu.tw/~tlkagk/courses/DLHLP20/ASR%20(v12).pdf"
+        ],
+        "resourceNote": "第 2 至 4 讲共用这份语音识别讲义。",
+        "icon": "workflow"
+      },
+      {
+        "folder": "05-asr-4-hmm",
+        "number": "05",
+        "title": "HMM 与传统语音识别",
+        "intro": "深度学习普及前，语音识别怎样把声音对到文字？从 HMM 的声学模型出发，再看 Tandem 和 DNN-HMM Hybrid 如何把神经网络接进旧系统。",
+        "keywords": "HMM、Tandem 与 Hybrid（选读）",
+        "videos": [
+          "XWTGY_PNABo"
+        ],
+        "pdfs": [
+          "https://speech.ee.ntu.edu.tw/~tlkagk/courses/DLHLP20/ASR2%20(v6).pdf"
+        ],
+        "resourceNote": "第 5 至 7 讲共用这份语音识别进阶讲义。本讲为选读。",
+        "icon": "waypoints"
+      },
+      {
+        "folder": "06-asr-5-alignment",
+        "number": "06",
+        "title": "HMM、CTC 与 RNN-T 的对齐",
+        "intro": "CTC 和 RNN-T 为什么不能直接写出整句概率？先穷举所有合法对齐，再在格子图上比较三种模型各自允许哪些路径。",
+        "keywords": "对齐、Trellis 与合法路径（选读）",
+        "videos": [
+          "5SSVra6IJY4"
+        ],
+        "pdfs": [
+          "https://speech.ee.ntu.edu.tw/~tlkagk/courses/DLHLP20/ASR2%20(v6).pdf"
+        ],
+        "resourceNote": "第 5 至 7 讲共用这份语音识别进阶讲义。本讲为选读。",
+        "icon": "git-compare"
+      },
+      {
+        "folder": "07-asr-6-rnnt-training",
+        "number": "07",
+        "title": "RNN-T 训练",
+        "intro": "所有合法对齐的分数要怎样加总？用前向后向算法看 RNN-T 如何高效求和、求梯度，再比较 LAS、CTC 与 RNN-T 的训练和解码。",
+        "keywords": "前向后向、RNN-T 训练与解码（选读）",
+        "videos": [
+          "L519dCHUCog"
+        ],
+        "pdfs": [
+          "https://speech.ee.ntu.edu.tw/~tlkagk/courses/DLHLP20/ASR2%20(v6).pdf"
+        ],
+        "resourceNote": "第 5 至 7 讲共用这份语音识别进阶讲义。本讲为选读。",
+        "icon": "sigma"
+      },
+      {
+        "folder": "08-asr-7-lm",
+        "number": "08",
+        "title": "语音识别中的语言模型",
+        "intro": "识别模型已经能出字，为什么还要外接语言模型？从 N-gram 走到神经语言模型，再比较 Shallow Fusion、Deep Fusion 与 Cold Fusion。",
+        "keywords": "N-gram、神经语言模型与融合方法",
+        "videos": [
+          "dymfkWtVUdo"
+        ],
+        "pdfs": [
+          "https://speech.ee.ntu.edu.tw/~tlkagk/courses/DLHLP20/ASR3.pdf"
+        ],
+        "resourceNote": "",
+        "icon": "languages"
+      },
+      {
+        "folder": "09-vc-1-disentangle",
+        "number": "09",
+        "title": "声音转换与特征解耦",
+        "intro": "怎样把一句话换成另一个人的声音，却保住原来在说什么？按平行与非平行数据分开，看特征解耦如何拆开内容和说话人信息。",
+        "keywords": "Voice Conversion 与 Feature Disentangle",
+        "videos": [
+          "Jj6blc8UijY"
+        ],
+        "pdfs": [
+          "https://speech.ee.ntu.edu.tw/~tlkagk/courses/DLHLP20/Voice%20Conversion%20(v3).pdf"
+        ],
+        "resourceNote": "第 9、10 讲共用这份声音转换讲义。",
+        "icon": "audio-waveform"
+      },
+      {
+        "folder": "10-vc-2-cyclegan-stargan",
+        "number": "10",
+        "title": "CycleGAN 与 StarGAN",
+        "intro": "特征解耦训练时并没有真正做过转换，怎么办？先看第二阶段训练，再对照不拆特征、直接改声音的 CycleGAN 与 StarGAN。",
+        "keywords": "第二阶段训练、CycleGAN 与 StarGAN",
+        "videos": [
+          "JUWVuF2ucTk"
+        ],
+        "pdfs": [
+          "https://speech.ee.ntu.edu.tw/~tlkagk/courses/DLHLP20/Voice%20Conversion%20(v3).pdf"
+        ],
+        "resourceNote": "第 9、10 讲共用这份声音转换讲义。",
+        "icon": "repeat"
+      },
+      {
+        "folder": "11-ss-1-dc-pit",
+        "number": "11",
+        "title": "Deep Clustering 与 PIT",
+        "intro": "两个人同时说话时，模型怎样把声音拆开？从鸡尾酒会效应和 SI-SDR 出发，理解置换问题，以及 Deep Clustering 与 PIT 两种解法。",
+        "keywords": "语音分离、置换问题、Deep Clustering 与 PIT",
+        "videos": [
+          "tovg5ZxNgIo"
+        ],
+        "pdfs": [
+          "https://speech.ee.ntu.edu.tw/~tlkagk/courses/DLHLP20/SP%20(v3).pdf"
+        ],
+        "resourceNote": "第 11、12 讲共用这份语音分离讲义。",
+        "icon": "users"
+      },
+      {
+        "folder": "12-ss-2-tasnet",
+        "number": "12",
+        "title": "TasNet 语音分离",
+        "intro": "分离能不能直接在波形上做？拆开 TasNet 的编码器、分离器和解码器，再看 Conv-TasNet 为何能替代 LSTM 版本。",
+        "keywords": "TasNet、Conv-TasNet 与时域分离",
+        "videos": [
+          "G0O1A7lONSY"
+        ],
+        "pdfs": [
+          "https://speech.ee.ntu.edu.tw/~tlkagk/courses/DLHLP20/SP%20(v3).pdf"
+        ],
+        "resourceNote": "第 11、12 讲共用这份语音分离讲义。",
+        "icon": "waves"
+      },
+      {
+        "folder": "13-tts-1-tacotron",
+        "number": "13",
+        "title": "Tacotron 语音合成",
+        "intro": "文字怎样一步步变成声音？从拼接与参数合成走到 Tacotron，看注意力如何把字符对齐到频谱，再交给声码器还原波形。",
+        "keywords": "语音合成、Tacotron 与声码器接口",
+        "videos": [
+          "DMxKeHW8KdM"
+        ],
+        "pdfs": [
+          "https://speech.ee.ntu.edu.tw/~tlkagk/courses/DLHLP20/TTS%20(v4).pdf"
+        ],
+        "resourceNote": "第 13、14 讲共用这份语音合成讲义。",
+        "icon": "mic"
+      },
+      {
+        "folder": "14-tts-2-more-than-tacotron",
+        "number": "14",
+        "title": "超越 Tacotron",
+        "intro": "Tacotron 还会读错、漏词或念不长句，问题出在哪？对照注意力约束、FastSpeech、说话人嵌入和风格控制，看合成系统怎样变得更稳、更可控。",
+        "keywords": "FastSpeech、GST 与可控语音合成",
+        "videos": [
+          "Eau1Fr2x86Y"
+        ],
+        "pdfs": [
+          "https://speech.ee.ntu.edu.tw/~tlkagk/courses/DLHLP20/TTS%20(v4).pdf"
+        ],
+        "resourceNote": "第 13、14 讲共用这份语音合成讲义。",
+        "icon": "sliders-horizontal"
+      },
+      {
+        "folder": "15-speaker-verification",
+        "number": "15",
+        "title": "语者验证",
+        "intro": "系统怎样判断“这是不是同一个人在说话”？从识别与验证的差别入手，看声纹特征、打分方式和错误接受与拒绝如何一起评估。",
+        "keywords": "Speaker Verification、声纹与评估指标",
+        "videos": [
+          "z3yvxvyP-lE"
+        ],
+        "pdfs": [
+          "https://speech.ee.ntu.edu.tw/~tlkagk/courses/DLHLP20/Speaker%20(v3).pdf"
+        ],
+        "resourceNote": "",
+        "icon": "scan-search"
+      },
+      {
+        "folder": "16-vocoder",
+        "number": "16",
+        "title": "神经声码器",
+        "intro": "频谱已经生成，为什么还要单独训练声码器？从相位重建的困难出发，对照 WaveNet、FFTNet、WaveRNN 与 WaveGlow 如何把声学特征还原成波形。",
+        "keywords": "WaveNet、WaveRNN、WaveGlow 与相位重建",
+        "videos": [
+          "6g2aPc0ol2Y"
+        ],
+        "pdfs": [
+          "https://docs.google.com/presentation/d/1HlX_RXu3mMnJSgcs9s7eV2roJLYRlw_nU9S0ayYlNpI/export/pdf"
+        ],
+        "resourceNote": "本讲由助教许博竣讲授。官网未列独立 PDF，以下为课程使用的讲义幻灯片。",
+        "icon": "volume-2"
+      },
+      {
+        "folder": "17-nlp-overview",
+        "number": "17",
+        "title": "NLP 任务概览",
+        "intro": "文字任务看起来五花八门，模型其实能收成几类？按输入输出形态建立分类框架，再沿着标注、生成、问答和对话把主流 NLP 任务串起来。",
+        "keywords": "NLP 任务分类、GLUE 与对话系统",
+        "videos": [
+          "tFBrqPPxWzE"
+        ],
+        "pdfs": [
+          "https://speech.ee.ntu.edu.tw/~tlkagk/courses/DLHLP20/TaskShort%20(v9).pdf"
+        ],
+        "resourceNote": "",
+        "icon": "library"
+      },
+      {
+        "folder": "18-bert-intro-finetune",
+        "number": "18",
+        "title": "BERT 简介与微调",
+        "intro": "同一个预训练模型怎样接到分类、抽取和问答上？从静态词向量走到上下文表示，再比较 Fine-tune、特征提取和 Adapter。",
+        "keywords": "预训练、Fine-tune、Adapter 与下游任务",
+        "videos": [
+          "1_gRK9EIQpc"
+        ],
+        "pdfs": [
+          "https://speech.ee.ntu.edu.tw/~tlkagk/courses/DLHLP20/BERT%20train%20(v8).pdf"
+        ],
+        "resourceNote": "第 18、19 讲共用这份 BERT 讲义。",
+        "icon": "book-open-text"
+      },
+      {
+        "folder": "19-bert-family",
+        "number": "19",
+        "title": "BERT 家族",
+        "intro": "BERT 之后为什么一下子出现这么多亲戚？对照 ELMo、GPT、XLNet、MASS、BART、UniLM 和 ELECTRA，分清它们各自改了哪一种预训练目标。",
+        "keywords": "ELMo、GPT、XLNet、BART 与 ELECTRA",
+        "videos": [
+          "Bywo7m6ySlk"
+        ],
+        "pdfs": [
+          "https://speech.ee.ntu.edu.tw/~tlkagk/courses/DLHLP20/BERT%20train%20(v8).pdf"
+        ],
+        "resourceNote": "第 18、19 讲共用这份 BERT 讲义。",
+        "icon": "sparkles"
+      },
+      {
+        "folder": "20-gpt3",
+        "number": "20",
+        "title": "GPT-3",
+        "intro": "一个大到像从暗黑大陆走出来的模型，到底强在哪里？从 GPT-3 的规模、上下文学习和少样本表现入手，看它怎样在不改参数的情况下完成新任务。",
+        "keywords": "GPT-3、上下文学习与少样本能力",
+        "videos": [
+          "DOG1L9lvsDY"
+        ],
+        "pdfs": [
+          "https://speech.ee.ntu.edu.tw/~tlkagk/courses/DLHLP20/GPT3%20(v6).pdf"
+        ],
+        "resourceNote": "",
+        "icon": "brain-circuit"
+      },
+      {
+        "folder": "21-multilingual-bert",
+        "number": "21",
+        "title": "多语言 BERT",
+        "intro": "只用英文标注训练，模型为什么也能做中文任务？看 Multilingual BERT 如何共享多语言表示，以及零样本跨语言迁移为什么会发生。",
+        "keywords": "Multilingual BERT 与跨语言迁移",
+        "videos": [
+          "8rDN1jUI82g"
+        ],
+        "pdfs": [
+          "https://speech.ee.ntu.edu.tw/~tlkagk/courses/DLHLP20/Multi%20(v2).pdf"
+        ],
+        "resourceNote": "",
+        "icon": "languages"
+      },
+      {
+        "folder": "22-audio-bert-1",
+        "number": "22",
+        "title": "Audio BERT（上）",
+        "intro": "BERT 的掩码预测能不能搬到语音上？从语音自监督出发，看 Mockingjay 如何重建被遮住的频谱，以及它和文本 BERT 的差别。",
+        "keywords": "Mockingjay、语音自监督与 Audio BERT",
+        "videos": [
+          "NN9Q9Jhtvvg"
+        ],
+        "pdfs": [
+          "https://docs.google.com/presentation/d/1nToP2wYYTWG7b70CRZdaXfygADm-btSeMKWZkS4y7c0/export/pdf"
+        ],
+        "resourceNote": "本讲由助教刘廷纬讲授。官网未列独立 PDF，以下为课程使用的讲义幻灯片。",
+        "icon": "audio-lines"
+      },
+      {
+        "folder": "23-audio-bert-2",
+        "number": "23",
+        "title": "Audio BERT（下）",
+        "intro": "语音版 BERT 还能怎样变小、变清楚？前半看 AALBERT 如何压缩参数，后半拆开重建损失下的自注意力，分辨哪些头在看音素、哪些头在看说话人。",
+        "keywords": "AALBERT 与语音自注意力分析",
+        "videos": [
+          "0KNvAYb1emQ"
+        ],
+        "pdfs": [
+          "https://docs.google.com/presentation/d/1peS8IOo7kabESZwiWJLJFCsEXhjXFi8G0ep098DCd5c/export/pdf",
+          "https://docs.google.com/presentation/d/13OnBS148PHkjv9qh9NzFcIUvGVMFeDzJ_gow3x4Ql5A/export/pdf"
+        ],
+        "resourceNote": "本讲由助教纪伯翰、杨书文讲授。官网未列独立 PDF，以下为课程使用的两份讲义幻灯片。",
+        "icon": "audio-waveform"
+      },
+      {
+        "folder": "24-nar-seq-gen",
+        "number": "24",
+        "title": "非自回归序列生成",
+        "intro": "如果一次生成整句，速度会快很多，为什么还这么难？从多模态问题出发，看 Fertility、知识蒸馏、迭代精炼和插入式模型怎样补上非自回归的缺口。",
+        "keywords": "NAT、多模态问题与迭代精炼",
+        "videos": [
+          "jvyKmU4OM3c"
+        ],
+        "pdfs": [
+          "https://docs.google.com/presentation/d/1lnXSxPL3hZQ_OHyV_Lksz3UcOmPyiDqC1eg29Q5IAr0/export/pdf"
+        ],
+        "resourceNote": "本讲由助教庄永松讲授。官网未列独立 PDF，以下为课程使用的讲义幻灯片。",
+        "icon": "zap"
+      },
+      {
+        "folder": "25-style-transfer-unsupervised",
+        "number": "25",
+        "title": "文本风格迁移与无监督任务",
+        "intro": "没有成对数据时，怎样改写句子风格？从文本风格迁移出发，看同一套思路如何推广到无监督摘要、翻译和语音识别。",
+        "keywords": "风格迁移与无监督摘要、翻译、识别",
+        "videos": [
+          "WROBoprE0js"
+        ],
+        "pdfs": [
+          "https://speech.ee.ntu.edu.tw/~tlkagk/courses/DLHLP20/UnsupervisedNLP%20(v2).pdf"
+        ],
+        "resourceNote": "",
+        "icon": "pen-line"
+      },
+      {
+        "folder": "26-coreference-resolution",
+        "number": "26",
+        "title": "指代消解",
+        "intro": "句子里的“他”“这家公司”到底指向谁？把指代消解拆成提及检测和聚类，看端到端模型如何给每个提及找到先行词。",
+        "keywords": "Coreference Resolution 与提及聚类",
+        "videos": [
+          "2BemmceHKOU"
+        ],
+        "pdfs": [
+          "https://speech.ee.ntu.edu.tw/~tlkagk/courses/DLHLP20/Coref%20(v2).pdf"
+        ],
+        "resourceNote": "",
+        "icon": "link"
+      },
+      {
+        "folder": "27-constituency-parsing",
+        "number": "27",
+        "title": "成分句法分析",
+        "intro": "一句话里哪些连续片段能组成一个单位？对照图表方法和转移方法，看分类器、CKY 和栈操作如何长出一棵句法树。",
+        "keywords": "Constituency Parsing、CKY 与转移系统",
+        "videos": [
+          "pHQ2lcDgoFs"
+        ],
+        "pdfs": [
+          "https://speech.ee.ntu.edu.tw/~tlkagk/courses/DLHLP20/ParsingC%20(v2).pdf"
+        ],
+        "resourceNote": "",
+        "icon": "git-fork"
+      },
+      {
+        "folder": "28-dependency-parsing",
+        "number": "28",
+        "title": "依存句法分析",
+        "intro": "如果不画短语树，怎样表示词和词之间的依存关系？从有向弧和树约束出发，看分类打分、图算法和转移系统如何找出依存树。",
+        "keywords": "Dependency Parsing 与依存树",
+        "videos": [
+          "9erBrs-VIqc"
+        ],
+        "pdfs": [
+          "https://speech.ee.ntu.edu.tw/~tlkagk/courses/DLHLP20/ParsingD%20(v2).pdf"
+        ],
+        "resourceNote": "",
+        "icon": "share-2"
+      },
+      {
+        "folder": "29-qa-1",
+        "number": "29",
+        "title": "问答系统（上）",
+        "intro": "问答系统到底在回答什么？先按答案形态和知识来源给任务分类，再看抽取式、生成式和知识库问答各自需要怎样的模型。",
+        "keywords": "问答任务分类、答案形态与知识来源",
+        "videos": [
+          "gRfTfXCe3LA"
+        ],
+        "pdfs": [
+          "https://speech.ee.ntu.edu.tw/~tlkagk/courses/DLHLP20/QA%20(v12).pdf"
+        ],
+        "resourceNote": "第 29、30 讲共用这份问答讲义。",
+        "icon": "circle-help"
+      },
+      {
+        "folder": "30-qa-2",
+        "number": "30",
+        "title": "问答系统（下）",
+        "intro": "简单匹配、多跳推理和对话式问答，难点分别在哪？沿着问题难度往下走，再判断榜单超过人类是否等于模型真的会答题。",
+        "keywords": "Match and Extract、多跳推理与对话问答",
+        "videos": [
+          "h_Lptoq8spQ"
+        ],
+        "pdfs": [
+          "https://speech.ee.ntu.edu.tw/~tlkagk/courses/DLHLP20/QA%20(v12).pdf"
+        ],
+        "resourceNote": "第 29、30 讲共用这份问答讲义。",
+        "icon": "message-circle-question"
+      },
+      {
+        "folder": "31-controllable-chatbot",
+        "number": "31",
+        "title": "可控聊天机器人",
+        "intro": "聊天机器人为什么会说出无趣或不合身份的话？从回复生成的常见问题入手，看如何用额外条件控制语气、个性和内容。",
+        "keywords": "可控回复生成与聊天机器人",
+        "videos": [
+          "mk6v2raVGfk"
+        ],
+        "pdfs": [
+          "https://speech.ee.ntu.edu.tw/~tlkagk/courses/DLHLP20/Chatbot%20(v6).pdf"
+        ],
+        "resourceNote": "",
+        "icon": "bot"
+      },
+      {
+        "folder": "32-dialogue-state-tracking",
+        "number": "32",
+        "title": "对话状态追踪",
+        "intro": "订餐厅时，系统怎样记住人数、时间和地点？把对话状态追踪看成问答，看模型如何从多轮对话里抽出每个槽位的当前值。",
+        "keywords": "Dialogue State Tracking 与槽位问答",
+        "videos": [
+          "tRDF_w700Uw"
+        ],
+        "pdfs": [
+          "https://speech.ee.ntu.edu.tw/~tlkagk/courses/DLHLP20/DSTQA%20(v6).pdf"
+        ],
+        "resourceNote": "",
+        "icon": "clipboard-list"
+      }
+    ]
   }
 ]

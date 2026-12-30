@@ -1,0 +1,893 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Audio BERT（上） · 李宏毅机器学习笔记</title><meta name="description" content="BERT 的掩码预测能不能搬到语音上？从语音自监督出发，看 Mockingjay 如何重建被遮住的频谱，以及它和文本 BERT 的差别。">
+<link rel="canonical" href="https://vangong1999.github.io/hung-yi-lee-learning-notes/courses/dlhlp-2020/22-audio-bert-1/"><link rel="icon" href="../../../assets/book.svg">
+<script>try{if(localStorage.getItem("lee:theme")==="dark")document.documentElement.dataset.theme="dark"}catch{}</script>
+<link rel="stylesheet" href="../../../assets/katex.css">
+<link rel="stylesheet" href="../../../assets/site.css">
+<script defer src="../../../assets/index.js"></script><script defer src="../../../assets/app.js"></script>
+</head>
+<body data-base="../../../" data-path="courses/dlhlp-2020/22-audio-bert-1/">
+<a class="skip" href="#main">跳至正文</a>
+<header class="top"><div class="wrap bar">
+<a href="../../../" class="brand"><img src="../../../assets/book.svg" width="36" height="36" alt="">ML Notes</a>
+<nav><a href="../../../" >课程总览</a><a href="../../../lessons/" aria-current="page">课时索引</a><a href="../../../history/" >学习记录</a><a href="../../../about/" >关于</a></nav>
+<div class="actions"><button type="button" data-search aria-label="搜索课时"><svg aria-hidden="true" class="lucide lucide-search" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="m21 21-4.34-4.34" /> <circle cx="11" cy="11" r="8" /> </svg></button><button id="theme" aria-label="切换深浅模式"><svg aria-hidden="true" class="lucide lucide-moon" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401" /> </svg><svg aria-hidden="true" class="lucide lucide-sun" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <circle cx="12" cy="12" r="4" /> <path d="M12 2v2" /> <path d="M12 20v2" /> <path d="m4.93 4.93 1.41 1.41" /> <path d="m17.66 17.66 1.41 1.41" /> <path d="M2 12h2" /> <path d="M20 12h2" /> <path d="m6.34 17.66-1.41 1.41" /> <path d="m19.07 4.93-1.41 1.41" /> </svg></button><a class="github" href="https://github.com/VanGong1999/hung-yi-lee-learning-notes" target="_blank" rel="noopener noreferrer"><svg aria-hidden="true" class="lucide lucide-github" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M15 22v-4a4.8 4.8 0 0 0-1-3.5c3 0 6-2 6-5.5.08-1.25-.27-2.48-1-3.5.28-1.15.28-2.35 0-3.5 0 0-1 0-3 1.5-2.64-.5-5.36-.5-8 0C6 2 5 2 5 2c-.3 1.15-.3 2.35 0 3.5A5.403 5.403 0 0 0 4 9c0 3.5 3 5.5 6 5.5-.39.49-.68 1.05-.85 1.65-.17.6-.22 1.23-.15 1.85v4" /> <path d="M9 18c-4.51 2-5-2-7-2" /> </svg><span>GitHub</span></a></div>
+</div></header>
+<main id="main" class="wrap"><div class="progress"></div><div class="crumb"><a href="../../../">课程总览</a><svg aria-hidden="true" class="lucide lucide-chevron-right" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="m9 18 6-6-6-6" /> </svg><a href="../">人类语言处理深度学习</a></div>
+ <div class="reading"><div class="column">
+ <section class="lesson-head"><small class="eyebrow">第 22 讲 <i></i> 54 张配图</small><h1>Audio BERT（上）</h1><p>BERT 的掩码预测能不能搬到语音上？从语音自监督出发，看 Mockingjay 如何重建被遮住的频谱，以及它和文本 BERT 的差别。</p>
+ <div class="buttons"><a href="#notes" class="btn primary"><svg aria-hidden="true" class="lucide lucide-book-open" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M12 7v14" /> <path d="M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z" /> </svg>阅读笔记</a>
+ <a class="btn" href="https://www.youtube.com/watch?v=NN9Q9Jhtvvg" target="_blank" rel="noopener noreferrer"><svg aria-hidden="true" class="lucide lucide-youtube" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M2.5 17a24.12 24.12 0 0 1 0-10 2 2 0 0 1 1.4-1.4 49.56 49.56 0 0 1 16.2 0A2 2 0 0 1 21.5 7a24.12 24.12 0 0 1 0 10 2 2 0 0 1-1.4 1.4 49.55 49.55 0 0 1-16.2 0A2 2 0 0 1 2.5 17" /> <path d="m10 15 5-3-5-3z" /> </svg>YouTube 原课<svg aria-hidden="true" class="lucide lucide-arrow-up-right" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M7 7h10v10" /> <path d="M7 17 17 7" /> </svg></a>
+ <a class="btn" href="https://docs.google.com/presentation/d/1nToP2wYYTWG7b70CRZdaXfygADm-btSeMKWZkS4y7c0/export/pdf" target="_blank" rel="noopener noreferrer"><svg aria-hidden="true" class="lucide lucide-file-text" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z" /> <path d="M14 2v5a1 1 0 0 0 1 1h5" /> <path d="M10 9H8" /> <path d="M16 13H8" /> <path d="M16 17H8" /> </svg>讲义 PDF<svg aria-hidden="true" class="lucide lucide-arrow-up-right" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M7 7h10v10" /> <path d="M7 17 17 7" /> </svg></a></div><p class="resource">本讲由助教刘廷纬讲授。官网未列独立 PDF，以下为课程使用的讲义幻灯片。</p>
+ 
+ </section>
+ <details class="mobile-toc"><summary>本节目录</summary><nav class="toc" aria-label="本节目录"><a href="#1-语音上的自监督学习是什么">1. 语音上的自监督学习是什么</a><a href="#2-方法地图两大流派再加上-bert-风格">2. 方法地图：两大流派，再加上 BERT 风格</a><a href="#3-对比预测损失cpc-及其变体">3. 对比预测损失：CPC 及其变体</a><a href="#4-重建损失apc-及其变体">4. 重建损失：APC 及其变体</a><a href="#5-bert-风格的语音预训练">5. BERT 风格的语音预训练</a><a href="#6-mockingjay直接在声学帧上做-bert">6. Mockingjay：直接在声学帧上做 BERT</a><a href="#7-怎样接到下游任务">7. 怎样接到下游任务</a><a href="#8-实验结果">8. 实验结果</a><a href="#9-回到方法地图并引出-tera">9. 回到方法地图，并引出 TERA</a><a href="#10-小结辅助任务决定模型学到什么">10. 小结：辅助任务决定模型学到什么</a><a href="#11-mockingjay-还能做什么">11. Mockingjay 还能做什么</a><a href="#12-对抗攻击与-mockingjay-防御">12. 对抗攻击与 Mockingjay 防御</a><a href="#13-另外两个延伸以及总结">13. 另外两个延伸，以及总结</a><a href="#14-核心直觉与工程经验">14. 核心直觉与工程经验</a><a href="#15-公式与数字核对--口播勘误">15. 公式与数字核对 / 口播勘误</a></nav></details>
+ <div id="notes" class="tools"><b>课堂笔记</b><button id="mark" aria-pressed="false"><svg aria-hidden="true" class="lucide lucide-circle-check" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <circle cx="12" cy="12" r="10" /> <path d="m9 12 2 2 4-4" /> </svg><span>标为已读</span></button><button data-font="-1" aria-label="缩小字号">A−</button><button data-font="1" aria-label="放大字号">A+</button><button id="print" aria-label="打印或另存为 PDF" title="打印或另存为 PDF"><svg aria-hidden="true" class="lucide lucide-printer" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2" /> <path d="M6 9V3a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v6" /> <rect x="6" y="14" width="12" height="8" rx="1" /> </svg></button></div>
+ <article><ul>
+<li><strong>课程</strong>：Deep Learning for Human Language Processing（DLHLP 2020），台湾大学</li>
+<li><strong>讲者</strong>：助教劉廷緯同学</li>
+<li><strong>视频</strong>：<a href="https://www.youtube.com/watch?v=NN9Q9Jhtvvg">https://www.youtube.com/watch?v=NN9Q9Jhtvvg</a></li>
+<li><strong>时长</strong>：51:41</li>
+<li><strong>主题</strong>：语音自监督学习全景，重点是把 BERT 搬到语音上的 <strong>Mockingjay（Audio BERT）</strong>，以及 TERA、对抗防御等延伸</li>
+</ul>
+<p>本讲把当时语音自监督学习的方法分成三大流派来讲：<strong>对比预测损失（Contrastive Predictive Losses）</strong>、<strong>重建损失（Reconstruction Losses）</strong>，以及本讲重点 <strong>BERT 风格的掩码预训练</strong>。讲者说这一讲大约会介绍二十多个相关方法，并逐一说明它们的直觉、结构和实验设置。</p>
+<hr />
+<h2 id="1-语音上的自监督学习是什么">1. 语音上的自监督学习是什么</h2>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_01.webp" alt="语音自监督学习：用大量无标注语音预训练，再帮助有监督的 ASR" /></p>
+<p><strong>监督学习</strong>需要成对标注数据。以语音识别为例，输入是人类语音 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mord mathnormal">x</span></span></span></span>，输出是文字转录 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.625em;vertical-align:-0.1944em;"></span><span class="mord mathnormal" style="margin-right:0.0359em;">y</span></span></span></span>（例如 “Tell me the weather”），系统就是 ASR，背后的应用包括小布（Xiao-Bu）、Siri、Alexa 这类语音助手。</p>
+<p><strong>自监督学习</strong>的精神是：</p>
+<ol>
+<li>手上有<strong>大量没有标注的人类语音</strong> <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.7519em;"></span><span class="mord"><span class="mord mathnormal">x</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.7519em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">′</span></span></span></span></span></span></span></span></span></span></span></span>。</li>
+<li>用这些语音<strong>预训练</strong>一个模型，让它从无标注数据里获得知识。</li>
+<li>再把这个预训练模型接到下游的 ASR（或其他语音任务）上，使它比“只用成对标注数据训练”更好。</li>
+</ol>
+<p>图中特别标出：<strong>预训练模型是在下游任务上被评估的</strong>。也就是说，自监督预训练本身没有标签，好坏要看它能不能让后面的有监督系统变强。</p>
+<hr />
+<h2 id="2-方法地图两大流派再加上-bert-风格">2. 方法地图：两大流派，再加上 BERT 风格</h2>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_02.webp" alt="语音自监督方法总览：对比预测损失与重建损失" /></p>
+<p>一开始主要分成两大类，像两个门派：</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>流派</th>
+<th>代表</th>
+<th>损失类型</th>
+<th>来源</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>Contrastive Predictive Losses</strong></td>
+<td>CPC、wav2vec、Bidir CPC、Modified CPC</td>
+<td>对比式（contrastive）</td>
+<td>CPC、Bidir CPC 来自 DeepMind；wav2vec、Modified CPC 来自 Facebook</td>
+</tr>
+<tr>
+<td><strong>Reconstruction Losses</strong></td>
+<td>APC、Multi-Target APC、DeCoAR、Autoencoder、Audio2Vec、Phase</td>
+<td>重建式（reconstruction）</td>
+<td>APC、Multi-Target APC 来自 MIT；DeCoAR 来自 Amazon；Autoencoder、Audio2Vec、Phase 来自 Google</td>
+</tr>
+</tbody></table>
+</div><p>后面还会加入第三类 <strong>BERT-Style</strong>，以及实验室正在做的 TERA。</p>
+<hr />
+<h2 id="3-对比预测损失cpc-及其变体">3. 对比预测损失：CPC 及其变体</h2>
+<h3 id="31-cpccontrastive-predictive-coding">3.1 CPC（Contrastive Predictive Coding）</h3>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_03.webp" alt="CPC：用上下文向量预测未来帧，并区分正负样本" /></p>
+<p><strong>CPC</strong> 的直觉是：<strong>把时间上相近的表示拉近，把时间上相距较远（或不属于同一句）的表示推远。</strong></p>
+<p>结构分两层：</p>
+<ol>
+<li><strong>Encoder Network</strong>：一个 <strong>5 层卷积神经网络（CNN）</strong>，扫过一排声音帧 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6389em;vertical-align:-0.2083em;"></span><span class="mord"><span class="mord mathnormal">x</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mathnormal mtight">t</span><span class="mbin mtight">−</span><span class="mord mtight">3</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.2083em;"><span></span></span></span></span></span></span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord"><span class="mord mathnormal">x</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mathnormal mtight">t</span><span class="mbin mtight">−</span><span class="mord mtight">2</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.2083em;"><span></span></span></span></span></span></span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="minner">…</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord"><span class="mord mathnormal">x</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mathnormal mtight">t</span><span class="mbin mtight">+</span><span class="mord mtight">4</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.2083em;"><span></span></span></span></span></span></span></span></span></span>，得到局部编码 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mord mathnormal" style="margin-right:0.044em;">z</span></span></span></span>。</li>
+<li><strong>Context Network</strong>：一层 <strong>门控循环单元（GRU）</strong>，再把这些 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mord mathnormal" style="margin-right:0.044em;">z</span></span></span></span> 编码成上下文向量 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.5806em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal">c</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.2806em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">t</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span>。</li>
+</ol>
+<p>训练时，用当前的 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.5806em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal">c</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.2806em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">t</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span> 去<strong>预测未来</strong>的 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6389em;vertical-align:-0.2083em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.044em;">z</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:-0.044em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mathnormal mtight">t</span><span class="mbin mtight">+</span><span class="mord mtight">1</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.2083em;"><span></span></span></span></span></span></span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.044em;">z</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:-0.044em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mathnormal mtight">t</span><span class="mbin mtight">+</span><span class="mord mtight">2</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.2083em;"><span></span></span></span></span></span></span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.044em;">z</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:-0.044em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mathnormal mtight">t</span><span class="mbin mtight">+</span><span class="mord mtight">3</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.2083em;"><span></span></span></span></span></span></span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.044em;">z</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:-0.044em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mathnormal mtight">t</span><span class="mbin mtight">+</span><span class="mord mtight">4</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.2083em;"><span></span></span></span></span></span></span></span></span></span>。预测不是回归出未来帧本身，而是判断：这个未来向量是不是和当前上下文<strong>属于同一句</strong>。</p>
+<ul>
+<li>训练时会随机采样一些<strong>假的</strong>未来向量当负样本。</li>
+<li>若红色的上下文和某个蓝色向量来自同一句，就希望它们在向量空间里<strong>越近越好</strong>。</li>
+<li>若来自不同句子，或者是同一个说话人但讲的是不同内容，就希望它们<strong>离得越远越好</strong>。</li>
+</ul>
+<p>讲者提到，这种对比目标有数学上的解释：<strong>它在最大化两者之间的互信息（mutual information）</strong>。</p>
+<p>最终要学到的是上下文向量 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.5806em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal">c</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.2806em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">t</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span>。CPC 原文的重要实验是 <strong>音素分类（Phone Classification）</strong> 和 <strong>说话人分类（Speaker Classification）</strong>。这两个设定后来成了比较标准的评测，后面很多工作都拿来和它比。CPC 本身也做过图像、文字等非语音任务，本讲只聚焦语音。</p>
+<h3 id="32-wav2vec把-cpc-接到-asr">3.2 wav2vec：把 CPC 接到 ASR</h3>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_04.webp" alt="wav2vec：用 CPC 式表示替换声学特征，改进有监督 ASR" /></p>
+<p>CPC 原文没有做 ASR，只做了分类。<strong>Facebook 的 wav2vec</strong> 把 CPC 学到的表示拿来当 ASR 的输入，<strong>替换原本的声学特征</strong>。</p>
+<p>和 CPC 相比，结构上的差别是：上下文网络从 1 层 GRU 换成了 <strong>9 层 CNN</strong>，编码器仍是 5 层 CNN。损失仍然是 CPC 那一套对比预测。</p>
+<p>贡献写在幻灯片上：<strong>自监督预训练被证明可以改进有监督 ASR</strong>。重要实验是 <strong>WSJ / TIMIT 上的 ASR</strong>。</p>
+<h3 id="33-bidir-cpc双向上下文">3.3 Bidir CPC：双向上下文</h3>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_05.webp" alt="Bidir CPC：前向与后向 CPC 拼接，得到双向上下文" /></p>
+<p>CPC 是<strong>单向</strong>的，只从过去看未来。<strong>DeepMind 的 Bidir CPC（bidirectional CPC）</strong> 在原来的前向 CPC 之外，再加一个<strong>后向</strong>版本：</p>
+<ul>
+<li>右边是 <strong>Forward</strong>，从过去预测未来；</li>
+<li>左边是 <strong>Backward</strong>，从未来预测过去；</li>
+<li>两边的 CNN 和循环网络是分开的；</li>
+<li>推理时把前向和后向的上下文 <strong>concat</strong> 起来。</li>
+</ul>
+<p>这和文字上的 <strong>ELMo</strong> 很像：ELMo 也是把前向、后向语言模型的隐状态拼在一起。Bidir CPC 同样用于 ASR。</p>
+<p>幻灯片上的贡献：</p>
+<ul>
+<li><strong>双向上下文 + ASR</strong>；</li>
+<li>从大量无标注数据（<strong>8000 小时</strong>）学到的表示，可以改进 <strong>out-of-domain</strong> 的迁移，包括不同数据集、跨语言。</li>
+</ul>
+<p>重要实验是 <strong>LibriSpeech 上的 ASR</strong>。</p>
+<h3 id="34-modified-cpc三处结构改进">3.4 Modified CPC：三处结构改进</h3>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_06.webp" alt="Modified CPC 的三项改动" /></p>
+<p><strong>Facebook 的 Modified CPC</strong> 针对原始 CPC 做了三处修改，实验后效果比原来更好：</p>
+<ol>
+<li>把原来的 <strong>batch normalization</strong> 改成 <strong>channel-wise normalization</strong>；</li>
+<li>把线性的 <strong>prediction layer</strong> 换成 <strong>Transformer layer</strong>；</li>
+<li>把上下文网络里的 <strong>GRU</strong> 换成 <strong>LSTM</strong>。</li>
+</ol>
+<p>重要实验是 <strong>音素分类</strong>。</p>
+<p>到这里，对比预测这一支的四个方法讲完：CPC、wav2vec、Bidir CPC、Modified CPC。</p>
+<hr />
+<h2 id="4-重建损失apc-及其变体">4. 重建损失：APC 及其变体</h2>
+<h3 id="41-apc语音版的语言模型">4.1 APC：语音版的语言模型</h3>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_07.webp" alt="APC：把文字语言模型改成预测下一帧声学特征" /></p>
+<p><strong>APC（Autoregressive Predictive Coding，MIT）</strong> 的想法更直接：文字上可以做语言模型，输入 word<span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.4511em;vertical-align:-0.15em;"></span><span class="mord"><span></span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">1</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span> 预测 word<span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.4511em;vertical-align:-0.15em;"></span><span class="mord"><span></span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span>，下一步输入 word<span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.4511em;vertical-align:-0.15em;"></span><span class="mord"><span></span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span> 预测 word<span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.4511em;vertical-align:-0.15em;"></span><span class="mord"><span></span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">3</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span>。语音版就是：</p>
+<ul>
+<li>输入第 1 帧，输出第 2 帧；</li>
+<li>下一步输入第 2 帧，输出第 3 帧；</li>
+<li>以此类推。</li>
+</ul>
+<p>也就是 <strong>用过去的帧重建未来的帧</strong>。</p>
+<p>实现上，把文字语言模型最后的 <strong>softmax 分类层换成回归层</strong>，因为要还原的是连续的声学帧，而不是词表上的类别。</p>
+<p>APC 同样用 <strong>音素分类和说话人分类</strong> 来验证学到的表示好不好。</p>
+<h3 id="42-multi-target-apc同时预测未来和过去">4.2 Multi-Target APC：同时预测未来和过去</h3>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_08.webp" alt="Multi-Target APC：前向预测未来，并用辅助 RNN 重建过去" /></p>
+<p><strong>Multi-Target APC（MIT）</strong> 是同一批作者对 APC 的改良。原来的 APC 只有前向。这里在时刻 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6151em;"></span><span class="mord mathnormal">t</span></span></span></span> 的隐状态 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8444em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal">h</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.2806em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">t</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span> 上加两个目标：</p>
+<ol>
+<li><strong>预测未来</strong>：根据当前及之前的输入，预测 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6984em;vertical-align:-0.0833em;"></span><span class="mord mathnormal">t</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">1</span></span></span></span> 及之后的帧；</li>
+<li><strong>重建过去</strong>：把 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8444em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal">h</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.2806em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">t</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span> 当作另一个辅助 RNN 的初始状态，从过去的方向一路重建 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6984em;vertical-align:-0.0833em;"></span><span class="mord mathnormal">t</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">−</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.8389em;vertical-align:-0.1944em;"></span><span class="mord">3</span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord mathnormal">t</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">−</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.8389em;vertical-align:-0.1944em;"></span><span class="mord">2</span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord mathnormal">t</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">−</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">1</span></span></span></span> 等过去的帧。幻灯片上辅助 RNN 的输入从 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6389em;vertical-align:-0.2083em;"></span><span class="mord"><span class="mord mathnormal">x</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mathnormal mtight">t</span><span class="mbin mtight">−</span><span class="mord mtight">4</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.2083em;"><span></span></span></span></span></span></span></span></span></span> 一带开始。</li>
+</ol>
+<p>用意是：表示里<strong>不仅要记得未来的信息，也要记得过去的信息</strong>。两个目标都用重建损失，和 APC 一样。讲者说，<strong>同时用过去和未来两个目标来训练，可以提升模型效能</strong>。</p>
+<h3 id="43-decoarapc-加上-elmo-的双向性">4.3 DeCoAR：APC 加上 ELMo 的双向性</h3>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_09.webp" alt="DeCoAR：双向 LSTM 编码后，重建一段窗口内的声学帧" /></p>
+<p><strong>DeCoAR</strong> 是 <strong>Deep Contextualized Acoustic Representations</strong> 的缩写，来自 Amazon。它把 <strong>APC 的重建目标</strong>和 <strong>ELMo 的双向性</strong>合在一起。</p>
+<p>做法：</p>
+<ol>
+<li>输入一串声学特征（图中是 filterbank feature）；</li>
+<li>经过多层 <strong>前向 LSTM</strong> 和 <strong>后向 LSTM</strong>，得到两个方向的表示；</li>
+<li>像 ELMo 一样把它们 <strong>concat</strong>；</li>
+<li>一次重建一个窗口里的帧，例如从 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.5806em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal">x</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.2806em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">t</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span> 到 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6389em;vertical-align:-0.2083em;"></span><span class="mord"><span class="mord mathnormal">x</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3283em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mathnormal mtight">t</span><span class="mbin mtight">+</span><span class="mord mathnormal mtight" style="margin-right:0.0715em;">K</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.2083em;"><span></span></span></span></span></span></span></span></span></span>；</li>
+<li>从时间步 0 一路扫到最后一个时间步，把所有位置都重建一遍。</li>
+</ol>
+<p>所以 DeCoAR 仍然是 <strong>reconstruction-based</strong> 的方法，只是上下文是双向的。重要实验是 <strong>WSJ / LibriSpeech 上的 ASR</strong>。</p>
+<h3 id="44-autoencoder-与-phase瓶颈重建">4.4 Autoencoder 与 Phase：瓶颈重建</h3>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_10.webp" alt="Autoencoder 与 Phase：用 ASR 编码器加 TTS 解码器做重建" /></p>
+<p>另外三篇重建方法都来自 <strong>Google</strong>：Autoencoder、Audio2Vec、Phase。</p>
+<p><strong>Autoencoder</strong> 和 <strong>Phase</strong> 结构很像：</p>
+<ul>
+<li>输入声学特征 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mord mathnormal">x</span></span></span></span>，经过编码器压成隐表示；</li>
+<li>解码器用 <strong>WaveNet</strong>，把隐表示还原回输入；</li>
+<li>对输入和重建结果计算重建损失。</li>
+</ul>
+<p>差别在重建目标：</p>
+<ul>
+<li><strong>Autoencoder</strong> 还原的是原来的声学特征（例如 mel / 频谱类特征）；</li>
+<li><strong>Phase</strong> 还原的是 <strong>相位（phase）</strong>。</li>
+</ul>
+<p>通过不同的重建目标，中间的瓶颈表示会保留对语音有意义的信息，再拿去帮助下游任务。</p>
+<p>讲者指出，这个架构和很多 <strong>语音转换（voice conversion）</strong> 很像：语音转换也常用 <strong>ASR encoder + TTS decoder</strong> 的自编码器，中间再加约束。Google 这组自编码器同样有不同的约束变化。Autoencoder 的重要实验是音素分类；Phase 的重要实验是线性分类。</p>
+<h3 id="45-audio2vec语音版的-word2vec">4.5 Audio2Vec：语音版的 Word2Vec</h3>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_11.webp" alt="Audio2Vec：CBoW、Skip-gram 与 Temporal gap 三个任务" /></p>
+<p><strong>Audio2Vec（Google）</strong> 是 <strong>Word2Vec 的语音版</strong>。熟悉 NLP 的话，Word2Vec 有两种经典任务，这里都换成对声学帧操作：</p>
+<ol>
+<li><strong>CBoW</strong>：看过去的帧和未来的帧，<strong>预测中间这一块</strong>。</li>
+<li><strong>Skip-gram</strong>：编码中间的帧，再<strong>解码出左右两边</strong>过去和未来的帧。</li>
+<li>另外提出第三个任务 <strong>Temporal gap</strong>：随机让编码器看两段音频，<strong>预测它们之间隔了多少时间</strong>。</li>
+</ol>
+<p>这三个任务主要训练的是<strong>编码器</strong>。学好的编码器可以拿来初始化 ASR 的编码器，或者从中抽取表示给下游用。重要实验是线性分类。</p>
+<p>到这里，对比预测和重建损失两大类都讲完了。接下来进入本讲重点：<strong>BERT 怎样用到语音上</strong>。</p>
+<hr />
+<h2 id="5-bert-风格的语音预训练">5. BERT 风格的语音预训练</h2>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_12.webp" alt="BERT 风格方法地图：vq-wav2vec、SLU BERT，以及四个直接做掩码重建的工作" /></p>
+<p>BERT 用在语音上的做法也很多。地图右侧分成几块：</p>
+<ul>
+<li><strong>vq-wav2vec → vq-wav2vec-FT</strong>（Facebook）：从对比预测这一支延伸出来，先把语音离散化，再训练文字版 BERT。</li>
+<li><strong>SLU BERT</strong>（阿里巴巴）：夹在中间，既不完全属于对比，也不完全属于重建，而且<strong>需要标签</strong>。</li>
+<li>紫色框里的四个工作：<strong>Speech XLNet</strong>（腾讯）、<strong>Speech Encoder</strong>（Amazon）、<strong>MPC</strong>（滴滴出行）、<strong>Mockingjay</strong>（李宏毅实验室）。它们把 BERT 的掩码思想直接用在连续声学特征上。</li>
+</ul>
+<h3 id="51-复习-bert">5.1 复习 BERT</h3>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_13.webp" alt="BERT：掩码语言模型，用 Transformer 编码器预测被遮住的词" /></p>
+<p><strong>BERT（Bidirectional Encoder Representations from Transformers）</strong> 是 Google 提出的 NLP 预训练方法，发表时在 <strong>11 个 SOTA</strong> 任务上取得当时最好结果。</p>
+<p>核心训练任务是 <strong>Masked LM（掩码语言模型）</strong>，也就是完形填空：</p>
+<ul>
+<li>输入一个句子，例如 “How are you today ?”；</li>
+<li>把中间某个词换成 [M]，变成 “How are [M] today ?”；</li>
+<li>模型根据上下文表示，预测被遮住的词是 <strong>you</strong>。</li>
+</ul>
+<p>BERT 的主体是 <strong>Transformer Encoder</strong>，里面有 Multi-Head Attention、Add &amp; Norm、Feed Forward。输出的 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.0077em;">R</span></span></span></span> 就是 Transformer 的隐表示。分类头是一个覆盖整个词表的线性多类分类器，用来预测被 mask 的词。</p>
+<h3 id="52-bert-本身也是自监督学习">5.2 BERT 本身也是自监督学习</h3>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_14.webp" alt="把 BERT 放进自监督学习框架：大量无标注文字帮助 QA" /></p>
+<p>把 BERT 放回开头那张自监督示意图：</p>
+<ul>
+<li><strong>监督学习</strong>：QA 模型需要成对标注，也就是文章（passage）、问题（question）和答案（answer）。例如读一段文章，回答 “Covid-19 outbreaks in year 2020”。</li>
+<li><strong>自监督</strong>：用<strong>大量原始文字</strong> <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.7519em;"></span><span class="mord"><span class="mord mathnormal">x</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.7519em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">′</span></span></span></span></span></span></span></span></span></span></span></span> 训练 BERT，让它从无标注文本里获得知识；再把 BERT 当作 QA 模型的初始化去做 fine-tune，QA 就会更强。</li>
+</ul>
+<p>所以 <strong>BERT 也是一种自监督方法</strong>。语音版要做的，就是把“大量原始文字”换成“大量无标注语音”。</p>
+<h3 id="53-vq-wav2vec先离散化再训练文字版-bert">5.3 vq-wav2vec：先离散化，再训练文字版 BERT</h3>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_15.webp" alt="vq-wav2vec：向量量化后，用离散语音单元训练 BERT" /></p>
+<p><strong>vq-wav2vec</strong> 和它的 fine-tune 版本 <strong>vq-wav2vec-FT</strong> 都是 Facebook 的工作。</p>
+<p>结构可以看成 <strong>wav2vec 加上向量量化（VQ）</strong>：</p>
+<ol>
+<li>底层仍是 wav2vec / CPC 那一套 CNN 编码器，损失也沿用 CPC 的对比损失。</li>
+<li>中间插入 <strong>VQ</strong>。随着时间步，编码器得到连续的隐向量 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mord mathnormal" style="margin-right:0.044em;">z</span></span></span></span>。</li>
+<li>把 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mord mathnormal" style="margin-right:0.044em;">z</span></span></span></span> 投影成一组 logits。若示意里 codebook 大小是 4，就得到 4 维 logits，再变成概率。</li>
+<li>取概率最大的那一个，得到 one-hot，再从 <strong>codebook</strong> 里选出对应的码向量。训练时也可用 Gumbel 方式做可微的近似选择。</li>
+<li>选出的离散向量再送去算 CPC 损失。</li>
+</ol>
+<p><strong>向量量化的意思</strong>是：原本连续的向量可以取任意数值；现在限制它<strong>只能是 codebook 里有限个向量中的一个</strong>。codebook 大小可以是一万、两万、三万等。<strong>这篇用的是 3 万</strong>。于是所有语音都只用 3 万个不同向量来表示。</p>
+<p>有了有限个离散单元之后，就可以训练一个<strong>文字版 BERT</strong>：</p>
+<ul>
+<li>先用 vq-wav2vec 得到离散化的语音表示；</li>
+<li>再像训练词级 BERT 一样训练 BERT。词级词典本来也常常是两三万个单位，所以 3 万个语音码和文字词典的规模是可比的；</li>
+<li>BERT 的输出是在这 3 万个离散符号上做预测；</li>
+<li>训练好的表示可以当作声学模型，接到 ASR 编码器，或用来抽取特征。</li>
+</ul>
+<p><strong>这是两阶段学习</strong>：第一阶段做 VQ，第二阶段训练 BERT，之后才能用。下面那些直接在声学特征上做 BERT 的方法是<strong>一阶段</strong>的，一次就把 BERT 用上去。</p>
+<h3 id="54-slu-bert需要标签的-bert-式训练">5.4 SLU BERT：需要标签的 BERT 式训练</h3>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_16.webp" alt="SLU BERT：先用 CTC 训练声学模型，再把音素后验送进 BERT" /></p>
+<p><strong>SLU BERT（阿里巴巴）</strong> 比较特别，它和前面那些方法最大的不同是：<strong>不是完全自监督，训练需要标签</strong>。</p>
+<p>流程：</p>
+<ol>
+<li>音频先经过一个由 CNN 和 GRU 组成的<strong>声学模型（AM）</strong>；</li>
+<li>这个声学模型用 <strong>CTC loss</strong> 对着真实音素训练，所以这一步需要标注；</li>
+<li>声学模型输出的是<strong>音素后验（phoneme posterior）</strong>，再把这些后验当作 BERT / Transformer 的输入；</li>
+<li>做 mask 时，被遮住的位置换成一个默认后验向量：占位音素 <strong>[PAD]</strong> 的概率设为 1；</li>
+<li>Transformer 之后接 SLU 部分，用 BERT/XLNet 的损失，以及 pooling 后的分类损失。</li>
+</ol>
+<p>也就是说，要先训练一个类似 ASR 声学模型的东西，再拿它的输出去训练 BERT。</p>
+<h3 id="55-同一时期冒出来的语音-bert">5.5 同一时期冒出来的语音 BERT</h3>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_17.webp" alt="2019 年 10 月前后出现的 BERT 风格语音预训练" /></p>
+<p>幻灯片写明：<strong>这些工作大约都在 2019 年 10 月前后出现，并且都投了 ICASSP 2020</strong>。其中 <strong>Speech XLNet 和 MPC 没有被接收</strong>，另外两篇被接收。Mockingjay 是李宏毅实验室的工作。</p>
+<p>讲者接下来重点讲 Mockingjay：怎样把 BERT <strong>直接</strong>变成语音版 BERT。</p>
+<hr />
+<h2 id="6-mockingjay直接在声学帧上做-bert">6. Mockingjay：直接在声学帧上做 BERT</h2>
+<h3 id="61-从文字-bert-到-speech-bert">6.1 从文字 BERT 到 Speech BERT</h3>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_18.webp" alt="文字 BERT 与语音 BERT 的对应关系" /></p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th></th>
+<th>NLP BERT</th>
+<th>Speech BERT</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>学习目标</td>
+<td>语言表示学习</td>
+<td>语音表示学习</td>
+</tr>
+<tr>
+<td>预训练数据</td>
+<td>无监督地在文字上预训练</td>
+<td>无监督地在语音上预训练</td>
+</tr>
+<tr>
+<td>输入</td>
+<td>词 token A B C D E</td>
+<td>声学帧</td>
+</tr>
+<tr>
+<td>输出</td>
+<td>表示 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.0077em;">R</span></span></span></span>，可抽取给下游 NLP，也可 fine-tune</td>
+<td>表示，可抽取给下游语音任务，也可 fine-tune</td>
+</tr>
+</tbody></table>
+</div><p>文字 BERT 预训练在文字上，之后可以用于很多下游任务。语音 BERT 直接预训练在声学帧上，输入是 frame，输出是 representation，同样可以接到不同的语音任务。</p>
+<h3 id="62-mockingjay-在自监督框架里的位置">6.2 Mockingjay 在自监督框架里的位置</h3>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_19.webp" alt="Mockingjay：用大量无标注语音帮助音素或说话人分类" /></p>
+<p>把开头的示意图换成 Mockingjay：</p>
+<ul>
+<li>上面仍是监督学习：语音 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mord mathnormal">x</span></span></span></span> 经过音素 / 说话人分类器，得到类别；</li>
+<li>中间用大量无标注语音 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.7519em;"></span><span class="mord"><span class="mord mathnormal">x</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.7519em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">′</span></span></span></span></span></span></span></span></span></span></span></span> 预训练 Mockingjay；</li>
+<li>下面把 Mockingjay 接到分类器上，提升音素分类或说话人分类。</li>
+</ul>
+<p>这篇里的下游任务主要是 <strong>phone / speaker classification</strong>。</p>
+<h3 id="63-预训练任务masked-acoustic-model">6.3 预训练任务：Masked Acoustic Model</h3>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_20.webp" alt="Masked Acoustic Model：遮住部分帧，再用 L1 损失重建" /></p>
+<p>Mockingjay 的预训练任务叫 <strong>Masked Acoustic Model（MAM）</strong>。</p>
+<ol>
+<li>有一排真实的声学帧，对应一句话的频谱图，记为 A B C D E F G H I J K。</li>
+<li>一个 masking policy 随机把其中一些帧<strong>设成 0</strong>，得到例如 A B 0 D E 0 0 H 0 J K。</li>
+<li>被破坏的输入经过多层 <strong>Transformer Encoder</strong>。这里的 self-attention 是<strong>双向</strong>的。</li>
+<li>得到 Mockingjay representations。</li>
+<li>再经过一个 <strong>prediction head</strong>（前馈网络），还原出原本的帧。</li>
+<li>只在被预测的那些帧上，计算还原结果和真实帧之间的 <strong>L1 loss</strong>。</li>
+</ol>
+<p>输入是被 mask 成 0 的帧，输出要还原原本的帧。蓝色表示要同时看左边和右边，才能知道中间被遮住的地方应该是什么，因此学到的是<strong>考虑了整句话的双向上下文表示</strong>。</p>
+<h3 id="64-掩码的概率策略">6.4 掩码的概率策略</h3>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_21.webp" alt="与 BERT 相同的 15% / 80% / 10% / 10% 掩码策略" /></p>
+<p>具体的 mask 方式和 BERT 一样：</p>
+<ol>
+<li>在整句里先选出 <strong>15%</strong> 的帧作为预测目标。</li>
+<li>对所有被选中的帧：<ul>
+<li><strong>80%</strong> 的时候 mask 成 0；</li>
+<li><strong>10%</strong> 的时候替换成随机帧；</li>
+<li><strong>10%</strong> 的时候保持不动。</li>
+</ul>
+</li>
+</ol>
+<p>三种情况每次只发生一种，但每次都会选出 15% 的帧来处理。这样做是为了让模型不能只依赖“看到 0 就知道这里被遮住”，也要能处理被替换或看起来没变、但仍被要求预测的位置。</p>
+<h3 id="65-输入特征被-mask-的频谱图">6.5 输入特征：被 mask 的频谱图</h3>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_22.webp" alt="80 维 mel 频谱加一阶差分，黄色竖线标出被置零的帧" /></p>
+<p>实际输入是声学特征：</p>
+<ul>
+<li><strong>80 维 mel-spectrogram</strong>；</li>
+<li>再加上它的<strong>一阶差分（first derivative）</strong>。</li>
+</ul>
+<p>所以纵轴的 channel 大约到 160，中间有一条分界，上半和下半分别对应 mel 与一阶差分。横轴是 frames，例子里大约有 300 多帧。</p>
+<p>黄色竖线标出的位置被 <strong>Masked to Zero</strong>。因为掩码区间可以重叠，有的竖条比较细，有的比较粗。</p>
+<h3 id="66-重建可视化">6.6 重建可视化</h3>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_23.webp" alt="从被 mask 的频谱，经 Mockingjay 表示，再由 prediction head 还原" /></p>
+<p>可视化从上到下是：</p>
+<ul>
+<li><strong>Real</strong>：真实频谱；</li>
+<li><strong>Pred</strong>：prediction head 还原出来的频谱；</li>
+<li>中间的 <strong>Repr.</strong>：Mockingjay 的隐表示，人眼看不出明确含义；</li>
+<li>底部的 <strong>Masked Frames</strong>：输入时被遮住的频谱。</li>
+</ul>
+<p>模型能够从隐表示重建出和真实频谱很像的结果。幻灯片写着：<strong>模型可以从隐表示重建出频谱图形式的内容</strong>。还原结果和隐表示本身差别很大，说明 prediction head 确实把表示解码回了声学特征。</p>
+<h3 id="67-从文字迁移到语音下采样与连续掩码">6.7 从文字迁移到语音：下采样与连续掩码</h3>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_24.webp" alt="声学特征又长又平滑，因此需要下采样和连续掩码" /></p>
+<p>文字 BERT 和语音 BERT 的输入不一样：一个是离散 token，一个是连续语音。声学特征有两个特点：</p>
+<ul>
+<li><strong>序列很长</strong>；</li>
+<li><strong>局部很平滑</strong>，因为 STFT 的窗是有重叠的。</li>
+</ul>
+<p>随便一句话的长度就可能超过 500 帧。BERT 的输入长度通常限制在 <strong>不超过 512</strong>。语音句子动辄上千帧，直接套用会很难。</p>
+<p>因此需要两件事：</p>
+<ol>
+<li><strong>缩短序列</strong>；</li>
+<li><strong>一次 mask 更长的一段</strong>。</li>
+</ol>
+<p>对应两个技巧：</p>
+<p><strong>Downsampling（下采样），<span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.0077em;">R</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">3</span></span></span></span></strong></p>
+<ul>
+<li>一排长度为 9 的输入，每 3 帧叠在一起；</li>
+<li>序列长度缩短为原来的 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord">1/3</span></span></span></span>；</li>
+<li><strong>没有丢掉信息</strong>，只是把相邻帧堆到特征维度上。</li>
+</ul>
+<p>这个改动主要是为了 Transformer 的 self-attention。self-attention 会对整个输入做 query，序列越长，<strong>显存占用越大</strong>，所以要先缩短长度。</p>
+<p><strong>Consecutive masking（连续掩码），<span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.0715em;">C</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">3</span></span></span></span></strong></p>
+<ul>
+<li>如果只 mask 单独一帧，左右相邻帧往往还包含这一帧的信息，因为语音局部很平滑，模型可以轻易从旁边抄过来，学不到东西；</li>
+<li>因此要 mask 更长的范围。<span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.0715em;">C</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">3</span></span></span></span> 时，连续 3 帧一起设成 0；</li>
+<li>下采样之后再做连续掩码，图中标成 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.0077em;">R</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.8778em;vertical-align:-0.1944em;"></span><span class="mord">3</span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord mathnormal" style="margin-right:0.0715em;">C</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">3</span></span></span></span>。</li>
+</ul>
+<h3 id="68-模型结构与训练设置">6.8 模型结构与训练设置</h3>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_25.webp" alt="Mockingjay 的 Transformer 结构、BASE/LARGE 规模与训练步数" /></p>
+<p>Mockingjay 里的 Transformer Encoder 和 BERT 相同：</p>
+<ul>
+<li>Multi-Head Attention → Add &amp; Norm → Feed Forward → Add &amp; Norm；</li>
+<li>堆叠 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8333em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal">L</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.1514em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord text mtight"><span class="mord mtight">num</span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span> 层。</li>
+</ul>
+<p>两种规模：</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>模型</th>
+<th>层数 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8333em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal">L</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.1514em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord text mtight"><span class="mord mtight">num</span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span></th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>BASE</strong></td>
+<td>3</td>
+</tr>
+<tr>
+<td><strong>LARGE</strong></td>
+<td>12</td>
+</tr>
+</tbody></table>
+</div><p>其他超参数：</p>
+<ul>
+<li>隐层维度 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8333em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0813em;">H</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3361em;"><span style="top:-2.55em;margin-left:-0.0813em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord text mtight"><span class="mord mtight">dim</span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">768</span></span></span></span>；</li>
+<li>前馈层维度 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8333em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.1389em;">F</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3361em;"><span style="top:-2.55em;margin-left:-0.1389em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord text mtight"><span class="mord mtight">dim</span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">3072</span></span></span></span>；</li>
+<li>注意力头数 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8333em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal">A</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.1514em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord text mtight"><span class="mord mtight">num</span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">12</span></span></span></span>。</li>
+</ul>
+<p>训练设置：</p>
+<ul>
+<li>在 <strong>LibriSpeech 360 小时</strong> 上训练；</li>
+<li>预训练步数 <strong>500k</strong>；</li>
+<li>fine-tune 步数 <strong>50k</strong>，约 <strong>2 个 epoch</strong>。</li>
+</ul>
+<p>讲到这里，讲者停下来问有没有问题，可以在留言区提问。没有问题就继续讲下游用法。</p>
+<hr />
+<h2 id="7-怎样接到下游任务">7. 怎样接到下游任务</h2>
+<p>文字 BERT 可以 fine-tune，也可以当词表示来用。语音上 Mockingjay 有三种接法。</p>
+<h3 id="71-特征抽取">7.1 特征抽取</h3>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_26.webp" alt="特征抽取：冻结 Mockingjay，把表示交给分类器" /></p>
+<p><strong>1）Feature Extraction</strong></p>
+<ul>
+<li>预训练好的 Mockingjay <strong>冻结（Frozen）</strong>，参数不再更新；</li>
+<li>输入声学特征，输出 Mockingjay representations；</li>
+<li>这些表示直接当作下游分类器的输入。分类器本来吃声学特征，现在改吃 Mockingjay 的表示；</li>
+<li>分类器只用<strong>少量成对标注数据</strong>训练。</li>
+</ul>
+<h3 id="72-各层加权和">7.2 各层加权和</h3>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_27.webp" alt="各层加权和：冻结模型，只学习各层的权重" /></p>
+<p><strong>2）Weighted Sum from All Layers（WS）</strong></p>
+<ul>
+<li>Mockingjay 有很多层，从<strong>每一层</strong>都取出表示；</li>
+<li>用一组从数据中学出来的权重做加权和，得到最终向量。图中示意权重为 Layer1 的 0.5、Layer2 的 0.2、Layer3 的 0.3；</li>
+<li>这个做法和 NLP 里的 <strong>ELMo</strong> 很像；</li>
+<li>Mockingjay 本身仍然 <strong>冻结</strong>，只有这些加权系数会从数据中学习；</li>
+<li>分类器同样用少量标注数据训练。</li>
+</ul>
+<h3 id="73-fine-tune">7.3 Fine-tune</h3>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_28.webp" alt="Fine-tune：用预训练参数初始化，分类器和 Mockingjay 一起更新" /></p>
+<p><strong>3）Fine-tune（FT2）</strong></p>
+<ul>
+<li>用预训练好的 Mockingjay <strong>初始化</strong>下游模型；</li>
+<li><strong>不冻结（Not Frozen）</strong>；</li>
+<li>分类器和整个 Mockingjay 一起，用少量成对数据更新。</li>
+</ul>
+<p>这和大家熟悉的 BERT fine-tuning 相同。FT2 表示 fine-tune 2 个 epoch。</p>
+<hr />
+<h2 id="8-实验结果">8. 实验结果</h2>
+<h3 id="81-三个任务上的整体比较">8.1 三个任务上的整体比较</h3>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_29.webp" alt="三个任务上 Mel、BASE、LARGE 的准确率" /></p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>声学特征</th>
+<th>Phoneme Classification</th>
+<th>Speaker Recognition</th>
+<th>Sentiment Classification</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Mel Features</td>
+<td>49.1</td>
+<td>70.1</td>
+<td>64.6</td>
+</tr>
+<tr>
+<td>BASE</td>
+<td>60.9</td>
+<td>94.5</td>
+<td>67.4</td>
+</tr>
+<tr>
+<td>LARGE</td>
+<td><strong>64.3</strong></td>
+<td><strong>96.3</strong></td>
+<td><strong>70.1</strong></td>
+</tr>
+</tbody></table>
+</div><p>三个任务上的结论一致：</p>
+<span class="katex-display"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.7335em;vertical-align:-0.0391em;"></span><span class="mord text"><span class="mord">Mel</span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">&lt;</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.7224em;vertical-align:-0.0391em;"></span><span class="mord text"><span class="mord">BASE</span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">&lt;</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord text"><span class="mord">LARGE</span></span></span></span></span></span>
+<p>也就是说，普通 mel 特征最差，较小的 BASE 更好，更大的 LARGE 又更好。</p>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_30.webp" alt="加上各层加权和之后，LARGE-WS 在三个任务上都最好" /></p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>声学特征</th>
+<th>Phoneme Classification</th>
+<th>Speaker Recognition</th>
+<th>Sentiment Classification</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Mel Features</td>
+<td>49.1</td>
+<td>70.1</td>
+<td>64.6</td>
+</tr>
+<tr>
+<td>BASE</td>
+<td>60.9</td>
+<td>94.5</td>
+<td>67.4</td>
+</tr>
+<tr>
+<td>LARGE</td>
+<td>64.3</td>
+<td>96.3</td>
+<td>70.1</td>
+</tr>
+<tr>
+<td>LARGE-WS</td>
+<td><strong>69.9</strong></td>
+<td><strong>96.4</strong></td>
+<td><strong>71.1</strong></td>
+</tr>
+</tbody></table>
+</div><p>从各层抽取表示再加权求和之后，效果更好：</p>
+<span class="katex-display"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.7224em;vertical-align:-0.0391em;"></span><span class="mord text"><span class="mord">LARGE</span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">&lt;</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord text"><span class="mord">LARGE-WS</span></span></span></span></span></span>
+<h3 id="82-低资源实验标注越少预训练越值钱">8.2 低资源实验：标注越少，预训练越值钱</h3>
+<p>低资源实验看的是：减少标注量之后，不同表示的音素分类准确率如何变化。横轴是标注数据量，从 train-clean-360 的 <strong>360 小时</strong>一路减到 <strong>0.36 小时（约 36 分钟）</strong>。纵轴是 test-clean 上的音素准确率。标注越少，曲线整体会往右下方掉。</p>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_31.webp" alt="低资源：mel 特征随标注减少而下降" /></p>
+<p>Mel 特征：</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>标注时长（小时）</th>
+<th>360</th>
+<th>45</th>
+<th>18</th>
+<th>3.6</th>
+<th>1.8</th>
+<th>0.36</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Mel-feature</td>
+<td>49.1</td>
+<td>49.1</td>
+<td>49.2</td>
+<td>44.9</td>
+<td>41.7</td>
+<td>35.2</td>
+</tr>
+</tbody></table>
+</div><p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_32.webp" alt="低资源：BASE 全面高于 mel" /></p>
+<p>BASE：</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>标注时长（小时）</th>
+<th>360</th>
+<th>45</th>
+<th>18</th>
+<th>3.6</th>
+<th>1.8</th>
+<th>0.36</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>BASE</td>
+<td>60.9</td>
+<td>59.9</td>
+<td>59.9</td>
+<td>57.7</td>
+<td>54.8</td>
+<td>45.1</td>
+</tr>
+</tbody></table>
+</div><p>BASE 整条线都比 mel 高一截，虽然标注变少时也会下降。结论：<strong>Mel &lt; BASE</strong>。</p>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_33.webp" alt="低资源：LARGE 在标注较多时优于 BASE" /></p>
+<p>LARGE：</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>标注时长（小时）</th>
+<th>360</th>
+<th>45</th>
+<th>18</th>
+<th>3.6</th>
+<th>1.8</th>
+<th>0.36</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>LARGE</td>
+<td>64.3</td>
+<td>63.9</td>
+<td>62.4</td>
+<td>55.5</td>
+<td>52.1</td>
+<td>46.6</td>
+</tr>
+</tbody></table>
+</div><p>标注较多时，LARGE 比 BASE 好。标注降到 3.6 小时及以下时，LARGE 反而落到 BASE 下面：3.6 小时处 LARGE 为 55.5、BASE 为 57.7；1.8 小时处为 52.1 对 54.8；0.36 小时处为 46.6 对 45.1，两者又接近。幻灯片给出的总体结论仍是：<strong>Mel &lt; BASE &lt; LARGE</strong>。</p>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_34.webp" alt="低资源：LARGE-WS 只用 0.1% 标注就超过用全部标注的 mel" /></p>
+<p>LARGE-WS：</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>标注时长（小时）</th>
+<th>360</th>
+<th>45</th>
+<th>18</th>
+<th>3.6</th>
+<th>1.8</th>
+<th>0.36</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>LARGE-WS</td>
+<td>69.9</td>
+<td>68.4</td>
+<td>66.5</td>
+<td>62.0</td>
+<td>59.7</td>
+<td>52.8</td>
+</tr>
+</tbody></table>
+</div><p>红色的 LARGE-WS 比前面几条都好。最右边有一个很醒目的对比：</p>
+<blockquote>
+<p><strong>只用 0.1% 的标注，LARGE-WS（52.8%）超过了使用 100% 标注数据的 Mel（49.1%）。</strong></p>
+</blockquote>
+<p>这说明自监督预训练非常有效：先用大量无标注语音预训练，下游即使只有极少标注，也可以超过“mel 特征 + 全部标注”。这也是 BERT 强的地方，语音上同样成立。</p>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_35.webp" alt="低资源：fine-tune 两个 epoch 的 BASE-FT2 超过前面所有设定" /></p>
+<p>再加上 fine-tune：</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>标注时长（小时）</th>
+<th>360</th>
+<th>45</th>
+<th>18</th>
+<th>3.6</th>
+<th>1.8</th>
+<th>0.36</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>BASE-FT2</td>
+<td>84.3</td>
+<td>82.9</td>
+<td>79.7</td>
+<td>72.4</td>
+<td>68.7</td>
+<td>57.9</td>
+</tr>
+<tr>
+<td>BASE-FT500</td>
+<td>88.2</td>
+<td>—</td>
+<td>—</td>
+<td>—</td>
+<td>—</td>
+<td>—</td>
+</tr>
+</tbody></table>
+</div><ul>
+<li>粉红色的 <strong>BASE-FT500</strong> 是 fine-tune <strong>50 万步</strong>的上限，在 360 小时标注时达到 <strong>88.2</strong>；</li>
+<li><strong>BASE-FT2</strong> 是 fine-tune <strong>2 个 epoch</strong>，已经拿到了大部分进步，从冻结特征那一档明显升到紫色这条线；</li>
+<li>有 fine-tune 时，效果比前面所有没有 fine-tune 的设定都好。结论：<strong>All &lt; BASE-FT2</strong>。</li>
+</ul>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_36.webp" alt="低资源：BASE-FT2 只用 0.1% 标注也超过用全部标注的 mel" /></p>
+<p>同样可以观察到：</p>
+<blockquote>
+<p><strong>只用 0.1% 的标注，BASE-FT2（57.9%）超过了使用 100% 标注数据的 Mel（49.1%）。</strong></p>
+</blockquote>
+<hr />
+<h2 id="9-回到方法地图并引出-tera">9. 回到方法地图，并引出 TERA</h2>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_37.webp" alt="Audio BERT 的共同直觉：能预测被遮住的局部语音，就学到了双向上下文" /></p>
+<p>红色框里的四个 Audio BERT 做法大同小异，细节不同，但主要概念都是左边这张图：</p>
+<ul>
+<li>把部分帧 mask 成 0；</li>
+<li>输出端用重建损失还原被遮住的帧。</li>
+</ul>
+<p><strong>核心直觉</strong>：如果模型能够预测中间被遮住的一小段语音，它就必须理解这段语音的前文和后文，于是蓝色表示里会包含双向上下文。实验也表明这样得到的向量是好的。</p>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_38.webp" alt="TERA：Transformer Encoder Representations from Alteration" /></p>
+<p>实验室当时正在做 Mockingjay 的进阶版，叫做 <strong>TERA（Transformer Encoder Representations from Alteration）</strong>。它把 Mockingjay 扩展成<strong>在三个维度上做多目标学习</strong>。</p>
+<h3 id="91-不只在时间轴上改动输入">9.1 不只在时间轴上改动输入</h3>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_39.webp" alt="回顾时间轴掩码，并考虑在 fMLLR 的三个轴上做改动" /></p>
+<p>原来的 BERT / Mockingjay 是在<strong>时间轴</strong>上 mask mel 频谱。频谱其实还有另外两个轴：</p>
+<ul>
+<li><strong>时间轴（Temporal Axis）</strong>；</li>
+<li><strong>通道轴（Channel Axis）</strong>；</li>
+<li><strong>幅度轴（Magnitude Axis）</strong>。</li>
+</ul>
+<p>TERA 在三个轴上都可以改动输入。这篇使用的是 <strong>fMLLR</strong> 特征。讲者也说，原则上用哪一种声学特征都可以。</p>
+<h3 id="92-三个轴上的-alteration">9.2 三个轴上的 alteration</h3>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_40.webp" alt="TERA 的多目标预训练：时间掩码、通道掩码、幅度噪声及其组合" /></p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>子图</th>
+<th>做法</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>A</td>
+<td>原始 fMLLR 特征</td>
+</tr>
+<tr>
+<td>B</td>
+<td>沿<strong>时间轴</strong>把连续片段 mask 成 0。这就是 Mockingjay / Audio BERT 做的事</td>
+</tr>
+<tr>
+<td>C</td>
+<td>沿时间轴把连续片段<strong>替换成随机片段</strong></td>
+</tr>
+<tr>
+<td>D</td>
+<td>沿<strong>通道轴</strong>把连续片段 mask 成 0，也就是横着遮掉一整排通道</td>
+</tr>
+<tr>
+<td>E</td>
+<td>在<strong>幅度</strong>上加上采样得到的高斯噪声</td>
+</tr>
+<tr>
+<td>F</td>
+<td>把 B、D、E 三种改动<strong>组合</strong>在一起</td>
+</tr>
+</tbody></table>
+</div><p>采样出来的噪声很小，肉眼不容易看出来；组合之后，原本被置零的位置上可以看到一些噪声。</p>
+<p>目标仍然是：从被改动过的输入，<strong>还原出干净的特征</strong>。这样模型学到的不只是时间上的双向上下文，也包括通道方向的信息。</p>
+<p>实验上的观察：</p>
+<ul>
+<li><strong>通道轴上的 mask</strong> 可以帮助学到说话人相关的信息；</li>
+<li><strong>时间轴上的 mask</strong> 可以帮助学到双向的音素信息；</li>
+<li><strong>幅度上的增减扰动</strong> 可以让模型在整体任务上都有提升。</li>
+</ul>
+<h3 id="93-tera-同样放进自监督框架">9.3 TERA 同样放进自监督框架</h3>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_41.webp" alt="TERA 用无标注语音改进 ASR、音素分类或说话人分类" /></p>
+<p>把 TERA 放回自监督示意图：大量无标注语音预训练 TERA，再帮助 ASR、音素分类或说话人分类。下游输出可以是文字转录，例如 “Tell me the weather”。</p>
+<hr />
+<h2 id="10-小结辅助任务决定模型学到什么">10. 小结：辅助任务决定模型学到什么</h2>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_42.webp" alt="按预测方向和损失类型整理全部方法" /></p>
+<p>幻灯片上的一句话很重要：</p>
+<blockquote>
+<p><strong>辅助任务的设计，从根本上决定了模型学到什么。</strong></p>
+</blockquote>
+<p>可以按“用什么去预测什么”来分：</p>
+<ul>
+<li><strong>只用过去预测未来</strong>：CPC、wav2vec、APC、Autoencoder、Phase 等偏单向或重建未来的方法；</li>
+<li><strong>同时利用过去和未来，预测当前</strong>：双向方法，以及 BERT 风格的掩码重建。</li>
+</ul>
+<p>颜色对应前面的地图：</p>
+<ul>
+<li>绿色：对比预测，CPC 一系；</li>
+<li>紫色：重建损失，APC 一系；</li>
+<li>橘色：BERT 风格的预训练。</li>
+</ul>
+<p>到这里，地图上的自监督方法都讲完了。</p>
+<hr />
+<h2 id="11-mockingjay-还能做什么">11. Mockingjay 还能做什么</h2>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_43.webp" alt="Mockingjay 之后的三个延伸方向" /></p>
+<p>Mockingjay 发表于 <strong>ICASSP 2020</strong>。之后还有三个在 <strong>2020 年 5 月 15 日</strong>投稿到 <strong>InterSpeech 2020</strong> 的工作：</p>
+<ol>
+<li><strong>Mockingjay for Adversarial Defence</strong></li>
+<li><strong>Improving Mockingjay: Speech ALBERT</strong></li>
+<li><strong>Understanding Self-Attention</strong></li>
+</ol>
+<p>本讲详细讲第一个。后两个分别由对应的同学在后续内容中介绍。</p>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_44.webp" alt="还可以用 Mockingjay 做对抗防御" /></p>
+<p>第一个方向：用 Mockingjay 保护模型，抵御对抗攻击。</p>
+<hr />
+<h2 id="12-对抗攻击与-mockingjay-防御">12. 对抗攻击与 Mockingjay 防御</h2>
+<h3 id="121-什么是对抗攻击">12.1 什么是对抗攻击</h3>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_45.webp" alt="熊猫图像加上很小的噪声后，被高置信度识别成长臂猿" /></p>
+<p>经典图像例子：</p>
+<ul>
+<li>原图是熊猫，模型以 <strong>57.7%</strong> 的置信度判断为 “panda”；</li>
+<li>加上 <strong>0.007</strong> 倍的噪声后，人眼看起来仍然是熊猫；</li>
+<li>模型却以 <strong>99.3%</strong> 的置信度判断为 “gibbon”（长臂猿）。</li>
+</ul>
+<p>这就是攻击成功：<strong>对人来说几乎没有差别，对机器来说识别结果被改掉，而且置信度还很高。</strong></p>
+<p>这类攻击可以针对人脸识别、声纹识别等 AI 安全系统。攻击方法很多，基本上都是<strong>基于梯度</strong>的：学习一个噪声，加到输入上。防御则是想办法让加上噪声之后，识别结果不受影响。</p>
+<h3 id="122-语音上的声纹锁与重放">12.2 语音上的声纹锁与重放</h3>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_46.webp" alt="声纹锁：路人被拒绝，目标说话人被允许；录音重放可能骗过系统" /></p>
+<p>语音场景里，假设有一个声纹锁。路人说一句话，因为不是目标说话人，结果是 <strong>ACCESS DENIED</strong>。目标说话人本人来说，应该是 <strong>ACCESS GRANTED</strong>。</p>
+<p>但如果用 <strong>audio playback</strong>，也就是播放目标说话人的录音，或者用 TTS 合成他的声音，去尝试开锁，就有可能成功。因为播放录音和本人真实说话，对机器来说很像，不容易分开。</p>
+<h3 id="123-anti-spoofing-模型">12.3 Anti-Spoofing 模型</h3>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_47.webp" alt="在说话人验证之前，先用防欺骗模型丢掉录音或合成语音" /></p>
+<p>因此会在 <strong>Speaker Verification Model</strong> 前面再加一个 <strong>Anti-Spoofing Model</strong>：</p>
+<ul>
+<li>如果声音被人为改动过，例如录音重放或 TTS 合成，就判定为 <strong>Spoofing</strong>，直接丢掉，不再交给后面的说话人验证；</li>
+<li>如果声音没有被改动，是 <strong>Non-Spoofing</strong>，才交给说话人验证模型继续确认。</li>
+</ul>
+<p>它是一道预防：防止被改动过的声音、录音或合成语音来攻击声纹锁。正常的 audio playback 会被判成 spoofing 并丢弃。</p>
+<h3 id="124-怎样攻击防欺骗模型">12.4 怎样攻击防欺骗模型</h3>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_48.webp" alt="对防欺骗模型加入对抗噪声，使 spoofing 被判成 non-spoofing" /></p>
+<p>攻击目标是：原本的 audio playback <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mord mathnormal">x</span></span></span></span> 会被防欺骗模型判成 <strong>Spoofing</strong>，攻击者希望加上扰动后，它被判成 <strong>Non-Spoofing</strong>。</p>
+<span class="katex-display"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6679em;"></span><span class="mord accent"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.6679em;"><span style="top:-3em;"><span class="pstrut" style="height:3em;"></span><span class="mord mathnormal">x</span></span><span style="top:-3.35em;"><span class="pstrut" style="height:3em;"></span><span class="accent-body" style="left:-0.2222em;"><span class="mord">~</span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6667em;vertical-align:-0.0833em;"></span><span class="mord mathnormal">x</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.6944em;"></span><span class="mord mathnormal" style="margin-right:0.0379em;">δ</span></span></span></span></span>
+<ul>
+<li><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6944em;"></span><span class="mord mathnormal" style="margin-right:0.0379em;">δ</span></span></span></span> 是对抗噪声；</li>
+<li><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6679em;"></span><span class="mord accent"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.6679em;"><span style="top:-3em;"><span class="pstrut" style="height:3em;"></span><span class="mord mathnormal">x</span></span><span style="top:-3.35em;"><span class="pstrut" style="height:3em;"></span><span class="accent-body" style="left:-0.2222em;"><span class="mord">~</span></span></span></span></span></span></span></span></span></span> 是对抗样本；</li>
+<li>对人耳来说，<span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6679em;"></span><span class="mord accent"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.6679em;"><span style="top:-3em;"><span class="pstrut" style="height:3em;"></span><span class="mord mathnormal">x</span></span><span style="top:-3.35em;"><span class="pstrut" style="height:3em;"></span><span class="accent-body" style="left:-0.2222em;"><span class="mord">~</span></span></span></span></span></span></span></span></span></span> 和 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mord mathnormal">x</span></span></span></span> 可能听起来一样。</li>
+</ul>
+<p>优化时比较 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.1076em;">f</span><span class="mopen">(</span><span class="mord mathnormal">x</span><span class="mclose">)</span></span></span></span> 和 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.1076em;">f</span><span class="mopen">(</span><span class="mord accent"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.6679em;"><span style="top:-3em;"><span class="pstrut" style="height:3em;"></span><span class="mord mathnormal">x</span></span><span style="top:-3.35em;"><span class="pstrut" style="height:3em;"></span><span class="accent-body" style="left:-0.2222em;"><span class="mord">~</span></span></span></span></span></span></span><span class="mclose">)</span></span></span></span> 的差异 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord text"><span class="mord">Diff</span></span><span class="mopen">(</span><span class="mord mathnormal" style="margin-right:0.1076em;">f</span><span class="mopen">(</span><span class="mord mathnormal">x</span><span class="mclose">)</span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord mathnormal" style="margin-right:0.1076em;">f</span><span class="mopen">(</span><span class="mord accent"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.6679em;"><span style="top:-3em;"><span class="pstrut" style="height:3em;"></span><span class="mord mathnormal">x</span></span><span style="top:-3.35em;"><span class="pstrut" style="height:3em;"></span><span class="accent-body" style="left:-0.2222em;"><span class="mord">~</span></span></span></span></span></span></span><span class="mclose">))</span></span></span></span>，再用 <strong>梯度下降</strong> 更新。这里的梯度下降<strong>不是用来更新模型参数</strong>，而是用来更新噪声 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6944em;"></span><span class="mord mathnormal" style="margin-right:0.0379em;">δ</span></span></span></span>，学习这个噪声应该长什么样。</p>
+<p>攻击希望 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.1076em;">f</span><span class="mopen">(</span><span class="mord accent"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.6679em;"><span style="top:-3em;"><span class="pstrut" style="height:3em;"></span><span class="mord mathnormal">x</span></span><span style="top:-3.35em;"><span class="pstrut" style="height:3em;"></span><span class="accent-body" style="left:-0.2222em;"><span class="mord">~</span></span></span></span></span></span></span><span class="mclose">)</span></span></span></span> 离开原来的 spoofing 判断，变成 non-spoofing。讲者说，这类攻击的成功率相当高。问题于是变成：怎样防御。</p>
+<h3 id="125-把-mockingjay-挡在前面">12.5 把 Mockingjay 挡在前面</h3>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_49.webp" alt="把 Mockingjay 放在防欺骗模型之前，作为防御" /></p>
+<p>做法是把 Mockingjay <strong>直接挡在 Anti-Spoofing Model 前面</strong>。输入先经过 Mockingjay，再进入防欺骗模型。希望 Mockingjay 把对抗信号过滤掉，让后面的模型仍然能正确判断 spoofing / non-spoofing。</p>
+<h3 id="126-防御实验">12.6 防御实验</h3>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_50.webp" alt="四种攻击设定下，Mockingjay 的准确率几乎不随攻击强度下降" /></p>
+<p>四张图分别是两个模型、两种攻击方法：</p>
+<ul>
+<li>A）用 <strong>PGD</strong> 攻击 <strong>LCNN</strong></li>
+<li>B）用 <strong>FGSM</strong> 攻击 <strong>LCNN</strong></li>
+<li>C）用 <strong>PGD</strong> 攻击 <strong>SENET</strong></li>
+<li>D）用 <strong>FGSM</strong> 攻击 <strong>SENET</strong></li>
+</ul>
+<p>横轴是攻击信号强度 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mord mathnormal">ϵ</span></span></span></span>，从 0 增大到 16。纵轴是防欺骗模型的准确率。准确率掉下去，表示被攻击成功；准确率保持很高，表示没有被攻击成功。</p>
+<p>图例包括 Mock、rand、mel、medium、mean、guassian、scratch：</p>
+<ul>
+<li><strong>红色 Mock</strong>：预训练过的 Mockingjay。在不同攻击强度下几乎持平，<strong>不受攻击影响</strong>；</li>
+<li>其他方法多半是基于滤波的防御，例如 median、mean filter、高斯滤波；</li>
+<li><strong>绿色高斯滤波</strong>在一部分攻击强度下也很稳，但在某些设定里仍会被影响；</li>
+<li><strong>灰色</strong>的特征类基线比较差；</li>
+<li><strong>橘色 rand</strong>：结构相同但<strong>随机初始化、没有预训练</strong>的 Mockingjay。它和红色的差别，就是有没有预训练。橘色在一些图里非常弱，说明效果好<strong>不是因为前面多叠了一堆层</strong>，而是因为<strong>预训练过</strong>；</li>
+<li><strong>蓝色 scratch</strong>：把 Mockingjay 接到防欺骗模型前面，但从头训练。这样不行，准确率大约只有五十几，和没有有效防御差不多。</li>
+</ul>
+<p>红色曲线说明：<strong>预训练过的 Audio BERT / Mockingjay 才能起到防御作用。</strong></p>
+<h3 id="127-逐层观察对抗信号被滤掉">12.7 逐层观察对抗信号被滤掉</h3>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_51.webp" alt="LNSR：对抗样本与干净样本的隐状态差异随层数下降" /></p>
+<p>另一个实验计算 <strong>layer-wise noise-to-signal ratio（LNSR）</strong>，衡量攻击信号在各层之间是否递减。</p>
+<p>对每一层，分别把正常声音和被攻击的声音送进去，比较该层隐状态 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.9531em;vertical-align:-0.2587em;"></span><span class="mord"><span class="mord mathnormal">h</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.6644em;"><span style="top:-2.4413em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">i</span></span></span><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">n</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.2587em;"><span></span></span></span></span></span></span></span></span></span> 与被攻击后的隐状态 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1.19em;vertical-align:-0.2587em;"></span><span class="mord"><span class="mord accent"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.9313em;"><span style="top:-3em;"><span class="pstrut" style="height:3em;"></span><span class="mord mathnormal">h</span></span><span style="top:-3.6134em;"><span class="pstrut" style="height:3em;"></span><span class="accent-body" style="left:-0.25em;"><span class="mord">~</span></span></span></span></span></span></span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.6644em;"><span style="top:-2.4413em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">i</span></span></span><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">n</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.2587em;"><span></span></span></span></span></span></span></span></span></span>，再用原本隐状态的大小做归一化：</p>
+<span class="katex-display"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8333em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord text"><span class="mord">LNSR</span></span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3117em;"><span style="top:-2.55em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">i</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:3.0954em;vertical-align:-1.2671em;"></span><span class="mop op-limits"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.8283em;"><span style="top:-1.8829em;margin-left:0em;"><span class="pstrut" style="height:3.05em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mathnormal mtight">n</span><span class="mrel mtight">=</span><span class="mord mtight">1</span></span></span></span><span style="top:-3.05em;"><span class="pstrut" style="height:3.05em;"></span><span><span class="mop op-symbol large-op">∑</span></span></span><span style="top:-4.3em;margin-left:0em;"><span class="pstrut" style="height:3.05em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mathnormal mtight" style="margin-right:0.109em;">N</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:1.2671em;"><span></span></span></span></span></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord"><span class="mopen nulldelimiter"></span><span class="mfrac"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.6083em;"><span style="top:-2.314em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord">∥</span><span class="mord"><span class="mord mathnormal">h</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.6462em;"><span style="top:-2.4231em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">i</span></span></span><span style="top:-3.0448em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">n</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.2769em;"><span></span></span></span></span></span></span><span class="mord"><span class="mord">∥</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span><span style="top:-3.23em;"><span class="pstrut" style="height:3em;"></span><span class="frac-line" style="border-bottom-width:0.04em;"></span></span><span style="top:-3.677em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord">∥</span><span class="mord"><span class="mord accent"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.9313em;"><span style="top:-3em;"><span class="pstrut" style="height:3em;"></span><span class="mord mathnormal">h</span></span><span style="top:-3.6134em;"><span class="pstrut" style="height:3em;"></span><span class="accent-body" style="left:-0.25em;"><span class="mord">~</span></span></span></span></span></span></span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.6644em;"><span style="top:-2.4413em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">i</span></span></span><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">n</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.2587em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">−</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mord"><span class="mord mathnormal">h</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.6644em;"><span style="top:-2.4413em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">i</span></span></span><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">n</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.2587em;"><span></span></span></span></span></span></span><span class="mord"><span class="mord">∥</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.9629em;"><span></span></span></span></span></span><span class="mclose nulldelimiter"></span></span></span></span></span></span>
+<p>图中比较了 PGD8、PGD16、FGSM8、FGSM16。</p>
+<ul>
+<li>横轴 0 是输入所在的位置。输入处，干净的 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mord mathnormal">x</span></span></span></span> 和对抗的 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6679em;"></span><span class="mord accent"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.6679em;"><span style="top:-3em;"><span class="pstrut" style="height:3em;"></span><span class="mord mathnormal">x</span></span><span style="top:-3.35em;"><span class="pstrut" style="height:3em;"></span><span class="accent-body" style="left:-0.2222em;"><span class="mord">~</span></span></span></span></span></span></span></span></span></span> 差很多，所以 LNSR 较高；</li>
+<li>一进入模型，LNSR 就开始下降；</li>
+<li>层数增加后，LNSR 越来越小。</li>
+</ul>
+<p>也就是说，<strong>攻击信号随着 Mockingjay 的层数增加被过滤掉了</strong>。这解释了 Mockingjay 为什么能做防御。</p>
+<hr />
+<h2 id="13-另外两个延伸以及总结">13. 另外两个延伸，以及总结</h2>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_52.webp" alt="Talk 2：Audio ALBERT / Speech ALBERT" /></p>
+<p>第二个延伸是 <strong>Audio ALBERT</strong>。既然已经有语音版 BERT，也就是 Mockingjay，那么能不能做一个语音版的 <strong>ALBERT</strong>？答案是可以。这部分由后续同学介绍。图中画出 Speech ALBERT 和 Transformer Encoder 的层结构，关注的是层数 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8333em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal">L</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.1514em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord text mtight"><span class="mord mtight">num</span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span> 以及参数共享这类 ALBERT 式改动所在的编码器。</p>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_53.webp" alt="Talk 3：理解 Mockingjay 里的 Self-Attention" /></p>
+<p>第三个延伸是 <strong>Understanding Self-Attention</strong>：理解 self-attention 到底在做什么，模型到底学到了什么。这部分也由后续同学介绍。图中特别框出 Transformer Encoder 里的 Multi-Head Attention。</p>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_54.webp" alt="结论：自监督学习是一个有很多想法可以做的新题目" /></p>
+<p>总结：</p>
+<blockquote>
+<p><strong>Self-supervised learning, a brand new topic with lots of ideas that we can work on!</strong></p>
+</blockquote>
+<p>语音自监督学习还有许多点子和研究方向可以做。</p>
+<hr />
+<h2 id="14-核心直觉与工程经验">14. 核心直觉与工程经验</h2>
+<ol>
+<li><p><strong>自监督的价值在下游。</strong> 预训练不需要标签，但要用下游的 ASR、音素分类、说话人识别来检验。大量无标注语音的意义，是让少量标注也能训出好系统。</p>
+</li>
+<li><p><strong>辅助任务决定表示里有什么。</strong> 只预测未来，表示偏向前向上下文；同时重建过去和未来，或遮住中间再还原，表示才会带上双向上下文。TERA 进一步说明：在通道轴上 mask，更容易学到说话人信息；在时间轴上 mask，更容易学到音素信息。</p>
+</li>
+<li><p><strong>对比学习和重建学习是两条不同的路。</strong> CPC 一类不要求还原波形或频谱，而是让同一句里时间相近的表示靠近、让负样本远离。APC 一类则直接重建声学帧。BERT 风格则是遮住一部分，再重建被遮住的部分，从而逼出双向上下文。</p>
+</li>
+<li><p><strong>语音不能原样照搬文字 BERT。</strong> 声学帧是连续值，所以输出头是回归，损失用 L1，而不是词表上的 softmax。序列又长又平滑，所以要 <strong>下采样缩短长度</strong>，并 <strong>连续 mask 一段</strong>，否则模型可以从左右邻帧直接抄答案。下采样是把相邻帧叠起来，长度变短但信息不丢，主要是为了降低 self-attention 的显存。</p>
+</li>
+<li><p><strong>离散化是另一条把 BERT 用到语音上的路，但要两阶段。</strong> vq-wav2vec 用大小约 3 万的 codebook，把连续语音变成有限符号，再训练文字版 BERT。直接在声学特征上做掩码重建则是一阶段。</p>
+</li>
+<li><p><strong>不是所有叫 BERT 的语音模型都是自监督。</strong> SLU BERT 先用 CTC 和音素标签训练声学模型，再把音素后验送进 BERT，因此依赖标注。</p>
+</li>
+<li><p><strong>下游接法要按标注量和算力选。</strong></p>
+<ul>
+<li>特征抽取：冻结预训练模型，只训分类器，最省；</li>
+<li>各层加权和：仍然冻结主干，只学各层权重，往往比只取最后一层更好；</li>
+<li>Fine-tune：主干和分类器一起更新，效果最好。fine-tune 2 个 epoch 就能拿到大部分收益，更长的 fine-tune 还能再高一些。</li>
+</ul>
+</li>
+<li><p><strong>低资源时，预训练可以抵掉大量标注。</strong> LARGE-WS 只用 0.1% 标注得到 52.8%，高于 mel 用 100% 标注的 49.1%；BASE-FT2 只用 0.1% 标注得到 57.9%，同样高于 49.1%。</p>
+</li>
+<li><p><strong>防御效果来自预训练，而不是多叠几层。</strong> 随机初始化的同结构模型、以及从头训练接到防欺骗模型前面的做法，都挡不住攻击。只有预训练过的 Mockingjay 在 PGD / FGSM 增强时准确率保持平稳。LNSR 随层数下降，说明对抗扰动在网络内部被逐步削弱。</p>
+</li>
+<li><p><strong>掩码策略要保留 BERT 的 80/10/10。</strong> 被选中的 15% 里，大部分置零，少部分换成随机帧，少部分保持原样，避免模型只学会识别“这里是 0”。</p>
+</li>
+</ol>
+<hr />
+<h2 id="15-公式与数字核对--口播勘误">15. 公式与数字核对 / 口播勘误</h2>
+<ol>
+<li><p><strong>预训练步数。</strong> 口播听起来像“550 万个 step”。幻灯片写的是 <strong>Pre-train steps = 500k</strong>，即 50 万步。以幻灯片为准。fine-tune 为 <strong>50k steps（2 epochs）</strong>。</p>
+</li>
+<li><p><strong>BASE / LARGE 层数。</strong> 口播把层数说得含糊。幻灯片明确写 <strong>BASE (L=3)</strong>、<strong>LARGE (L=12)</strong>。</p>
+</li>
+<li><p><strong>fine-tune 的准确率。</strong> 口播说 fine-tune 可以到“84 趴”。图上 360 小时处，<strong>BASE-FT2 = 84.3</strong>，而 fine-tune 50 万步的 <strong>BASE-FT500 = 88.2</strong>。口播的 84 对应的是 FT2 的起点，不是 50 万步那条上限。</p>
+</li>
+<li><p><strong>0.1% 标注的对比。</strong> 图注写明：0.36 小时约为 360 小时的 0.1%。LARGE-WS 为 <strong>52.8%</strong>，BASE-FT2 为 <strong>57.9%</strong>，mel 使用全部标注为 <strong>49.1%</strong>。</p>
+</li>
+<li><p><strong>vq-wav2vec 的 codebook。</strong> 口播说这篇用 3 万。与幻灯片讲解一致：离散单元规模和文字词典的两三万可比。</p>
+</li>
+<li><p><strong>Bidir CPC 的无标注数据量。</strong> 幻灯片写 <strong>8000 hrs</strong>，用于说明大量无标注数据有助于 out-of-domain、跨数据集和跨语言迁移。</p>
+</li>
+<li><p><strong>攻击例子的数字。</strong> 熊猫置信度 <strong>57.7%</strong>，加上 <strong>0.007</strong> 倍噪声后，被判为 gibbon，置信度 <strong>99.3%</strong>。</p>
+</li>
+<li><p><strong>对抗优化的方向。</strong> 口播先说要 minimize 两者的 difference，随后又说希望 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.1076em;">f</span><span class="mopen">(</span><span class="mord accent"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.6679em;"><span style="top:-3em;"><span class="pstrut" style="height:3em;"></span><span class="mord mathnormal">x</span></span><span style="top:-3.35em;"><span class="pstrut" style="height:3em;"></span><span class="accent-body" style="left:-0.2222em;"><span class="mord">~</span></span></span></span></span></span></span><span class="mclose">)</span></span></span></span> 和 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.1076em;">f</span><span class="mopen">(</span><span class="mord mathnormal">x</span><span class="mclose">)</span></span></span></span> 离得越远越好，因为它要把 spoofing 判成 non-spoofing。按任务含义，攻击是让对抗样本的输出<strong>偏离</strong>原来的 spoofing 判断。幻灯片只标了 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord text"><span class="mord">Diff</span></span><span class="mopen">(</span><span class="mord mathnormal" style="margin-right:0.1076em;">f</span><span class="mopen">(</span><span class="mord mathnormal">x</span><span class="mclose">)</span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord mathnormal" style="margin-right:0.1076em;">f</span><span class="mopen">(</span><span class="mord accent"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.6679em;"><span style="top:-3em;"><span class="pstrut" style="height:3em;"></span><span class="mord mathnormal">x</span></span><span style="top:-3.35em;"><span class="pstrut" style="height:3em;"></span><span class="accent-body" style="left:-0.2222em;"><span class="mord">~</span></span></span></span></span></span></span><span class="mclose">))</span></span></span></span> 和 Gradient Descent，并标明梯度是用来更新噪声 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6944em;"></span><span class="mord mathnormal" style="margin-right:0.0379em;">δ</span></span></span></span>，不是更新模型参数。</p>
+</li>
+<li><p><strong>LNSR。</strong> 口播把它说成 layer-wise 的差异并按原本隐状态归一化。公式按幻灯片写作：</p>
+</li>
+</ol>
+<span class="katex-display"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8333em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord text"><span class="mord">LNSR</span></span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3117em;"><span style="top:-2.55em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">i</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:3.0954em;vertical-align:-1.2671em;"></span><span class="mop op-limits"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.8283em;"><span style="top:-1.8829em;margin-left:0em;"><span class="pstrut" style="height:3.05em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mathnormal mtight">n</span><span class="mrel mtight">=</span><span class="mord mtight">1</span></span></span></span><span style="top:-3.05em;"><span class="pstrut" style="height:3.05em;"></span><span><span class="mop op-symbol large-op">∑</span></span></span><span style="top:-4.3em;margin-left:0em;"><span class="pstrut" style="height:3.05em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mathnormal mtight" style="margin-right:0.109em;">N</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:1.2671em;"><span></span></span></span></span></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord"><span class="mopen nulldelimiter"></span><span class="mfrac"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.6083em;"><span style="top:-2.314em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord">∥</span><span class="mord"><span class="mord mathnormal">h</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.6462em;"><span style="top:-2.4231em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">i</span></span></span><span style="top:-3.0448em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">n</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.2769em;"><span></span></span></span></span></span></span><span class="mord"><span class="mord">∥</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span><span style="top:-3.23em;"><span class="pstrut" style="height:3em;"></span><span class="frac-line" style="border-bottom-width:0.04em;"></span></span><span style="top:-3.677em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord">∥</span><span class="mord"><span class="mord accent"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.9313em;"><span style="top:-3em;"><span class="pstrut" style="height:3em;"></span><span class="mord mathnormal">h</span></span><span style="top:-3.6134em;"><span class="pstrut" style="height:3em;"></span><span class="accent-body" style="left:-0.25em;"><span class="mord">~</span></span></span></span></span></span></span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.6644em;"><span style="top:-2.4413em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">i</span></span></span><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">n</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.2587em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">−</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mord"><span class="mord mathnormal">h</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.6644em;"><span style="top:-2.4413em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">i</span></span></span><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">n</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.2587em;"><span></span></span></span></span></span></span><span class="mord"><span class="mord">∥</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.9629em;"><span></span></span></span></span></span><span class="mclose nulldelimiter"></span></span></span></span></span></span>
+<ol start="10">
+<li><p><strong>方法数量。</strong> 开场口播说大约会讲 24 个方法。正文按幻灯片地图逐一覆盖：对比预测 4 个、重建 6 个、BERT 风格中的 vq-wav2vec 及其 FT、SLU BERT、Speech XLNet、Speech Encoder、MPC、Mockingjay，以及 TERA。数量以地图上实际出现的方法为准，不把口播的约数当成精确清单。</p>
+</li>
+<li><p><strong>投稿信息。</strong> BERT 风格语音工作大约出现在 <strong>2019 年 10 月</strong>，并投稿 ICASSP 2020；Speech XLNet 和 MPC 未被接收。三个延伸工作的投稿时间是 <strong>2020 年 5 月 15 日</strong>，目标会议 InterSpeech 2020。</p>
+</li>
+<li><p><strong>输入特征维度。</strong> Mockingjay 输入是 <strong>80 维 mel-spectrogram 加一阶差分</strong>，因此通道维约为 160。TERA 使用 <strong>fMLLR</strong>。</p>
+</li>
+</ol>
+</article>
+ <div class="adjacent"><a href="../21-multilingual-bert/">上一节 <strong>多语言 BERT</strong></a><a href="../23-audio-bert-2/">下一节 <strong>Audio BERT（下） →</strong></a></div>
+ </div><aside class="rail"><div><h3><svg aria-hidden="true" class="lucide lucide-list" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M3 5h.01" /> <path d="M3 12h.01" /> <path d="M3 19h.01" /> <path d="M8 5h13" /> <path d="M8 12h13" /> <path d="M8 19h13" /> </svg>本节目录</h3><nav class="toc" aria-label="本节目录"><a href="#1-语音上的自监督学习是什么">1. 语音上的自监督学习是什么</a><a href="#2-方法地图两大流派再加上-bert-风格">2. 方法地图：两大流派，再加上 BERT 风格</a><a href="#3-对比预测损失cpc-及其变体">3. 对比预测损失：CPC 及其变体</a><a href="#4-重建损失apc-及其变体">4. 重建损失：APC 及其变体</a><a href="#5-bert-风格的语音预训练">5. BERT 风格的语音预训练</a><a href="#6-mockingjay直接在声学帧上做-bert">6. Mockingjay：直接在声学帧上做 BERT</a><a href="#7-怎样接到下游任务">7. 怎样接到下游任务</a><a href="#8-实验结果">8. 实验结果</a><a href="#9-回到方法地图并引出-tera">9. 回到方法地图，并引出 TERA</a><a href="#10-小结辅助任务决定模型学到什么">10. 小结：辅助任务决定模型学到什么</a><a href="#11-mockingjay-还能做什么">11. Mockingjay 还能做什么</a><a href="#12-对抗攻击与-mockingjay-防御">12. 对抗攻击与 Mockingjay 防御</a><a href="#13-另外两个延伸以及总结">13. 另外两个延伸，以及总结</a><a href="#14-核心直觉与工程经验">14. 核心直觉与工程经验</a><a href="#15-公式与数字核对--口播勘误">15. 公式与数字核对 / 口播勘误</a></nav>
+ <a class="more" href="../"><svg aria-hidden="true" class="lucide lucide-library" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="m16 6 4 14" /> <path d="M12 6v14" /> <path d="M8 8v12" /> <path d="M4 4v16" /> </svg>系列全部课时</a></div></aside></div>
+ <button id="top" aria-label="返回页首" hidden><svg aria-hidden="true" class="lucide lucide-arrow-up" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="m5 12 7-7 7 7" /> <path d="M12 19V5" /> </svg></button>
+ <dialog id="zoom" aria-label="查看大图"><button aria-label="关闭大图"><svg aria-hidden="true" class="lucide lucide-x" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M18 6 6 18" /> <path d="m6 6 12 12" /> </svg></button><img alt=""></dialog></main>
+<footer class="wrap"><div><b>ML Notes</b> · 李宏毅课程学习笔记</div><div><a class="" href="https://speech.ee.ntu.edu.tw/~hylee/" target="_blank" rel="noopener noreferrer">李宏毅主页</a> <a class="" href="https://vangong1999.github.io/ai-inference/" target="_blank" rel="noopener noreferrer">AI Inference</a> <a class="" href="https://github.com/VanGong1999/hung-yi-lee-learning-notes" target="_blank" rel="noopener noreferrer">GitHub <svg aria-hidden="true" class="lucide lucide-arrow-up-right" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M7 7h10v10" /> <path d="M7 17 17 7" /> </svg></a></div></footer>
+<dialog id="searchBox" aria-label="搜索课程"><div class="search-box"><svg aria-hidden="true" class="lucide lucide-search" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="m21 21-4.34-4.34" /> <circle cx="11" cy="11" r="8" /> </svg><input type="search" autocomplete="off" placeholder="搜课程、概念或关键词" aria-label="搜索关键词" autofocus><button aria-label="关闭搜索"><svg aria-hidden="true" class="lucide lucide-x" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M18 6 6 18" /> <path d="m6 6 12 12" /> </svg></button></div><div class="results"></div></dialog>
+</body></html>

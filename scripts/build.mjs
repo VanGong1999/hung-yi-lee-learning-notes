@@ -172,11 +172,7 @@ for (const c of courses) {
       .map((u, k) =>
         ext(
           u,
-          icon("file-text") +
-            (l.pdfs.length > 1
-              ? ["GAN", "条件 GAN", "CycleGAN"][k] + " 参考 PDF"
-              : "讲义 PDF") +
-            icon("arrow-up-right"),
+          icon("file-text") + pdfName(l, k) + icon("arrow-up-right"),
           "btn",
         ),
       )
@@ -271,12 +267,15 @@ put(
       " 段原课视频",
   ),
 );
+function pdfName(l, k) {
+  if (l.pdfs.length === 1) return "讲义 PDF";
+  if (l.folder === "10-gan")
+    return ["GAN", "条件 GAN", "CycleGAN"][k] + " 参考 PDF";
+  return "讲义 PDF " + num(k + 1);
+}
 function pdfLinks(l) {
   return l.pdfs
-    .map(
-      (url, i) =>
-        `[${l.pdfs.length === 1 ? "讲义 PDF" : ["GAN", "CGAN", "CycleGAN"][i] + " 参考 PDF"}](<${url}>)`,
-    )
+    .map((url, i) => `[${pdfName(l, i)}](<${url}>)`)
     .join(" · ");
 }
 const directory = (c) => `<details>

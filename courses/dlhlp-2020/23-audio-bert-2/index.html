@@ -1,0 +1,558 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Audio BERT（下） · 李宏毅机器学习笔记</title><meta name="description" content="语音版 BERT 还能怎样变小、变清楚？前半看 AALBERT 如何压缩参数，后半拆开重建损失下的自注意力，分辨哪些头在看音素、哪些头在看说话人。">
+<link rel="canonical" href="https://vangong1999.github.io/hung-yi-lee-learning-notes/courses/dlhlp-2020/23-audio-bert-2/"><link rel="icon" href="../../../assets/book.svg">
+<script>try{if(localStorage.getItem("lee:theme")==="dark")document.documentElement.dataset.theme="dark"}catch{}</script>
+<link rel="stylesheet" href="../../../assets/katex.css">
+<link rel="stylesheet" href="../../../assets/site.css">
+<script defer src="../../../assets/index.js"></script><script defer src="../../../assets/app.js"></script>
+</head>
+<body data-base="../../../" data-path="courses/dlhlp-2020/23-audio-bert-2/">
+<a class="skip" href="#main">跳至正文</a>
+<header class="top"><div class="wrap bar">
+<a href="../../../" class="brand"><img src="../../../assets/book.svg" width="36" height="36" alt="">ML Notes</a>
+<nav><a href="../../../" >课程总览</a><a href="../../../lessons/" aria-current="page">课时索引</a><a href="../../../history/" >学习记录</a><a href="../../../about/" >关于</a></nav>
+<div class="actions"><button type="button" data-search aria-label="搜索课时"><svg aria-hidden="true" class="lucide lucide-search" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="m21 21-4.34-4.34" /> <circle cx="11" cy="11" r="8" /> </svg></button><button id="theme" aria-label="切换深浅模式"><svg aria-hidden="true" class="lucide lucide-moon" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401" /> </svg><svg aria-hidden="true" class="lucide lucide-sun" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <circle cx="12" cy="12" r="4" /> <path d="M12 2v2" /> <path d="M12 20v2" /> <path d="m4.93 4.93 1.41 1.41" /> <path d="m17.66 17.66 1.41 1.41" /> <path d="M2 12h2" /> <path d="M20 12h2" /> <path d="m6.34 17.66-1.41 1.41" /> <path d="m19.07 4.93-1.41 1.41" /> </svg></button><a class="github" href="https://github.com/VanGong1999/hung-yi-lee-learning-notes" target="_blank" rel="noopener noreferrer"><svg aria-hidden="true" class="lucide lucide-github" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M15 22v-4a4.8 4.8 0 0 0-1-3.5c3 0 6-2 6-5.5.08-1.25-.27-2.48-1-3.5.28-1.15.28-2.35 0-3.5 0 0-1 0-3 1.5-2.64-.5-5.36-.5-8 0C6 2 5 2 5 2c-.3 1.15-.3 2.35 0 3.5A5.403 5.403 0 0 0 4 9c0 3.5 3 5.5 6 5.5-.39.49-.68 1.05-.85 1.65-.17.6-.22 1.23-.15 1.85v4" /> <path d="M9 18c-4.51 2-5-2-7-2" /> </svg><span>GitHub</span></a></div>
+</div></header>
+<main id="main" class="wrap"><div class="progress"></div><div class="crumb"><a href="../../../">课程总览</a><svg aria-hidden="true" class="lucide lucide-chevron-right" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="m9 18 6-6-6-6" /> </svg><a href="../">人类语言处理深度学习</a></div>
+ <div class="reading"><div class="column">
+ <section class="lesson-head"><small class="eyebrow">第 23 讲 <i></i> 32 张配图</small><h1>Audio BERT（下）</h1><p>语音版 BERT 还能怎样变小、变清楚？前半看 AALBERT 如何压缩参数，后半拆开重建损失下的自注意力，分辨哪些头在看音素、哪些头在看说话人。</p>
+ <div class="buttons"><a href="#notes" class="btn primary"><svg aria-hidden="true" class="lucide lucide-book-open" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M12 7v14" /> <path d="M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z" /> </svg>阅读笔记</a>
+ <a class="btn" href="https://www.youtube.com/watch?v=0KNvAYb1emQ" target="_blank" rel="noopener noreferrer"><svg aria-hidden="true" class="lucide lucide-youtube" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M2.5 17a24.12 24.12 0 0 1 0-10 2 2 0 0 1 1.4-1.4 49.56 49.56 0 0 1 16.2 0A2 2 0 0 1 21.5 7a24.12 24.12 0 0 1 0 10 2 2 0 0 1-1.4 1.4 49.55 49.55 0 0 1-16.2 0A2 2 0 0 1 2.5 17" /> <path d="m10 15 5-3-5-3z" /> </svg>YouTube 原课<svg aria-hidden="true" class="lucide lucide-arrow-up-right" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M7 7h10v10" /> <path d="M7 17 17 7" /> </svg></a>
+ <a class="btn" href="https://docs.google.com/presentation/d/1peS8IOo7kabESZwiWJLJFCsEXhjXFi8G0ep098DCd5c/export/pdf" target="_blank" rel="noopener noreferrer"><svg aria-hidden="true" class="lucide lucide-file-text" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z" /> <path d="M14 2v5a1 1 0 0 0 1 1h5" /> <path d="M10 9H8" /> <path d="M16 13H8" /> <path d="M16 17H8" /> </svg>讲义 PDF 01<svg aria-hidden="true" class="lucide lucide-arrow-up-right" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M7 7h10v10" /> <path d="M7 17 17 7" /> </svg></a><a class="btn" href="https://docs.google.com/presentation/d/13OnBS148PHkjv9qh9NzFcIUvGVMFeDzJ_gow3x4Ql5A/export/pdf" target="_blank" rel="noopener noreferrer"><svg aria-hidden="true" class="lucide lucide-file-text" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z" /> <path d="M14 2v5a1 1 0 0 0 1 1h5" /> <path d="M10 9H8" /> <path d="M16 13H8" /> <path d="M16 17H8" /> </svg>讲义 PDF 02<svg aria-hidden="true" class="lucide lucide-arrow-up-right" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M7 7h10v10" /> <path d="M7 17 17 7" /> </svg></a></div><p class="resource">本讲由助教纪伯翰、杨书文讲授。官网未列独立 PDF，以下为课程使用的两份讲义幻灯片。</p>
+ 
+ </section>
+ <details class="mobile-toc"><summary>本节目录</summary><nav class="toc" aria-label="本节目录"><a href="#1-回顾-albert怎样把-bert-变轻">1. 回顾 ALBERT：怎样把 BERT 变轻</a><a href="#2-aalbert把-albert-用到语音上">2. AALBERT：把 ALBERT 用到语音上</a><a href="#3-下游任务一音素分类">3. 下游任务一：音素分类</a><a href="#4-下游任务二说话人识别">4. 下游任务二：说话人识别</a><a href="#5-探测任务中间层往往更好">5. 探测任务：中间层往往更好</a><a href="#6-重建损失下自注意力学到了什么">6. 重建损失下，自注意力学到了什么</a><a href="#7-对角注意力与音素分段">7. 对角注意力与音素分段</a><a href="#8-垂直注意力与全局注意力音素关系图">8. 垂直注意力与全局注意力：音素关系图</a><a href="#9-用剪枝衡量三类头的重要性">9. 用剪枝衡量三类头的重要性</a><a href="#10-总结">10. 总结</a><a href="#核心直觉与工程经验">核心直觉与工程经验</a><a href="#公式与数字核对--口播勘误">公式与数字核对 / 口播勘误</a></nav></details>
+ <div id="notes" class="tools"><b>课堂笔记</b><button id="mark" aria-pressed="false"><svg aria-hidden="true" class="lucide lucide-circle-check" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <circle cx="12" cy="12" r="10" /> <path d="m9 12 2 2 4-4" /> </svg><span>标为已读</span></button><button data-font="-1" aria-label="缩小字号">A−</button><button data-font="1" aria-label="放大字号">A+</button><button id="print" aria-label="打印或另存为 PDF" title="打印或另存为 PDF"><svg aria-hidden="true" class="lucide lucide-printer" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2" /> <path d="M6 9V3a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v6" /> <rect x="6" y="14" width="12" height="8" rx="1" /> </svg></button></div>
+ <article><ul>
+<li>课程：李宏毅《[DLHLP 2020] Deep Learning for Human Language Processing》</li>
+<li>讲者：助教紀伯翰（前半，AALBERT）与助教楊書文（后半，自注意力在重建损失下学到了什么）</li>
+<li>视频：<a href="https://www.youtube.com/watch?v=0KNvAYb1emQ">https://www.youtube.com/watch?v=0KNvAYb1emQ</a></li>
+<li>时长：1:10:28</li>
+</ul>
+<p>本讲分成两段。前半讲 <strong>AALBERT（Audio ALBERT）</strong>：把文本 ALBERT 的参数压缩办法搬到语音自监督模型上，并和上一讲的 Mockingjay 比较参数量与下游表现。后半讲 <strong>用重建损失训练出来的自注意力到底在做什么</strong>：把注意力图分成对角、垂直、全局三类，再说明对角注意力和音素信息有关、垂直注意力和说话人身份有关。</p>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_01.webp" alt="课程标题页 AALBERT" /></p>
+<h2 id="1-回顾-albert怎样把-bert-变轻">1. 回顾 ALBERT：怎样把 BERT 变轻</h2>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_02.webp" alt="ALBERT 回顾的三个要点" /></p>
+<p>ALBERT 是 2019 年 9 月提出的模型。它的出发点是：<strong>预训练模型要表现好，往往要很大的参数量和显存</strong>，于是问能不能用更小的模型做同样的事。助教回顾了和 ALBERT 直接相关的三点：</p>
+<ol>
+<li><strong>分解嵌入矩阵（Factorize Embedding Matrix）</strong>。</li>
+<li><strong>跨层共享参数（Share Parameters across layer）</strong>。这是 ALBERT 最主要的新意。</li>
+<li><strong>和 BERT 相比的模型配置（Model Configuration）</strong>。</li>
+</ol>
+<h3 id="11-分解嵌入矩阵">1.1 分解嵌入矩阵</h3>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_03.webp" alt="ALBERT 分解嵌入矩阵并减少参数" /></p>
+<p>BERT 的词表嵌入是一张 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.7278em;vertical-align:-0.0833em;"></span><span class="mord">30000</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">×</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">768</span></span></span></span> 的矩阵：词表大约有 3 万个 token，每个 token 对应一个 768 维向量。输入一个字的编号后，就从这张表里取出对应向量。这一层的参数量是</p>
+<span class="katex-display"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.7278em;vertical-align:-0.0833em;"></span><span class="mord">30000</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">×</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">768</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord">23.04</span><span class="mord text"><span class="mord">M</span></span><span class="mord">.</span></span></span></span></span>
+<p>ALBERT 的改动是：<strong>词表大小仍是 3 万，但先把嵌入维度从 768 降到 128，再用一个投影层（projection head）把 128 维线性变换回 768 维</strong>，然后才进入后面的 Transformer。参数变成</p>
+<span class="katex-display"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.7278em;vertical-align:-0.0833em;"></span><span class="mord">30000</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">×</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">128</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.8778em;vertical-align:-0.1944em;"></span><span class="mord">3.8</span><span class="mord text"><span class="mord">M</span></span><span class="mpunct">,</span><span class="mspace" style="margin-right:2em;"></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord">128</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">×</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">768</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.8778em;vertical-align:-0.1944em;"></span><span class="mord">0.098</span><span class="mord text"><span class="mord">M</span></span><span class="mpunct">,</span></span></span></span></span>
+<p>合计</p>
+<span class="katex-display"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.7667em;vertical-align:-0.0833em;"></span><span class="mord">3.8</span><span class="mord text"><span class="mord">M</span></span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord">0.098</span><span class="mord text"><span class="mord">M</span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord">3.898</span><span class="mord text"><span class="mord">M</span></span><span class="mord">.</span></span></span></span></span>
+<p>也就是说，第 0 层附近原来约 <strong>23.04M</strong> 的参数，经过这一步降到约 <strong>3.898M</strong>。这是 ALBERT 减少参数的第一个步骤。</p>
+<h3 id="12-跨层共享同一组参数">1.2 跨层共享同一组参数</h3>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_04.webp" alt="ALBERT 跨层共享参数" /></p>
+<p>BERT 有 12 层，每一层都是一个 Transformer，<strong>12 层的参数彼此不同</strong>。ALBERT 只保留 <strong>一层 Transformer 的参数</strong>，让这一层重复使用 12 次，效果上仍然是 12 层。</p>
+<p>助教强调：预训练时这样做，<strong>表现不会掉太多，但参数量可以大幅下降</strong>。幻灯片写的是「1/12 BERT Parameters on Layer」，意思是层内参数大约只剩原来 12 层的十二分之一。这也是 ALBERT <strong>最大的贡献</strong>。</p>
+<h3 id="13-模型配置与下游表现">1.3 模型配置与下游表现</h3>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_05.webp" alt="BERT 与 ALBERT 的模型配置及下游结果" /></p>
+<p>ALBERT 有 base、large、xlarge、xxlarge 四种设置。和 BERT 相比，除了 xxlarge 的参数量大于 BERT base 之外，其余都明显更小；xxlarge 仍然小于 BERT large。隐藏层维度有的是 768，有的是 1024，xxlarge 则到 4096。</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>模型</th>
+<th>参数量</th>
+<th>层数</th>
+<th>Hidden</th>
+<th>Embedding</th>
+<th>参数共享</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>BERT base</td>
+<td>108M</td>
+<td>12</td>
+<td>768</td>
+<td>768</td>
+<td>False</td>
+</tr>
+<tr>
+<td>BERT large</td>
+<td>334M</td>
+<td>24</td>
+<td>1024</td>
+<td>1024</td>
+<td>False</td>
+</tr>
+<tr>
+<td>ALBERT base</td>
+<td>12M</td>
+<td>12</td>
+<td>768</td>
+<td>128</td>
+<td>True</td>
+</tr>
+<tr>
+<td>ALBERT large</td>
+<td>18M</td>
+<td>24</td>
+<td>1024</td>
+<td>128</td>
+<td>True</td>
+</tr>
+<tr>
+<td>ALBERT xlarge</td>
+<td>60M</td>
+<td>24</td>
+<td>2048</td>
+<td>128</td>
+<td>True</td>
+</tr>
+<tr>
+<td>ALBERT xxlarge</td>
+<td>235M</td>
+<td>12</td>
+<td>4096</td>
+<td>128</td>
+<td>True</td>
+</tr>
+</tbody></table>
+</div><p>下游平均分上，ALBERT xxlarge 的 Avg 为 <strong>88.7</strong>，高于 BERT large 的 <strong>85.2</strong>，但速度只有 <strong>0.3x</strong>（以 BERT large 为 1.0）。</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>模型</th>
+<th>SQuAD1.1</th>
+<th>SQuAD2.0</th>
+<th>MNLI</th>
+<th>SST-2</th>
+<th>RACE</th>
+<th>Avg</th>
+<th>Speedup</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>BERT base</td>
+<td>90.4/83.2</td>
+<td>80.4/77.6</td>
+<td>84.5</td>
+<td>92.8</td>
+<td>68.2</td>
+<td>82.3</td>
+<td>4.7x</td>
+</tr>
+<tr>
+<td>BERT large</td>
+<td>92.2/85.5</td>
+<td>85.0/82.2</td>
+<td>86.6</td>
+<td>93.0</td>
+<td>73.9</td>
+<td>85.2</td>
+<td>1.0</td>
+</tr>
+<tr>
+<td>ALBERT base</td>
+<td>89.3/82.3</td>
+<td>80.0/77.1</td>
+<td>81.6</td>
+<td>90.3</td>
+<td>64.0</td>
+<td>80.1</td>
+<td>5.6x</td>
+</tr>
+<tr>
+<td>ALBERT large</td>
+<td>90.6/83.9</td>
+<td>82.3/79.4</td>
+<td>83.5</td>
+<td>91.7</td>
+<td>68.5</td>
+<td>82.4</td>
+<td>1.7x</td>
+</tr>
+<tr>
+<td>ALBERT xlarge</td>
+<td>92.5/86.1</td>
+<td>86.1/83.1</td>
+<td>86.4</td>
+<td>92.4</td>
+<td>74.8</td>
+<td>85.5</td>
+<td>0.6x</td>
+</tr>
+<tr>
+<td>ALBERT xxlarge</td>
+<td><strong>94.1/88.3</strong></td>
+<td><strong>88.1/85.1</strong></td>
+<td><strong>88.0</strong></td>
+<td><strong>95.2</strong></td>
+<td><strong>82.3</strong></td>
+<td><strong>88.7</strong></td>
+<td>0.3x</td>
+</tr>
+</tbody></table>
+</div><p>助教特别提醒一个容易忽略的点：<strong>参数变少不等于推理变快</strong>。ALBERT 论文最后拿来比较的是 xxlarge 和 large。xxlarge 虽然只有一层的参数，但隐藏层变得很大，这一层本身的参数已经只比 BERT large 的 24 层参数少一点。参数量下降了，<strong>速度反而更慢</strong>。后面讲到的语音版 AALBERT，隐藏层大小和原来的 Mockingjay 一样，所以<strong>不会出现这种变慢</strong>，同时参数仍然更少。</p>
+<h2 id="2-aalbert把-albert-用到语音上">2. AALBERT：把 ALBERT 用到语音上</h2>
+<h3 id="21-和-albert-的差别只在输入输出">2.1 和 ALBERT 的差别只在输入输出</h3>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_06.webp" alt="AALBERT 与 ALBERT 的预训练结构对比" /></p>
+<p>ALBERT 的输入是被 mask 掉一部分 token 的句子，最后用 prediction head 把被 mask 的 token 还原回来。AALBERT 的做法一模一样，只是：</p>
+<ul>
+<li>输入从 token ID 换成 <strong>被 mask 的 Mel spectrogram</strong>；</li>
+<li>输出从还原文字 token，换成 <strong>重建线性频谱（Linear Spectrogram）</strong>。</li>
+</ul>
+<p>两边都保留了分解嵌入和投影头，层参数也都是共享后重复使用 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.109em;">N</span></span></span></span> 次。差别可以概括成：<strong>文字重建变成频谱重建</strong>。</p>
+<h3 id="22-和-mockingjay-的差别只在是否共享参数">2.2 和 Mockingjay 的差别只在是否共享参数</h3>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_07.webp" alt="AALBERT 与 Mockingjay 的结构对比" /></p>
+<p>和 Mockingjay 比，预训练目标相同：输入 Mel spectrogram，经过投影头和若干层，再由 prediction head 重建，并和 Ground Truth 比较。Mockingjay 的各层参数不同，图上画成 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.109em;">N</span></span></span></span> 层不同颜色的块。AALBERT 仍然有 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.109em;">N</span></span></span></span> 层的计算深度，但 <strong>只使用一层的参数，重复 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.109em;">N</span></span></span></span> 次</strong>。助教说，差距就只差在 <strong>是否共享参数</strong>。</p>
+<h3 id="23-六个模型的参数量">2.3 六个模型的参数量</h3>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_08.webp" alt="AALBERT 与 Mockingjay 的层数和参数量" /></p>
+<p>这篇工作一共比较 6 个模型：AALBERT 的 3 层、6 层、12 层，以及 Mockingjay 的 3 层、6 层、12 层。</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>模型</th>
+<th>层数</th>
+<th>参数量</th>
+<th>参数共享</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>AALBERT-12L</td>
+<td>12</td>
+<td>7.4M</td>
+<td>True</td>
+</tr>
+<tr>
+<td>AALBERT-6L</td>
+<td>6</td>
+<td>7.4M</td>
+<td>True</td>
+</tr>
+<tr>
+<td>AALBERT-3L</td>
+<td>3</td>
+<td>7.4M</td>
+<td>True</td>
+</tr>
+<tr>
+<td>Mockingjay-12L</td>
+<td>12</td>
+<td>85.4M</td>
+<td>False</td>
+</tr>
+<tr>
+<td>Mockingjay-6L</td>
+<td>6</td>
+<td>42.8M</td>
+<td>False</td>
+</tr>
+<tr>
+<td>Mockingjay-3L</td>
+<td>3</td>
+<td>21.4M</td>
+<td>False</td>
+</tr>
+</tbody></table>
+</div><p><strong>AALBERT 无论 3、6、12 层都是 7.4M</strong>，因为层参数是共享的。Mockingjay 的参数量随层数近似成比例增加。相对 Mockingjay-12L 的 85.4M，AALBERT 大约只有它的 <strong>十二分之一</strong>。</p>
+<h3 id="24-预训练阶段">2.4 预训练阶段</h3>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_09.webp" alt="AALBERT 的预训练设置" /></p>
+<p>预训练设置写在幻灯片上：</p>
+<ul>
+<li>数据：<strong>LibriSpeech 360 hours</strong>；</li>
+<li>训练步数：<strong>500k step</strong>；</li>
+<li>batch size：<strong>48</strong>。</li>
+</ul>
+<p>输入是带 mask 的频谱。最后一层经过 prediction head，重建对应位置上未被破坏的目标。重建结果和 ground truth 计算 <strong>L1 loss</strong>，再更新模型。Mockingjay 和 AALBERT 都走这条重建路线，结构上的差别仍然是层参数是否共享。</p>
+<h2 id="3-下游任务一音素分类">3. 下游任务一：音素分类</h2>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_10.webp" alt="音素分类的两种特征用法" /></p>
+<p>下游主要有两个任务，先讲 <strong>Phoneme Classification</strong>。这里有两种取特征的设定，另外还看不同比例的训练数据。</p>
+<ol>
+<li><strong>Weighted-sum（幻灯片写作 Fixture Extraction，即固定预训练模型做特征抽取）</strong>：预训练模型不动。12 层里每一层的表示各乘一个可学习权重，再加权合成最终表示，交给分类器。</li>
+<li><strong>Fine-tune</strong>：图中蓝色表示下游会更新的参数。不只分类器和加权系数会动，<strong>预训练模型本身也会被更新</strong>。</li>
+</ol>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_11.webp" alt="音素分类任务的分类器说明" /></p>
+<p>音素分类是在表示后面接一个 <strong>MLP 分类器</strong>，可以是一层或两层。这里先用两层分类器，并分别在 weighted-sum 和 fine-tune 两种环境下训练。</p>
+<h3 id="31-加权和与微调的结果">3.1 加权和与微调的结果</h3>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_12.webp" alt="音素分类中加权和与微调的准确率" /></p>
+<p>横轴是参数量：7.4M 对应全部 AALBERT，22.2M、44.4M、88.8M 分别对应 Mockingjay 的 3 层、6 层、12 层。蓝色是 weighted-sum，咖啡色是 fine-tune。</p>
+<p>图上可读到的数字：</p>
+<ul>
+<li>AALBERT weighted-sum：3L <strong>68.5</strong>，6L <strong>69.97</strong>，12L <strong>67.26</strong>。</li>
+<li>Mockingjay weighted-sum：3L <strong>69.31</strong>，6L <strong>69.39</strong>，12L <strong>68.23</strong>。</li>
+<li>AALBERT fine-tune：3L <strong>81.79</strong>，6L <strong>83.21</strong>；12L 的标注和 Mockingjay 的点挤在一起。</li>
+<li>Mockingjay fine-tune：3L <strong>82.72</strong>，6L <strong>82.37</strong>，12L <strong>82.08</strong>。</li>
+</ul>
+<p>结论是：<strong>AALBERT 虽然参数只有 7.4M，音素分类准确率和 Mockingjay 非常接近</strong>，不管比较的是哪一种层数。微调明显把准确率从大约 67–70 提升到 80 以上。</p>
+<h3 id="32-标注数据比例变化">3.2 标注数据比例变化</h3>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_13.webp" alt="不同标注数据比例下的音素分类" /></p>
+<p>进一步实验把下游标注数据从完整的训练量逐步降到很小的比例，横轴从 360（1.0x）降到 0.36（0.001x）。左图是 weighted-sum，右图是 fine-tune。</p>
+<ul>
+<li>即使标注数据很少，AALBERT 仍然能做到和 Mockingjay <strong>非常接近</strong>。</li>
+<li>橙色三角形是 <strong>只用输入声学特征（input acoustic feature）</strong> 时的音素准确率。无论 Mockingjay 还是 AALBERT，都明显高于这个基线。</li>
+<li>因此，<strong>预训练得到的表示仍然对下游任务有用</strong>，并不是参数变少之后表示就失效了。</li>
+</ul>
+<p>助教口述时说，weighted-sum 大约可以到 69.7 左右，fine-tune 可以把表现再推到 80 以上，大约 83、82。这和图上的标注一致。</p>
+<h2 id="4-下游任务二说话人识别">4. 下游任务二：说话人识别</h2>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_14.webp" alt="说话人识别的三种观察" /></p>
+<p>第二个下游任务是 <strong>Speaker Identification</strong>，分成 utterance-level、frame-level，最后看 overall performance。这里使用的是 <strong>固定预训练模型做特征抽取</strong>，只训练后面的简单分类器。</p>
+<h3 id="41-utterance-level">4.1 Utterance-level</h3>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_15.webp" alt="句子级说话人识别的做法" /></p>
+<p>一段语音经过模型后得到一排帧级表示。做法是：</p>
+<ol>
+<li>对这一排表示做 <strong>mean pooling</strong>，合成一根 utterance-level 表示；</li>
+<li>再接一个 <strong>简单的线性分类器</strong>，判断这段话是哪一个说话人。</li>
+</ol>
+<p>任务是分辨说话人。助教说，只训练这个简单分类器，准确率就可以到 <strong>98% 到 99%</strong>。</p>
+<h3 id="42-总体表现">4.2 总体表现</h3>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_16.webp" alt="说话人识别的总体准确率" /></p>
+<p>图上同时画了 frame-level，以及 utterance-level 的两个说话人规模：<strong>251</strong> 和 <strong>921</strong>。</p>
+<p>在 7.4M 这一列，AALBERT 的标注包括：</p>
+<ul>
+<li>frame-level：<strong>97.97</strong>；</li>
+<li>utterance-level，251 位说话人：<strong>98.78</strong>；</li>
+<li>utterance-level，921 位说话人：<strong>98.94</strong>。</li>
+</ul>
+<p>同一列附近，Mockingjay 的 utterance 结果大约是 <strong>99.00</strong> 和 <strong>99.12</strong>。Mockingjay 随参数量增加，frame-level 从 3 层的 <strong>98.08</strong>，到 6 层的 <strong>99.45</strong>，再到 12 层的 <strong>99.80</strong>。更大的 Mockingjay 在 utterance 上还有 <strong>99.22、99.33、99.37、99.51、99.54、99.79、99.85</strong> 等标注。</p>
+<p>要点是：<strong>AALBERT 用 7.4M 参数，说话人识别已经落在 98% 到 99% 附近，和参数多得多的 Mockingjay 可比</strong>。frame-level 上 AALBERT 略低一点，但差距很小。</p>
+<h3 id="43-t-sne-可视化">4.3 t-SNE 可视化</h3>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_17.webp" alt="说话人表示的 t-SNE 可视化" /></p>
+<p>模型预训练时并没有针对说话人做训练，只做了重建。把 utterance 表示用 t-SNE 画出来：</p>
+<ul>
+<li>左边是输入的 Mel 特征，不同颜色代表不同说话人，点混在一起；</li>
+<li>右边是经过模型之后的表示，<strong>同一个说话人聚成一团</strong>。</li>
+</ul>
+<p>这说明重建式预训练虽然没有说话人标签，表示里仍然自然带有说话人的分群结构。</p>
+<h3 id="44-frame-level">4.4 Frame-level</h3>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_18.webp" alt="帧级说话人识别的做法" /></p>
+<p>frame-level 不再做 mean pooling。<strong>每一帧表示都单独分类</strong>，判断这一帧属于哪一个说话人，分类器同样是简单线性分类器。说话人数量仍然是 251。</p>
+<p>助教说，frame-level 上两边也都能到大约 98% 到 99%。AALBERT 稍微低一点，但两者仍然接近。结合总体图，AALBERT 的 frame-level 是 <strong>97.97</strong>。</p>
+<p>前半的小结是：在音素分类和说话人识别上，<strong>AALBERT 的参数只有 Mockingjay 12 层模型的约十二分之一，表现仍然非常接近</strong>。</p>
+<h2 id="5-探测任务中间层往往更好">5. 探测任务：中间层往往更好</h2>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_19.webp" alt="不同层表示的探测结果" /></p>
+<p><strong>Probing task</strong> 是把每一层的表示抽出来，看这一层具备什么能力。横轴是层的位置。后面接的下游模型分别是：</p>
+<ul>
+<li><strong>linear</strong>：简单线性分类器；</li>
+<li><strong>1 hidden</strong>：一层隐藏层；</li>
+<li><strong>2 hidden</strong>：两层隐藏层。</li>
+</ul>
+<p>这样做是为了看下游模型深度不同的时候，各层表示的表现如何。前三张是音素相关的探测，最后一张是 speaker。绿色是 AALBERT，红色是 Mockingjay。</p>
+<p>共同现象是：<strong>中间层的表示常常比最后一层更好</strong>。BERT 一类模型习惯直接用最后一层，但这里无论音素还是说话人，曲线都在中间某层达到较高点，到最后一层反而下降。AALBERT 因为跨层共享参数，各“层”其实是同一组参数反复计算后的不同深度表示，这个中间层更好的现象依然存在。</p>
+<p>前半到这里结束。助教问有没有问题，随后交给楊書文同学讲自注意力。</p>
+<h2 id="6-重建损失下自注意力学到了什么">6. 重建损失下，自注意力学到了什么</h2>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_20.webp" alt="后半标题：自注意力从重建损失中学到了什么" /></p>
+<p>过去已经有人研究：如果用 attention 训练说话人识别，而且损失专门针对说话人信息，注意力会去认哪些东西。这里的情况不同：</p>
+<ul>
+<li>模型用的是 <strong>reconstruction loss</strong>，没有规定它必须完成某一个下游任务；</li>
+<li>在语音表示学习里，自注意力当时还是比较新的机制；</li>
+<li>针对 <strong>自注意力 + 重建</strong> 这种设定，当时还缺少这样的分析。</li>
+</ul>
+<p>所以后半要回答的问题是：<strong>只靠重建损失训练出来的自注意力，内部到底在做什么。</strong></p>
+<h3 id="61-把注意力图画出来">6.1 把注意力图画出来</h3>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_21.webp" alt="课堂演示中浏览不同注意力头的注意力图" /></p>
+<p>助教打开注意力图的浏览页面，逐个查看不同层、不同头。页面上可以看到对角很亮的图，也可以看到比较散、带有局部块状结构的图。把这些图扫一遍之后，大致可以归成三类。</p>
+<h3 id="62-三类注意力图及其度量">6.2 三类注意力图及其度量</h3>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_22.webp" alt="三类注意力图和对应的度量公式" /></p>
+<p>三类是：</p>
+<ol>
+<li><strong>Global</strong>：注意力铺在比较大的范围上。</li>
+<li><strong>Vertical</strong>：出现竖直条纹，很多 query 都看向固定的若干位置。</li>
+<li><strong>Diagonal</strong>：注意力集中在主对角线附近。</li>
+</ol>
+<p>注意力图的纵轴和横轴都对应序列位置。每一行是一个 query 的注意力分布。</p>
+<ul>
+<li><strong>对角注意力</strong>：第 0 个 query 主要看自己附近的 key；第 30 个 query 主要看第 30 个位置附近的 key。也就是 <strong>每个 query 主要看自己的左右邻居</strong>。</li>
+<li><strong>垂直注意力</strong>：不管当前 query 是什么，都倾向于看某几个固定位置。但 <strong>不同 utterance 固定去看的位置并不相同</strong>，所以它是根据整句内容，让所有 query 都去看某些内容。</li>
+<li><strong>全局注意力</strong>：分布比较散，后面再单独分析，当时还没有很明确的结论。</li>
+</ul>
+<p>为了把三类分开，定义了三个度量。<span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1.0961em;vertical-align:-0.247em;"></span><span class="mord"><span class="mord mathnormal">A</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.8491em;"><span style="top:-2.453em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">u</span></span></span><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">h</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.247em;"><span></span></span></span></span></span></span></span></span></span> 是第 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mord mathnormal">u</span></span></span></span> 句、第 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6944em;"></span><span class="mord mathnormal">h</span></span></span></span> 个头的注意力图，<span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1.0991em;vertical-align:-0.25em;"></span><span class="mord"><span class="mord mathnormal">A</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.8491em;"><span style="top:-2.453em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">u</span></span></span><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">h</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.247em;"><span></span></span></span></span></span></span><span class="mopen">[</span><span class="mord mathnormal" style="margin-right:0.0359em;">q</span><span class="mclose">]</span></span></span></span> 是第 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.625em;vertical-align:-0.1944em;"></span><span class="mord mathnormal" style="margin-right:0.0359em;">q</span></span></span></span> 个 query 的注意力分布，<span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1.0991em;vertical-align:-0.25em;"></span><span class="mord"><span class="mord mathnormal">A</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.8491em;"><span style="top:-2.453em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">u</span></span></span><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">h</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.247em;"><span></span></span></span></span></span></span><span class="mopen">[</span><span class="mord mathnormal" style="margin-right:0.0359em;">q</span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord mathnormal" style="margin-right:0.0315em;">k</span><span class="mclose">]</span></span></span></span> 是这个 query 分给第 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6944em;"></span><span class="mord mathnormal" style="margin-right:0.0315em;">k</span></span></span></span> 个 key 的权重。</p>
+<p><strong>全局程度</strong>用每个 query 分布的熵来衡量。熵越大，说明越没有集中在单一位置，也就越 global：</p>
+<span class="katex-display"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal">G</span><span class="mopen">(</span><span class="mord mathnormal">h</span><span class="mclose">)</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:3.2316em;vertical-align:-1.4032em;"></span><span class="mord"><span class="mord mathbb">E</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3283em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mathnormal mtight">u</span><span class="mrel mtight">∼</span><span class="mord mathnormal mtight" style="margin-right:0.109em;">U</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="minner"><span class="mopen delimcenter" style="top:0em;"><span class="delimsizing size4">[</span></span><span class="mord"><span class="mopen nulldelimiter"></span><span class="mfrac"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.3214em;"><span style="top:-2.314em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.1389em;">T</span></span></span><span style="top:-3.23em;"><span class="pstrut" style="height:3em;"></span><span class="frac-line" style="border-bottom-width:0.04em;"></span></span><span style="top:-3.677em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord">1</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.686em;"><span></span></span></span></span></span><span class="mclose nulldelimiter"></span></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mop op-limits"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.8283em;"><span style="top:-1.8829em;margin-left:0em;"><span class="pstrut" style="height:3.05em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mathnormal mtight" style="margin-right:0.0359em;">q</span><span class="mrel mtight">=</span><span class="mord mtight">1</span></span></span></span><span style="top:-3.05em;"><span class="pstrut" style="height:3.05em;"></span><span><span class="mop op-symbol large-op">∑</span></span></span><span style="top:-4.3em;margin-left:0em;"><span class="pstrut" style="height:3.05em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mathnormal mtight" style="margin-right:0.1389em;">T</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:1.4032em;"><span></span></span></span></span></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord mathbb">H</span><span class="mspace" style="margin-right:-0.1667em;"></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="minner"><span class="mopen delimcenter" style="top:0em;"><span class="delimsizing size1">(</span></span><span class="mord"><span class="mord mathnormal">A</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.8991em;"><span style="top:-2.453em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">u</span></span></span><span style="top:-3.113em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">h</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.247em;"><span></span></span></span></span></span></span><span class="mopen">[</span><span class="mord mathnormal" style="margin-right:0.0359em;">q</span><span class="mclose">]</span><span class="mclose delimcenter" style="top:0em;"><span class="delimsizing size1">)</span></span></span><span class="mclose delimcenter" style="top:0em;"><span class="delimsizing size4">]</span></span></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord">.</span></span></span></span></span>
+<p><strong>垂直程度</strong>先把所有 query 的注意力分布平均起来。如果每个 query 都盯着某几个位置，平均之后这几个位置仍然会比较大，这个平均分布的熵就小。公式前面有负号，所以 <strong><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.2222em;">V</span><span class="mopen">(</span><span class="mord mathnormal">h</span><span class="mclose">)</span></span></span></span> 越大，越呈现垂直结构</strong>：</p>
+<span class="katex-display"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.2222em;">V</span><span class="mopen">(</span><span class="mord mathnormal">h</span><span class="mclose">)</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:3.2316em;vertical-align:-1.4032em;"></span><span class="mord"><span class="mord mathbb">E</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3283em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mathnormal mtight">u</span><span class="mrel mtight">∼</span><span class="mord mathnormal mtight" style="margin-right:0.109em;">U</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="minner"><span class="mopen delimcenter" style="top:0em;"><span class="delimsizing size4">[</span></span><span class="mord">−</span><span class="mord mathbb">H</span><span class="mspace" style="margin-right:-0.1667em;"></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="minner"><span class="mopen delimcenter" style="top:0em;"><span class="delimsizing size4">(</span></span><span class="mord"><span class="mopen nulldelimiter"></span><span class="mfrac"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.3214em;"><span style="top:-2.314em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.1389em;">T</span></span></span><span style="top:-3.23em;"><span class="pstrut" style="height:3em;"></span><span class="frac-line" style="border-bottom-width:0.04em;"></span></span><span style="top:-3.677em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord">1</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.686em;"><span></span></span></span></span></span><span class="mclose nulldelimiter"></span></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mop op-limits"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.8283em;"><span style="top:-1.8829em;margin-left:0em;"><span class="pstrut" style="height:3.05em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mathnormal mtight" style="margin-right:0.0359em;">q</span><span class="mrel mtight">=</span><span class="mord mtight">1</span></span></span></span><span style="top:-3.05em;"><span class="pstrut" style="height:3.05em;"></span><span><span class="mop op-symbol large-op">∑</span></span></span><span style="top:-4.3em;margin-left:0em;"><span class="pstrut" style="height:3.05em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mathnormal mtight" style="margin-right:0.1389em;">T</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:1.4032em;"><span></span></span></span></span></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord"><span class="mord mathnormal">A</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.8991em;"><span style="top:-2.453em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">u</span></span></span><span style="top:-3.113em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">h</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.247em;"><span></span></span></span></span></span></span><span class="mopen">[</span><span class="mord mathnormal" style="margin-right:0.0359em;">q</span><span class="mclose">]</span><span class="mclose delimcenter" style="top:0em;"><span class="delimsizing size4">)</span></span></span><span class="mclose delimcenter" style="top:0em;"><span class="delimsizing size4">]</span></span></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord">.</span></span></span></span></span>
+<p><strong>对角程度</strong>看注意力离主对角线有多近。若 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.625em;vertical-align:-0.1944em;"></span><span class="mord mathnormal" style="margin-right:0.0359em;">q</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">30</span></span></span></span>、<span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6944em;"></span><span class="mord mathnormal" style="margin-right:0.0315em;">k</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">32</span></span></span></span>，距离是 2。每个注意力权重乘上一个和距离有关的惩罚：离主对角线越远，这个距离越大。前面同样有负号，因此 <strong>越靠近主对角线，<span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.0278em;">D</span><span class="mopen">(</span><span class="mord mathnormal">h</span><span class="mclose">)</span></span></span></span> 越大</strong>：</p>
+<span class="katex-display"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.0278em;">D</span><span class="mopen">(</span><span class="mord mathnormal">h</span><span class="mclose">)</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:3.2316em;vertical-align:-1.4032em;"></span><span class="mord"><span class="mord mathbb">E</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3283em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mathnormal mtight">u</span><span class="mrel mtight">∼</span><span class="mord mathnormal mtight" style="margin-right:0.109em;">U</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="minner"><span class="mopen delimcenter" style="top:0em;"><span class="delimsizing size4">[</span></span><span class="mord">−</span><span class="mord"><span class="mopen nulldelimiter"></span><span class="mfrac"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.3214em;"><span style="top:-2.314em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord"><span class="mord mathnormal" style="margin-right:0.1389em;">T</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.7401em;"><span style="top:-2.989em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span></span></span></span></span></span></span><span style="top:-3.23em;"><span class="pstrut" style="height:3em;"></span><span class="frac-line" style="border-bottom-width:0.04em;"></span></span><span style="top:-3.677em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord">1</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.686em;"><span></span></span></span></span></span><span class="mclose nulldelimiter"></span></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mop op-limits"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.8283em;"><span style="top:-1.8829em;margin-left:0em;"><span class="pstrut" style="height:3.05em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mathnormal mtight" style="margin-right:0.0359em;">q</span><span class="mrel mtight">=</span><span class="mord mtight">1</span></span></span></span><span style="top:-3.05em;"><span class="pstrut" style="height:3.05em;"></span><span><span class="mop op-symbol large-op">∑</span></span></span><span style="top:-4.3em;margin-left:0em;"><span class="pstrut" style="height:3.05em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mathnormal mtight" style="margin-right:0.1389em;">T</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:1.4032em;"><span></span></span></span></span></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mop op-limits"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.8283em;"><span style="top:-1.8479em;margin-left:0em;"><span class="pstrut" style="height:3.05em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mathnormal mtight" style="margin-right:0.0315em;">k</span><span class="mrel mtight">=</span><span class="mord mtight">1</span></span></span></span><span style="top:-3.05em;"><span class="pstrut" style="height:3.05em;"></span><span><span class="mop op-symbol large-op">∑</span></span></span><span style="top:-4.3em;margin-left:0em;"><span class="pstrut" style="height:3.05em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mathnormal mtight" style="margin-right:0.1389em;">T</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:1.3021em;"><span></span></span></span></span></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord">∣</span><span class="mord mathnormal" style="margin-right:0.0359em;">q</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">−</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mord mathnormal" style="margin-right:0.0315em;">k</span><span class="mord">∣</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord"><span class="mord mathnormal">A</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.8991em;"><span style="top:-2.453em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">u</span></span></span><span style="top:-3.113em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">h</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.247em;"><span></span></span></span></span></span></span><span class="mopen">[</span><span class="mord mathnormal" style="margin-right:0.0359em;">q</span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord mathnormal" style="margin-right:0.0315em;">k</span><span class="mclose">]</span><span class="mclose delimcenter" style="top:0em;"><span class="delimsizing size4">]</span></span></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord">.</span></span></span></span></span>
+<h3 id="63-分析大纲">6.3 分析大纲</h3>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_23.webp" alt="对角、垂直与全局注意力的分析大纲" /></p>
+<p>后半的分析顺序是：</p>
+<ul>
+<li><strong>Diagonal</strong><ul>
+<li>Focus：固定看左右邻近的若干帧；</li>
+<li>Block diagonal：沿对角线出现方块。</li>
+</ul>
+</li>
+<li><strong>Vertical</strong></li>
+<li><strong>Global</strong>：当时仍在继续研究（Still working on）。</li>
+</ul>
+<p>大纲页上，对角一类从很细的对角线，逐渐变成更宽、带方块的对角结构；垂直一类是明显的竖线；全局一类则比较杂。</p>
+<h2 id="7-对角注意力与音素分段">7. 对角注意力与音素分段</h2>
+<h3 id="71-focus-型对角注意力知道-mask-有多长">7.1 Focus 型对角注意力知道 mask 有多长</h3>
+<p>Focus 型对角注意力比较容易解释。训练时，语音版的做法相当于把 masked language model 换成把若干帧直接置零，这些帧本身不再带有信息。于是注意力学会：<strong>正中间被 mask 的帧拿不到信息，要靠左边或右边的邻居来重建它</strong>。邻居和当前帧通常比较像，这是最简单的重建办法。</p>
+<p>左边那些“看左边一个、两个或三个位置”的图，出现在 <strong>mask 长度大约是 3 帧</strong> 的模型里。更宽的对角模式，要在 <strong>mask 长度到 9 帧</strong> 时才会出现；mask 只有 3 帧时不会出现。因此，这种固定看左右若干帧的注意力，<strong>意识到了预训练时的 mask 长度</strong>。</p>
+<p>如果对角线上出现的是落在正对角上的模式，它常常长成 <strong>block diagonal</strong>。</p>
+<h3 id="72-block-diagonal-可能对应音素区间">7.2 Block diagonal 可能对应音素区间</h3>
+<p>一个猜测是：block diagonal 认到了 <strong>音素边界或音素区间</strong>。假设第 70 帧到第 80 帧属于同一个音素，那么第 75 个 query 会认为这 10 帧都适合拿来重建；第 77 个 query 也会这样认为。于是在这个正方形对应的 query 范围内，注意力分布会长得很像，形成方块。</p>
+<p>如果它真的利用了音素区间，就可以把每个方块的边界检测出来，看这些边界是不是音素边界。</p>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_24.webp" alt="用注意力图做音素分段并和 MFCC 比较" /></p>
+<p>图中：</p>
+<ul>
+<li>(a) 是注意力图；</li>
+<li>(b) 是用人工标注的真实边界画出来的图；</li>
+<li>(c) 是在 (a) 上计算的相似度矩阵；</li>
+<li>(d) 是 MFCC 的相似度矩阵；</li>
+<li>(e) 是边界检测的 precision-recall 曲线。</li>
+</ul>
+<p>相似度的算法是：若序列长度是 100，就有 100 根特征。先算两两之间的距离，例如二范数距离，再除以参数 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mord mathnormal" style="margin-right:0.0037em;">α</span></span></span></span>：</p>
+<span class="katex-display"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.0715em;">K</span><span class="mopen">[</span><span class="mord mathnormal">i</span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord mathnormal" style="margin-right:0.0572em;">j</span><span class="mclose">]</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:2.4em;vertical-align:-0.95em;"></span><span class="mop">exp</span><span class="mspace" style="margin-right:-0.1667em;"></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="minner"><span class="mopen delimcenter" style="top:0em;"><span class="delimsizing size3">(</span></span><span class="mord">−</span><span class="mord"><span class="mopen nulldelimiter"></span><span class="mfrac"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.427em;"><span style="top:-2.314em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0037em;">α</span></span></span><span style="top:-3.23em;"><span class="pstrut" style="height:3em;"></span><span class="frac-line" style="border-bottom-width:0.04em;"></span></span><span style="top:-3.677em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mopen">∥</span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0359em;">v</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3117em;"><span style="top:-2.55em;margin-left:-0.0359em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">i</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">−</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0359em;">v</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3117em;"><span style="top:-2.55em;margin-left:-0.0359em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight" style="margin-right:0.0572em;">j</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.2861em;"><span></span></span></span></span></span></span><span class="mclose">∥</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.686em;"><span></span></span></span></span></span><span class="mclose nulldelimiter"></span></span><span class="mclose delimcenter" style="top:0em;"><span class="delimsizing size3">)</span></span></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord">.</span></span></span></span></span>
+<p>距离越小、越相似的位置，经过这个变换后越亮。这样得到的矩阵是对称的。注意力图也可以套用同一个算法，目的是让边界更明显。之后再跑边界检测算法。助教说检测算法本身比较复杂，课上不展开。</p>
+<p>之所以拿 MFCC 比，是因为过去做这类分段时，MFCC 是最常用、效果也很好的特征。这里把注意力图当成一种新特征，和 MFCC 比较。</p>
+<p>结果是：不管模型的 mask 长度是较短的几帧还是 9 帧，从注意力图得到的分段，都比从 MFCC 得到的分段 <strong>更明确地对应真实边界</strong>。precision-recall 图上，M3、M6、M9 的 attention 曲线整体在 MFCC 曲线上方。</p>
+<p>还有一个工程细节。把自注意力用到语音上时，因为帧数太多，实验里会做降采样。但音素边界是标在原来较长的序列上的。如果把边界标签也一起降采样，有些边界会直接消失，评估就不准。所以这里反过来 <strong>把注意力图上采样</strong> 回原来的长度，再做边界检测。因此注意力图看起来会比 MFCC 的相似度图更粗，出现比较大的方块。</p>
+<h3 id="73-怎样算一次命中">7.3 怎样算一次命中</h3>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_25.webp" alt="音素分段评估中的容忍窗口" /></p>
+<p>假设真实边界有 1、2、3、4，算法输出了若干预测边界。如果要求预测位置和真实位置完全重合才算命中，就太严格了。</p>
+<p>音素分段通常给一个 <strong>tolerance window</strong>。课上说这个窗口通常设为 <strong>20 毫秒</strong>：预测边界只要落在真实边界前后 20 毫秒内，就算这个真实边界被成功找到。图上用搜索区间表示这件事：</p>
+<ul>
+<li>上图：搜索区间有重叠，预测落在容忍范围内，算命中；</li>
+<li>下图：搜索区间收缩后没有重叠，就不算命中。</li>
+</ul>
+<p>这是音素分段专用的 precision-recall 评估方式。</p>
+<h3 id="74-block-diagonal-还会忽略远处但相似的帧">7.4 Block diagonal 还会忽略远处但相似的帧</h3>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_26.webp" alt="Block diagonal 学会忽略远处帧" /></p>
+<p>标题问：更远的帧是不是就更不同？答案是 <strong>不一定</strong>。</p>
+<p>参数 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mord mathnormal" style="margin-right:0.0037em;">α</span></span></span></span> 控制相似度的对比。<span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mord mathnormal" style="margin-right:0.0037em;">α</span></span></span></span> 很小的时候，图上几乎只有正中间和自己很像，其他位置都很暗。<strong>把 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mord mathnormal" style="margin-right:0.0037em;">α</span></span></span></span> 调大</strong>，和当前帧比较像的那些位置会显得更像，音素区间会逐渐显现出来。也就是说，旁边的帧虽然一开始看起来不像，但和更远的帧相比，其实已经相当像。</p>
+<p>MFCC 本身就带有音素区间信息，Mockingjay 的表示也带有这种信息。中间那些在分段上表现最好的相似度图显示：如果把“像不像”的阈值放宽，更远的一些帧其实也和当前帧属于相近的音素结构。</p>
+<p>对比上面的 block diagonal 注意力，它仍然比较集中在主对角线附近。即使稍远的地方也有和当前 query 相似的帧，它 <strong>学会忽略那些虽然相似但距离较远的帧</strong>，更关注局部结构。</p>
+<p>这一段有两个小结：</p>
+<ol>
+<li><strong>Block diagonal 注意力和音素区间、音素边界确实相关。</strong></li>
+<li><strong>它不只是相关，还会忽略远处但可能相似的帧。</strong></li>
+</ol>
+<h2 id="8-垂直注意力与全局注意力音素关系图">8. 垂直注意力与全局注意力：音素关系图</h2>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_27.webp" alt="把注意力对齐到音素关系图" /></p>
+<p>处理完对角注意力之后，接着看 vertical 和 global。难点有两个：</p>
+<ul>
+<li>全局注意力画出来常常像一片噪声，看不出它在做什么；</li>
+<li><strong>不同输入会产生不同的注意力图</strong>。单张图已经很乱，不同句子又各不相同，很难直接总结一个头的行为。</li>
+</ul>
+<p>因此要回答：<strong>如果一个头确实有某种固定操作，怎样把它总结出来？</strong> 办法是把注意力 <strong>对齐到音素</strong>。若 query 所在的音素是某个音素，它注意到另一个音素的权重大小，就表示这个头在多大程度上关注这种音素关系。</p>
+<p>具体做法：</p>
+<ol>
+<li>每一行注意力加起来是 1。若有 100 个 query，就先假设每个 query 出现的机会相同，把每个注意力分布除以 query 数，使整张图加起来为 1。</li>
+<li>若要看音素 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8333em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.2222em;">Y</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.1514em;"><span style="top:-2.55em;margin-left:-0.2222em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">m</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span> 注意到音素 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8333em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.2222em;">Y</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.1514em;"><span style="top:-2.55em;margin-left:-0.2222em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">n</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span> 的程度，就找出所有 query 音素为 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8333em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.2222em;">Y</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.1514em;"><span style="top:-2.55em;margin-left:-0.2222em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">m</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span>、key 音素为 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8333em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.2222em;">Y</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.1514em;"><span style="top:-2.55em;margin-left:-0.2222em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">n</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span> 的注意力权重并加总。</li>
+<li>这相当于按音素把联合分布重新分配到一张音素关系图上。</li>
+</ol>
+<p>原来的注意力图可能是 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.7278em;vertical-align:-0.0833em;"></span><span class="mord">80</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">×</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">80</span></span></span></span>、<span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.7278em;vertical-align:-0.0833em;"></span><span class="mord">100</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">×</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">100</span></span></span></span> 或 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.7278em;vertical-align:-0.0833em;"></span><span class="mord">500</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">×</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">500</span></span></span></span>。经过这一步后，如果音素类别是 39 个，全部变成 <strong><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.7278em;vertical-align:-0.0833em;"></span><span class="mord">39</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">×</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">39</span></span></span></span> 的音素关系图</strong>。而且这是在整个语料上统计的，不是只看一句。</p>
+<span class="katex-display"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1.0519em;vertical-align:-0.25em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.1389em;">P</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.8019em;"><span style="top:-2.453em;margin-left:-0.1389em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">h</span></span></span><span style="top:-3.113em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">′</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.247em;"><span></span></span></span></span></span></span><span class="mopen">[</span><span class="mord mathnormal">m</span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord mathnormal">n</span><span class="mclose">]</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:3.2316em;vertical-align:-1.4032em;"></span><span class="mord"><span class="mord mathbb">E</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3283em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mathnormal mtight">u</span><span class="mrel mtight">∼</span><span class="mord mathnormal mtight" style="margin-right:0.109em;">U</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="minner"><span class="mopen delimcenter" style="top:0em;"><span class="delimsizing size4">[</span></span><span class="mord"><span class="mopen nulldelimiter"></span><span class="mfrac"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.3214em;"><span style="top:-2.314em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.1389em;">T</span></span></span><span style="top:-3.23em;"><span class="pstrut" style="height:3em;"></span><span class="frac-line" style="border-bottom-width:0.04em;"></span></span><span style="top:-3.677em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord">1</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.686em;"><span></span></span></span></span></span><span class="mclose nulldelimiter"></span></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mop op-limits"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.8283em;"><span style="top:-1.8829em;margin-left:0em;"><span class="pstrut" style="height:3.05em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mathnormal mtight" style="margin-right:0.0359em;">q</span><span class="mrel mtight">=</span><span class="mord mtight">1</span></span></span></span><span style="top:-3.05em;"><span class="pstrut" style="height:3.05em;"></span><span><span class="mop op-symbol large-op">∑</span></span></span><span style="top:-4.3em;margin-left:0em;"><span class="pstrut" style="height:3.05em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mathnormal mtight" style="margin-right:0.1389em;">T</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:1.4032em;"><span></span></span></span></span></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mop op-limits"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.8283em;"><span style="top:-1.8479em;margin-left:0em;"><span class="pstrut" style="height:3.05em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mathnormal mtight" style="margin-right:0.0315em;">k</span><span class="mrel mtight">=</span><span class="mord mtight">1</span></span></span></span><span style="top:-3.05em;"><span class="pstrut" style="height:3.05em;"></span><span><span class="mop op-symbol large-op">∑</span></span></span><span style="top:-4.3em;margin-left:0em;"><span class="pstrut" style="height:3.05em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mathnormal mtight" style="margin-right:0.1389em;">T</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:1.3021em;"><span></span></span></span></span></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord"><span class="mord">1</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3283em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight"><span class="mord mathnormal mtight" style="margin-right:0.0359em;">y</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.1645em;"><span style="top:-2.357em;margin-left:-0.0359em;margin-right:0.0714em;"><span class="pstrut" style="height:2.5em;"></span><span class="sizing reset-size3 size1 mtight"><span class="mord mathnormal mtight" style="margin-right:0.0359em;">q</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.2819em;"><span></span></span></span></span></span></span><span class="mrel mtight">=</span><span class="mord mtight"><span class="mord mathnormal mtight" style="margin-right:0.2222em;">Y</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.1645em;"><span style="top:-2.357em;margin-left:-0.2222em;margin-right:0.0714em;"><span class="pstrut" style="height:2.5em;"></span><span class="sizing reset-size3 size1 mtight"><span class="mord mathnormal mtight">m</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.143em;"><span></span></span></span></span></span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.3473em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord"><span class="mord">1</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3283em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight"><span class="mord mathnormal mtight" style="margin-right:0.0359em;">y</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3448em;"><span style="top:-2.3488em;margin-left:-0.0359em;margin-right:0.0714em;"><span class="pstrut" style="height:2.5em;"></span><span class="sizing reset-size3 size1 mtight"><span class="mord mathnormal mtight" style="margin-right:0.0315em;">k</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.1512em;"><span></span></span></span></span></span></span><span class="mrel mtight">=</span><span class="mord mtight"><span class="mord mathnormal mtight" style="margin-right:0.2222em;">Y</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.1645em;"><span style="top:-2.357em;margin-left:-0.2222em;margin-right:0.0714em;"><span class="pstrut" style="height:2.5em;"></span><span class="sizing reset-size3 size1 mtight"><span class="mord mathnormal mtight">n</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.143em;"><span></span></span></span></span></span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.2861em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord"><span class="mord mathnormal">A</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.8991em;"><span style="top:-2.453em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">u</span></span></span><span style="top:-3.113em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">h</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.247em;"><span></span></span></span></span></span></span><span class="mopen">[</span><span class="mord mathnormal" style="margin-right:0.0359em;">q</span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord mathnormal" style="margin-right:0.0315em;">k</span><span class="mclose">]</span><span class="mclose delimcenter" style="top:0em;"><span class="delimsizing size4">]</span></span></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord">.</span></span></span></span></span>
+<p>原来看起来什么都没有的注意力图，变成音素关系图之后，就能看出这个头经常忽略静音，而更多去看其他语音部分。越亮表示注意力越高，越暗表示通常越不去注意。</p>
+<h3 id="81-必须用语料本身的音素关系做归一化">8.1 必须用语料本身的音素关系做归一化</h3>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_28.webp" alt="用语料分布归一化音素关系图" /></p>
+<p>直接做上面的重新分配，往往看不出有意义的结构，很多头都会得到类似的图。原因是：注意力只能描述语料里实际出现过的音素关系。如果某个音素从未出现，就不会有它去注意别人的权重。</p>
+<p>更实际的问题是：<strong>每句话前后通常都有很长的静音（silence）</strong>。于是 silence 对 silence、silence 对其他音素的组合非常多。即使单次的注意力权重并不大，加总之后 silence 相关的格子仍然会显得很高。</p>
+<p>所以还要统计整个语料里各种音素关系各自出现多少。统计后会发现，silence 对 silence 出现很多次，silence 对某个音素也很多，而像 aw 对 oy 这样的关系出现得很少。拿这个头统计出来的行为和语料本身的分布比较，就会发现：表面上 silence 对 silence 很高，但和它本来就大量出现相比，这个头其实常常 <strong>不</strong> 去注意 silence 对 silence。反过来，aw 对 oy 可能只出现大约 10 次，但每次分到的注意力都很多。</p>
+<p>因此，要以语料分布作为基准，才能看出一个头真正偏好什么。归一化公式是</p>
+<span class="katex-display"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.1389em;">P</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3361em;"><span style="top:-2.55em;margin-left:-0.1389em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">h</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mopen">[</span><span class="mord mathnormal">m</span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord mathnormal">n</span><span class="mclose">]</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:2.3649em;vertical-align:-0.936em;"></span><span class="mord"><span class="mopen nulldelimiter"></span><span class="mfrac"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.4289em;"><span style="top:-2.314em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord"><span class="mord mathnormal" style="margin-right:0.1389em;">P</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3283em;"><span style="top:-2.55em;margin-left:-0.1389em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight" style="margin-right:0.109em;">U</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mopen">[</span><span class="mord mathnormal">m</span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord mathnormal">n</span><span class="mclose">]</span></span></span><span style="top:-3.23em;"><span class="pstrut" style="height:3em;"></span><span class="frac-line" style="border-bottom-width:0.04em;"></span></span><span style="top:-3.677em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord"><span class="mord mathnormal" style="margin-right:0.1389em;">P</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.7519em;"><span style="top:-2.4169em;margin-left:-0.1389em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">h</span></span></span><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">′</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.2831em;"><span></span></span></span></span></span></span><span class="mopen">[</span><span class="mord mathnormal">m</span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord mathnormal">n</span><span class="mclose">]</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">−</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.1389em;">P</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3283em;"><span style="top:-2.55em;margin-left:-0.1389em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight" style="margin-right:0.109em;">U</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mopen">[</span><span class="mord mathnormal">m</span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord mathnormal">n</span><span class="mclose">]</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.936em;"><span></span></span></span></span></span><span class="mclose nulldelimiter"></span></span><span class="mord">.</span></span></span></span></span>
+<p>其中 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1.035em;vertical-align:-0.2831em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.1389em;">P</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.7519em;"><span style="top:-2.4169em;margin-left:-0.1389em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">h</span></span></span><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">′</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.2831em;"><span></span></span></span></span></span></span></span></span></span> 是直接重新分配得到的结果，<span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8333em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.1389em;">P</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3283em;"><span style="top:-2.55em;margin-left:-0.1389em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight" style="margin-right:0.109em;">U</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span> 是语料中该音素关系的分布。<strong>关键是除以语料分布</strong>，看两者的比例。再减去语料分布，是为了区分方向：</p>
+<ul>
+<li>结果为 <strong>正</strong>，表示比语料中原本的比例更高，这个头 <strong>偏好</strong> 这种关系；</li>
+<li>结果为 <strong>负</strong>，表示比语料中原本的比例更低，这个头 <strong>忽略</strong> 这种关系。</li>
+</ul>
+<p>幻灯片写的是 “The positive represent preference”。</p>
+<h3 id="82-观察到的几种操作">8.2 观察到的几种操作</h3>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_29.webp" alt="全局与垂直注意力对应的音素关系图" /></p>
+<p>上排是 global，下排是 vertical。</p>
+<p>全局一类里可以看到：</p>
+<ul>
+<li>(a) query 是 silence 时，主要看 silence，不太看其他语音部分；</li>
+<li>(b) 反过来，忽略 silence，或者在非静音和静音之间形成相反的模式；</li>
+<li>(c) 虽然整体很 global，但注意力大多去找 <strong>和当前 query 相同的音素</strong>，对角线上较亮；</li>
+<li>(d) 与 (c) 相反，主要忽略和当前 query 相同的音素。</li>
+</ul>
+<p>垂直一类里可以看到：</p>
+<ul>
+<li>(e)、(f) 不管 query 是什么音素，都去注意 silence，或者都不去注意 silence；</li>
+<li>(g)、(h) 注意某些特定音素，例如 ch、jh、s、sh，或者不注意某些音素。</li>
+</ul>
+<p>垂直注意力里，这种“固定看某类音素或固定不看某类音素”的行为特别明显。接下来要确认：注意力开始出现竖线时，是不是真的在认或不认特定音素。</p>
+<h3 id="83-用-concentration-验证垂直程度">8.3 用 concentration 验证垂直程度</h3>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_30.webp" alt="垂直程度与对特定音素的集中或忽略" /></p>
+<p>定义 concentration：把音素关系图沿着 query 音素的方向平均。</p>
+<span class="katex-display"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0715em;">C</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3361em;"><span style="top:-2.55em;margin-left:-0.0715em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">h</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mopen">[</span><span class="mord mathnormal">n</span><span class="mclose">]</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:3.2281em;vertical-align:-1.2671em;"></span><span class="mord"><span class="mopen nulldelimiter"></span><span class="mfrac"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.3214em;"><span style="top:-2.314em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord">∣</span><span class="mord mathnormal" style="margin-right:0.2222em;">Y</span><span class="mord">∣</span></span></span><span style="top:-3.23em;"><span class="pstrut" style="height:3em;"></span><span class="frac-line" style="border-bottom-width:0.04em;"></span></span><span style="top:-3.677em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord">1</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.936em;"><span></span></span></span></span></span><span class="mclose nulldelimiter"></span></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mop op-limits"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.961em;"><span style="top:-1.8829em;margin-left:0em;"><span class="pstrut" style="height:3.05em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mathnormal mtight">m</span><span class="mrel mtight">=</span><span class="mord mtight">1</span></span></span></span><span style="top:-3.05em;"><span class="pstrut" style="height:3.05em;"></span><span><span class="mop op-symbol large-op">∑</span></span></span><span style="top:-4.386em;margin-left:0em;"><span class="pstrut" style="height:3.05em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">∣</span><span class="mord mathnormal mtight" style="margin-right:0.2222em;">Y</span><span class="mord mtight">∣</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:1.2671em;"><span></span></span></span></span></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.1389em;">P</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3361em;"><span style="top:-2.55em;margin-left:-0.1389em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">h</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mopen">[</span><span class="mord mathnormal">m</span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord mathnormal">n</span><span class="mclose">]</span><span class="mord">.</span></span></span></span></span>
+<p>如果关系图里真的有竖线，平均之后，竖线所在的音素会得到较大的正值或较大的负值。例如某些头在 ch 或某个音素上 concentration 为正且较大；如果这个头忽略 silence，silence 上的 concentration 就会是较大的负值。</p>
+<p>横轴是前面定义的垂直程度 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.2222em;">V</span><span class="mopen">(</span><span class="mord mathnormal">h</span><span class="mclose">)</span></span></span></span>。它描述一个头产生的注意力是否经常出现竖线。纵轴取 concentration 的最大正值或最大负值所反映的“集中注意某个音素”或“忽略某个音素”的程度：往上表示越集中注意某个音素，而且不管 query 是什么；往下表示越忽略某个特定音素，同样不管 query 是什么。</p>
+<p>图上有明确趋势：<strong>当注意力开始出现竖线，<span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.2222em;">V</span><span class="mopen">(</span><span class="mord mathnormal">h</span><span class="mclose">)</span></span></span></span> 变大时，这个头的音素关系确实会表现为特别关注或特别忽略某些音素。</strong> 图中标出的 (1)、(2) 和 (3)、(4) 分别对应这类关注或忽略的例子。M3、M6、M9 是不同 mask 设置下的模型。</p>
+<h2 id="9-用剪枝衡量三类头的重要性">9. 用剪枝衡量三类头的重要性</h2>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_31.webp" alt="按类别剪枝注意力头并比较重建、音素和说话人表现" /></p>
+<p>前面知道：对角注意力和音素区间有关；垂直注意力则是在整句范围内，不管 query 是什么，都去抓或不抓某些音素。下一步问：这两种操作对最终表示有什么影响？</p>
+<p>做法是给每个头一个分数，例如对角程度 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.0278em;">D</span><span class="mopen">(</span><span class="mord mathnormal">h</span><span class="mclose">)</span></span></span></span>，从高到低排序，再从分数最大的头开始剪掉。剪掉一个头，就是把这个头的输出全部设成 0，然后直接做推理。得到的表示再拿去做两个下游任务：<strong>音素分类</strong> 和 <strong>说话人识别</strong>。</p>
+<p>三种剪枝顺序是：</p>
+<ul>
+<li>从最 global 的头开始剪；</li>
+<li>从垂直结构最明显的头开始剪；</li>
+<li>从最 diagonal 的头开始剪。</li>
+</ul>
+<p>剪枝是 <strong>累积的</strong>：一个头一旦被设成 0，后面一直保持为 0。横轴从 0 个被剪的头，一直到剪掉大部分头。</p>
+<p>音素分类上的现象是：<strong>只有对角注意力和音素信息比较相关。</strong> 剪掉垂直头或全局头之后，音素准确率甚至会变好。例如刚剪掉一部分垂直头，或者剪掉一批全局头，曲线反而上升。</p>
+<p>一个解释是：垂直头像是在整句里采样某一种音素。不管当前 query 是什么，它都把句子里属于那个音素的帧加到当前时间步上。如果当前 query 本来是另一个音素，硬加上别的音素，音素分类就可能被混淆。所以这种操作对音素分类可能有害。</p>
+<p>说话人识别则相反：<strong>一开始剪掉垂直头，说话人准确率就明显下降。</strong> 这说明垂直头和 <strong>说话人身份</strong> 比较相关。它可能通过关注某些对说话人有用的帧，或者特别忽略某些没用的信息，帮助形成说话人身份。</p>
+<p>还有一个更简单的重要性指标：<strong>weight</strong>。如果一个头每次产生的注意力分布里，最大的那个注意力权重都很大，就认为这个头很重要。反过来，如果每次最大权重都很小，就优先剪这种头。</p>
+<p>weight 的剪枝曲线和 globalness 的曲线比较接近，但在说话人识别上有明确差异。为了看差异来自哪些头，把每个头按两种指标的排名画成散点。例如某个头按 globalness 排在大约第 50，按 weight 排在大约第 60，表示 weight 认为它更重要，globalness 认为它比较不重要。</p>
+<p>差异在最开始剪掉一批头时就出现。若按 globalness 剪前面 24 个头，会剪掉绿色和蓝色这些头；若按 weight 剪，会剪掉绿色和红色这些头。两种方法的差别主要在 <strong>红色和蓝色</strong> 这些头。把这些头的音素关系图画出来，红色这一类基本上都是 <strong>特别不去看某些音素</strong>，而这些音素是 silence，或者像 sh 这类对形成说话人身份帮助不大的声音。也就是说，垂直头会忽略对说话人身份没有帮助的信息；把这类头剪掉，会直接影响说话人识别。</p>
+<p>幻灯片上的排序结论是：</p>
+<span class="katex-display"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8889em;vertical-align:-0.1944em;"></span><span class="mord text"><span class="mord">Diagonal</span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">&gt;</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.7335em;vertical-align:-0.0391em;"></span><span class="mord text"><span class="mord">Vertical</span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">&gt;</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6944em;"></span><span class="mord text"><span class="mord">Global</span></span><span class="mord">.</span></span></span></span></span>
+<p>这里的“重要性”要结合任务看：对角头对音素和重建中的局部结构更关键，垂直头对说话人更关键，全局头的作用当时还没有完全弄清楚。</p>
+<h2 id="10-总结">10. 总结</h2>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_32.webp" alt="重建损失下两类注意力的结论" /></p>
+<p>用重建损失训练自注意力之后，注意力图主要分成 diagonal、vertical 和 global。</p>
+<ul>
+<li><strong>语音内容 / 音素信息对应 Diagonal attentions。</strong><ul>
+<li>它意识到预训练的 <strong>mask 长度</strong>；</li>
+<li>它和 <strong>音素区间</strong> 有关。</li>
+</ul>
+</li>
+<li><strong>说话人身份对应 Vertical attentions。</strong><ul>
+<li>包括 <strong>Focus</strong>：固定去看某些音素或位置；</li>
+<li>也包括 <strong>Neglect</strong>：固定忽略某些音素，例如对说话人帮助不大的静音。</li>
+</ul>
+</li>
+</ul>
+<p>助教强调，<strong>不只是注意力权重很高的 focus 才重要</strong>。neglect 这种操作里，分布中不一定出现很高的峰值，但它仍然是一种重要操作。Global attention 当时仍在继续研究。</p>
+<p>课上最后询问有没有问题，没有展开新的问答内容。</p>
+<h2 id="核心直觉与工程经验">核心直觉与工程经验</h2>
+<ul>
+<li><strong>共享参数省的是存储和参数量，不自动等于算得更快。</strong> ALBERT xxlarge 参数少于 BERT large，但隐藏层很宽，速度只有 0.3x。AALBERT 保持和 Mockingjay 相同的隐藏层大小，所以参数降到 7.4M 时，不会因为层变宽而变慢。</li>
+<li><strong>深度和参数量可以拆开。</strong> AALBERT 仍然计算 3、6 或 12 层，但 3 层、6 层、12 层都只有 7.4M 参数。比较模型时要同时看层数、隐藏层宽度和是否共享参数。</li>
+<li><strong>评估预训练表示时，固定特征抽取和微调要分开报。</strong> weighted-sum 只学习各层的组合权重和分类器，fine-tune 会改动预训练模型。音素分类上，前者大约在 67–70，后者可以到 80 以上，两者不能混在一起比较。</li>
+<li><strong>少标注数据时，预训练表示仍然明显好于原始声学特征。</strong> 这是判断自监督表示有没有用的直接对照。</li>
+<li><strong>不要默认最后一层最好。</strong> 探测实验里，中间层在音素和说话人任务上常常优于最后一层。做特征抽取时，值得把各层或各层加权和都试一下。</li>
+<li><strong>说话人信息可以在没有说话人标签的重建预训练中出现。</strong> t-SNE 上，输入 Mel 特征混在一起，模型表示则按说话人分开；简单线性分类器就能得到很高的说话人识别准确率。</li>
+<li><strong>看注意力图之前，先定义可计算的类别指标。</strong> 全局程度看单个 query 分布的熵，垂直程度看平均分布是否集中，对角程度看权重是否靠近主对角线。否则只能靠肉眼给图分类。</li>
+<li><strong>分段评估不要把边界标签跟着特征一起降采样。</strong> 降采样可能让短边界消失。更稳妥的做法是把注意力图上采样回标注所在的时间分辨率。</li>
+<li><strong>边界命中要有容忍窗口。</strong> 完全重合过于严格。课上采用真实边界前后约 20 毫秒的容忍范围。</li>
+<li><strong>相似度图的外观受 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mord mathnormal" style="margin-right:0.0037em;">α</span></span></span></span> 影响。</strong> <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mord mathnormal" style="margin-right:0.0037em;">α</span></span></span></span> 太小会只剩对角线，调大之后音素区间才显现。比较注意力图和 MFCC 时，要在适合分段的 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mord mathnormal" style="margin-right:0.0037em;">α</span></span></span></span> 下看。</li>
+<li><strong>跨句子总结注意力头时，要按音素对齐，并除掉语料本身的音素共现偏差。</strong> 静音在句子前后大量出现，不归一化的话，silence 相关格子会显得很重要，即使这个头其实在忽略静音。归一化后的正值表示偏好，负值表示忽略。</li>
+<li><strong>剪枝实验要累积进行，并且同时看多个下游任务。</strong> 剪掉垂直头可能让音素分类变好，却让说话人识别变差。只看一个任务，会误判这类头是否重要。</li>
+<li><strong>忽略也是一种功能。</strong> 垂直头对说话人的贡献，既包括关注有用信息，也包括忽略静音等无关信息。</li>
+</ul>
+<h2 id="公式与数字核对--口播勘误">公式与数字核对 / 口播勘误</h2>
+<ul>
+<li>嵌入参数按幻灯片计算：<span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.7278em;vertical-align:-0.0833em;"></span><span class="mord">30000</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">×</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">768</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord">23.04</span><span class="mord text"><span class="mord">M</span></span></span></span></span>；<span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.7278em;vertical-align:-0.0833em;"></span><span class="mord">30000</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">×</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">128</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord">3.8</span><span class="mord text"><span class="mord">M</span></span></span></span></span>，<span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.7278em;vertical-align:-0.0833em;"></span><span class="mord">128</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">×</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">768</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord">0.098</span><span class="mord text"><span class="mord">M</span></span></span></span></span>，合计 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord">3.898</span><span class="mord text"><span class="mord">M</span></span></span></span></span>。口播中的“23.04N”“3.898and”是识别误差，应以幻灯片的 M 为单位。</li>
+<li>AALBERT 三种深度都是 <strong>7.4M</strong>。Mockingjay 为 3L <strong>21.4M</strong>、6L <strong>42.8M</strong>、12L <strong>85.4M</strong>。<span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord">85.4/7.4</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">≈</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">11.5</span></span></span></span>，口播说“十二分之一”是约数。</li>
+<li>预训练幻灯片写的是 <strong>LibriSpeech 360 hours dataset, 500k step, batch size 48</strong>。口播在下游数据比例处说到“完整的 36 小时”，和预训练的 360 小时不是同一个数字；下游横轴标注为 360、45、18、3.6、1.8、0.36 小时，对应 1.0x 到 0.001x。</li>
+<li>音素分类图中，weighted-sum 的 AALBERT 为 68.5、69.97、67.26，Mockingjay 为 69.31、69.39、68.23。fine-tune 的 Mockingjay 为 82.72、82.37、82.08；AALBERT 可见 81.79 与 83.21。口播“697”应对应约 69.7。</li>
+<li>说话人识别图的纵轴大约从 98 到 100。AALBERT 在 7.4M 处的标注为 frame-level 97.97、utterance-level 251 人 98.78、utterance-level 921 人 98.94。口播“25251 个 speaker”是“251 个 speaker”的识别重复。</li>
+<li>容忍窗口口播为“20 微秒”，按音素分段的常用设定和数量级，这里应为 <strong>20 毫秒</strong>。</li>
+<li>全局程度公式里，熵越大越 global。垂直程度和对角程度的公式前面都有负号，因此指标越大，分别表示越垂直、越对角。</li>
+<li>音素关系图的归一化是 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1.035em;vertical-align:-0.2831em;"></span><span class="mopen">(</span><span class="mord"><span class="mord mathnormal" style="margin-right:0.1389em;">P</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.7519em;"><span style="top:-2.4169em;margin-left:-0.1389em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">h</span></span></span><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">′</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.2831em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">−</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.1389em;">P</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3283em;"><span style="top:-2.55em;margin-left:-0.1389em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight" style="margin-right:0.109em;">U</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mclose">)</span><span class="mord">/</span><span class="mord"><span class="mord mathnormal" style="margin-right:0.1389em;">P</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3283em;"><span style="top:-2.55em;margin-left:-0.1389em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight" style="margin-right:0.109em;">U</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span>。正值表示偏好，负值表示忽略。concentration 是对 query 音素方向取平均。</li>
+<li>幻灯片 “Fixture Extraction” 按图意和口播，指固定预训练模型、只训练后面分类器的特征抽取，对应 weighted-sum 设定。</li>
+<li>重要性排序幻灯片写 <strong>Diagonal &gt; Vertical &gt; Global</strong>。结合剪枝曲线，这个排序不是说垂直头对所有任务都更重要：音素分类主要依赖对角头，说话人识别则明显依赖垂直头。</li>
+</ul>
+</article>
+ <div class="adjacent"><a href="../22-audio-bert-1/">上一节 <strong>Audio BERT（上）</strong></a><a href="../24-nar-seq-gen/">下一节 <strong>非自回归序列生成 →</strong></a></div>
+ </div><aside class="rail"><div><h3><svg aria-hidden="true" class="lucide lucide-list" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M3 5h.01" /> <path d="M3 12h.01" /> <path d="M3 19h.01" /> <path d="M8 5h13" /> <path d="M8 12h13" /> <path d="M8 19h13" /> </svg>本节目录</h3><nav class="toc" aria-label="本节目录"><a href="#1-回顾-albert怎样把-bert-变轻">1. 回顾 ALBERT：怎样把 BERT 变轻</a><a href="#2-aalbert把-albert-用到语音上">2. AALBERT：把 ALBERT 用到语音上</a><a href="#3-下游任务一音素分类">3. 下游任务一：音素分类</a><a href="#4-下游任务二说话人识别">4. 下游任务二：说话人识别</a><a href="#5-探测任务中间层往往更好">5. 探测任务：中间层往往更好</a><a href="#6-重建损失下自注意力学到了什么">6. 重建损失下，自注意力学到了什么</a><a href="#7-对角注意力与音素分段">7. 对角注意力与音素分段</a><a href="#8-垂直注意力与全局注意力音素关系图">8. 垂直注意力与全局注意力：音素关系图</a><a href="#9-用剪枝衡量三类头的重要性">9. 用剪枝衡量三类头的重要性</a><a href="#10-总结">10. 总结</a><a href="#核心直觉与工程经验">核心直觉与工程经验</a><a href="#公式与数字核对--口播勘误">公式与数字核对 / 口播勘误</a></nav>
+ <a class="more" href="../"><svg aria-hidden="true" class="lucide lucide-library" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="m16 6 4 14" /> <path d="M12 6v14" /> <path d="M8 8v12" /> <path d="M4 4v16" /> </svg>系列全部课时</a></div></aside></div>
+ <button id="top" aria-label="返回页首" hidden><svg aria-hidden="true" class="lucide lucide-arrow-up" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="m5 12 7-7 7 7" /> <path d="M12 19V5" /> </svg></button>
+ <dialog id="zoom" aria-label="查看大图"><button aria-label="关闭大图"><svg aria-hidden="true" class="lucide lucide-x" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M18 6 6 18" /> <path d="m6 6 12 12" /> </svg></button><img alt=""></dialog></main>
+<footer class="wrap"><div><b>ML Notes</b> · 李宏毅课程学习笔记</div><div><a class="" href="https://speech.ee.ntu.edu.tw/~hylee/" target="_blank" rel="noopener noreferrer">李宏毅主页</a> <a class="" href="https://vangong1999.github.io/ai-inference/" target="_blank" rel="noopener noreferrer">AI Inference</a> <a class="" href="https://github.com/VanGong1999/hung-yi-lee-learning-notes" target="_blank" rel="noopener noreferrer">GitHub <svg aria-hidden="true" class="lucide lucide-arrow-up-right" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M7 7h10v10" /> <path d="M7 17 17 7" /> </svg></a></div></footer>
+<dialog id="searchBox" aria-label="搜索课程"><div class="search-box"><svg aria-hidden="true" class="lucide lucide-search" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="m21 21-4.34-4.34" /> <circle cx="11" cy="11" r="8" /> </svg><input type="search" autocomplete="off" placeholder="搜课程、概念或关键词" aria-label="搜索关键词" autofocus><button aria-label="关闭搜索"><svg aria-hidden="true" class="lucide lucide-x" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M18 6 6 18" /> <path d="m6 6 12 12" /> </svg></button></div><div class="results"></div></dialog>
+</body></html>

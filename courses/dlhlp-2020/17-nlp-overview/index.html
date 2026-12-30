@@ -1,0 +1,715 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NLP 任务概览 · 李宏毅机器学习笔记</title><meta name="description" content="文字任务看起来五花八门，模型其实能收成几类？按输入输出形态建立分类框架，再沿着标注、生成、问答和对话把主流 NLP 任务串起来。">
+<link rel="canonical" href="https://vangong1999.github.io/hung-yi-lee-learning-notes/courses/dlhlp-2020/17-nlp-overview/"><link rel="icon" href="../../../assets/book.svg">
+<script>try{if(localStorage.getItem("lee:theme")==="dark")document.documentElement.dataset.theme="dark"}catch{}</script>
+<link rel="stylesheet" href="../../../assets/katex.css">
+<link rel="stylesheet" href="../../../assets/site.css">
+<script defer src="../../../assets/index.js"></script><script defer src="../../../assets/app.js"></script>
+</head>
+<body data-base="../../../" data-path="courses/dlhlp-2020/17-nlp-overview/">
+<a class="skip" href="#main">跳至正文</a>
+<header class="top"><div class="wrap bar">
+<a href="../../../" class="brand"><img src="../../../assets/book.svg" width="36" height="36" alt="">ML Notes</a>
+<nav><a href="../../../" >课程总览</a><a href="../../../lessons/" aria-current="page">课时索引</a><a href="../../../history/" >学习记录</a><a href="../../../about/" >关于</a></nav>
+<div class="actions"><button type="button" data-search aria-label="搜索课时"><svg aria-hidden="true" class="lucide lucide-search" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="m21 21-4.34-4.34" /> <circle cx="11" cy="11" r="8" /> </svg></button><button id="theme" aria-label="切换深浅模式"><svg aria-hidden="true" class="lucide lucide-moon" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401" /> </svg><svg aria-hidden="true" class="lucide lucide-sun" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <circle cx="12" cy="12" r="4" /> <path d="M12 2v2" /> <path d="M12 20v2" /> <path d="m4.93 4.93 1.41 1.41" /> <path d="m17.66 17.66 1.41 1.41" /> <path d="M2 12h2" /> <path d="M20 12h2" /> <path d="m6.34 17.66-1.41 1.41" /> <path d="m19.07 4.93-1.41 1.41" /> </svg></button><a class="github" href="https://github.com/VanGong1999/hung-yi-lee-learning-notes" target="_blank" rel="noopener noreferrer"><svg aria-hidden="true" class="lucide lucide-github" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M15 22v-4a4.8 4.8 0 0 0-1-3.5c3 0 6-2 6-5.5.08-1.25-.27-2.48-1-3.5.28-1.15.28-2.35 0-3.5 0 0-1 0-3 1.5-2.64-.5-5.36-.5-8 0C6 2 5 2 5 2c-.3 1.15-.3 2.35 0 3.5A5.403 5.403 0 0 0 4 9c0 3.5 3 5.5 6 5.5-.39.49-.68 1.05-.85 1.65-.17.6-.22 1.23-.15 1.85v4" /> <path d="M9 18c-4.51 2-5-2-7-2" /> </svg><span>GitHub</span></a></div>
+</div></header>
+<main id="main" class="wrap"><div class="progress"></div><div class="crumb"><a href="../../../">课程总览</a><svg aria-hidden="true" class="lucide lucide-chevron-right" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="m9 18 6-6-6-6" /> </svg><a href="../">人类语言处理深度学习</a></div>
+ <div class="reading"><div class="column">
+ <section class="lesson-head"><small class="eyebrow">第 17 讲 <i></i> 37 张配图</small><h1>NLP 任务概览</h1><p>文字任务看起来五花八门，模型其实能收成几类？按输入输出形态建立分类框架，再沿着标注、生成、问答和对话把主流 NLP 任务串起来。</p>
+ <div class="buttons"><a href="#notes" class="btn primary"><svg aria-hidden="true" class="lucide lucide-book-open" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M12 7v14" /> <path d="M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z" /> </svg>阅读笔记</a>
+ <a class="btn" href="https://www.youtube.com/watch?v=tFBrqPPxWzE" target="_blank" rel="noopener noreferrer"><svg aria-hidden="true" class="lucide lucide-youtube" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M2.5 17a24.12 24.12 0 0 1 0-10 2 2 0 0 1 1.4-1.4 49.56 49.56 0 0 1 16.2 0A2 2 0 0 1 21.5 7a24.12 24.12 0 0 1 0 10 2 2 0 0 1-1.4 1.4 49.55 49.55 0 0 1-16.2 0A2 2 0 0 1 2.5 17" /> <path d="m10 15 5-3-5-3z" /> </svg>YouTube 原课<svg aria-hidden="true" class="lucide lucide-arrow-up-right" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M7 7h10v10" /> <path d="M7 17 17 7" /> </svg></a>
+ <a class="btn" href="https://speech.ee.ntu.edu.tw/~tlkagk/courses/DLHLP20/TaskShort%20(v9).pdf" target="_blank" rel="noopener noreferrer"><svg aria-hidden="true" class="lucide lucide-file-text" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z" /> <path d="M14 2v5a1 1 0 0 0 1 1h5" /> <path d="M10 9H8" /> <path d="M16 13H8" /> <path d="M16 17H8" /> </svg>讲义 PDF<svg aria-hidden="true" class="lucide lucide-arrow-up-right" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M7 7h10v10" /> <path d="M7 17 17 7" /> </svg></a></div>
+ 
+ </section>
+ <details class="mobile-toc"><summary>本节目录</summary><nav class="toc" aria-label="本节目录"><a href="#一课程定位与nlp概念辨析00000316">一、课程定位与「NLP」概念辨析（00:00–03:16）</a><a href="#二nlp-模型的输入输出统一分类框架03160842">二、NLP 模型的输入/输出统一分类框架（03:16–08:42）</a><a href="#三传统前处理与结构化基础任务08421958">三、传统前处理与结构化基础任务（08:42–19:58）</a><a href="#四文本生成与转换类任务19583002">四、文本生成与转换类任务（19:58–30:02）</a><a href="#五文本分类多序列推理与检索30024040">五、文本分类、多序列推理与检索（30:02–40:40）</a><a href="#六问答系统question-answering-qa40404858">六、问答系统（Question Answering, QA）（40:40–48:58）</a><a href="#七对话系统dialogue-systems48586926">七、对话系统（Dialogue Systems）（48:58–69:26）</a><a href="#八知识图谱构建knowledge-graph-construction69267850">八、知识图谱构建（Knowledge Graph Construction）（69:26–78:50）</a><a href="#九通用语言理解基准与多任务统一框架78508847">九、通用语言理解基准与多任务统一框架（78:50–88:47）</a><a href="#十核心直觉与工程经验">十、核心直觉与工程经验</a><a href="#十一公式与数字核对--口播勘误">十一、公式与数字核对 / 口播勘误</a></nav></details>
+ <div id="notes" class="tools"><b>课堂笔记</b><button id="mark" aria-pressed="false"><svg aria-hidden="true" class="lucide lucide-circle-check" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <circle cx="12" cy="12" r="10" /> <path d="m9 12 2 2 4-4" /> </svg><span>标为已读</span></button><button data-font="-1" aria-label="缩小字号">A−</button><button data-font="1" aria-label="放大字号">A+</button><button id="print" aria-label="打印或另存为 PDF" title="打印或另存为 PDF"><svg aria-hidden="true" class="lucide lucide-printer" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2" /> <path d="M6 9V3a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v6" /> <rect x="6" y="14" width="12" height="8" rx="1" /> </svg></button></div>
+ <article><blockquote>
+<p><strong>课程信息</strong>：李宏毅《Deep Learning for Human Language Processing (DLHLP 2020)》第 17 讲
+<strong>视频标题</strong>：<code>[DLHLP 2020] Overview of NLP Tasks</code>（时长 1:28:47）
+<strong>视频链接</strong>：<a href="https://www.youtube.com/watch?v=tFBrqPPxWzE">https://www.youtube.com/watch?v=tFBrqPPxWzE</a>
+<strong>核心主线</strong>：从语音处理正式切入文字处理（NLP），先建立<strong>按输入/输出形态划分的统一模型分类框架（2×4+1 矩阵）</strong>，再沿着前处理与结构分析、文本生成与转换、文本分类与多序列推理、问答系统、对话系统、知识图谱构建、通用语言理解基准（GLUE / SuperGLUE / DecaNLP）七大板块，系统串讲几乎所有主流 NLP 任务的定义、直觉、典型案例与建模方式。</p>
+</blockquote>
+<hr />
+<h2 id="一课程定位与nlp概念辨析00000316">一、课程定位与「NLP」概念辨析（00:00–03:16）</h2>
+<h3 id="11-本课程的六大模型全景">1.1 本课程的六大模型全景</h3>
+<p>截至本讲之前，课程已经讲完了全部与**语音（Speech）**相关的四大类模型（语音→文字 ASR、语音→语音 VC/SS、语音→类别 Speaker Verification 等、文字→语音 TTS）。接下来进入本课程的文字处理篇章，聚焦右下角红框中的两类核心模型：</p>
+<ol>
+<li><strong>输入一段文字 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.3669em;"></span><span class="mrel">→</span></span></span></span> 输出一段文字</strong>（Text-to-Text）</li>
+<li><strong>输入一段文字 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.3669em;"></span><span class="mrel">→</span></span></span></span> 输出一个类别</strong>（Text-to-Class）</li>
+</ol>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_01_course_overview.webp" alt="本课程六大模型全景图与NLP定位" /></p>
+<h3 id="12-为什么nlp这个词的定义其实很模糊">1.2 为什么「NLP」这个词的定义其实很模糊？</h3>
+<p>老师在开场特别提醒：<strong>「Natural Language Processing（NLP）」这个词汇在学界与业界的使用其实相当模糊，不同人心里的定义各不相同</strong>。</p>
+<ul>
+<li><strong>按字面意思理解</strong>：<strong>Natural Language（自然语言）</strong> 指人类彼此沟通所使用的语言，既包括<strong>文字（Text）</strong>，也包括<strong>语音（Speech）</strong>。从字面出发，语音技术理应也是 NLP 的一部分。</li>
+<li><strong>实际习惯上的矛盾</strong>：<ul>
+<li>大多数人口中的 NLP 专指<strong>文字处理相关技术</strong>。</li>
+<li>也有很多人把「文字处理 + 语音识别（ASR）」合称为 NLP，但这就产生了逻辑矛盾：如果定义是「模型输入是文字才叫 NLP」，那为什么把输入语音的 ASR 算进来，却不把输入文字的语音合成（TTS）算进来？如果定义是「完全不含语音才叫 NLP」，又为什么把 ASR 放进去？</li>
+<li>有人试图用 <strong>Understanding（语义理解）</strong> 作为分界线，认为需要理解语言的才叫 NLP。但正如前几讲 TTS 课程所见，现代 TTS 也会引入 BERT 模型与句法结构——机器同样需要理解句子才能念对停顿和重音，然而几乎没人把 TTS 划入 NLP。</li>
+</ul>
+</li>
+<li><strong>实用建议</strong>：当别人说自己在研究 NLP 时，<strong>不要预设他的研究范围，最好直接问清楚具体做的是哪类任务</strong>。本课程语境下，NLP 即指上述「输入文字→输出文字」与「输入文字→输出类别」两大类模型。</li>
+</ul>
+<hr />
+<h2 id="二nlp-模型的输入输出统一分类框架03160842">二、NLP 模型的输入/输出统一分类框架（03:16–08:42）</h2>
+<p>NLP 应用在文献中可谓「满坑满谷、变化多端」，但如果从<strong>深度学习模型的输入与输出形态</strong>抽象出来，绝大多数任务都不脱以下几个基本范式。</p>
+<h3 id="21-按输出端划分output-perspective">2.1 按输出端划分（Output Perspective）</h3>
+<h4 id="1输入文字-rightarrow-输出类别classification">（1）输入文字 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.3669em;"></span><span class="mrel">→</span></span></span></span> 输出类别（Classification）</h4>
+<p>输出类别又分为两种基本结构：</p>
+<ul>
+<li><strong>整个序列输出单一类别（Sequence <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.3669em;"></span><span class="mrel">→</span></span></span></span> One Class）</strong>：给定输入序列 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.0785em;">X</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mopen">(</span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0269em;">w</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:-0.0269em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">1</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0269em;">w</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:-0.0269em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="minner">…</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0269em;">w</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3283em;"><span style="top:-2.55em;margin-left:-0.0269em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight" style="margin-right:0.1389em;">T</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mclose">)</span></span></span></span>，模型输出单一标签 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.7335em;vertical-align:-0.1944em;"></span><span class="mord mathnormal" style="margin-right:0.0359em;">y</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">∈</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathcal" style="margin-right:0.0583em;">C</span></span></span></span>，代表整段文字所属类别：<span class="katex-display"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.625em;vertical-align:-0.1944em;"></span><span class="mord mathnormal" style="margin-right:0.0359em;">y</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.1076em;">f</span><span class="mopen">(</span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0269em;">w</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:-0.0269em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">1</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0269em;">w</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:-0.0269em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="minner">…</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0269em;">w</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3283em;"><span style="top:-2.55em;margin-left:-0.0269em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight" style="margin-right:0.1389em;">T</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mclose">)</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">∈</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathcal" style="margin-right:0.0583em;">C</span></span></span></span></span>
+</li>
+<li><strong>序列中每个 Token 各自输出一个类别（Sequence <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.3669em;"></span><span class="mrel">→</span></span></span></span> Class for each Token）</strong>：给定输入序列 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.0785em;">X</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mopen">(</span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0269em;">w</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:-0.0269em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">1</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0269em;">w</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:-0.0269em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="minner">…</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0269em;">w</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3283em;"><span style="top:-2.55em;margin-left:-0.0269em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight" style="margin-right:0.1389em;">T</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mclose">)</span></span></span></span>，模型为每个位置 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6151em;"></span><span class="mord mathnormal">t</span></span></span></span> 输出对应标签 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6891em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal">c</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.2806em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">t</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">∈</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathcal" style="margin-right:0.0583em;">C</span></span></span></span>：<span class="katex-display"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mopen">(</span><span class="mord"><span class="mord mathnormal">c</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">1</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord"><span class="mord mathnormal">c</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="minner">…</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord"><span class="mord mathnormal">c</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3283em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight" style="margin-right:0.1389em;">T</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mclose">)</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.1076em;">f</span><span class="mopen">(</span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0269em;">w</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:-0.0269em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">1</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0269em;">w</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:-0.0269em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="minner">…</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0269em;">w</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3283em;"><span style="top:-2.55em;margin-left:-0.0269em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight" style="margin-right:0.1389em;">T</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mclose">)</span><span class="mpunct">,</span><span class="mspace" style="margin-right:1em;"></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord"><span class="mord mathnormal">c</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.2806em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">t</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">∈</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathcal" style="margin-right:0.0583em;">C</span></span></span></span></span>
+</li>
+</ul>
+<p>关于 <strong>Token 的粒度</strong>，老师强调其单位依任务与人而异：可以是<strong>字母（Character）</strong>、<strong>子词单元（Subword Unit）</strong>、<strong>词汇（Word）</strong>，甚至在抽取式摘要中可以是<strong>整句话（Sentence）</strong>。</p>
+<p><strong>演进对比</strong>：</p>
+<ul>
+<li><strong>前 BERT 时代</strong>：常用 <strong>LSTM</strong> 建模——若只需单一类别，取出最后一个时间步（或池化后）的隐藏状态经线性变换输出类别；若需逐 Token 分类，则在 LSTM 每个时间步的输出上做变换得到 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.5806em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal">c</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.2806em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">t</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span>。</li>
+<li><strong>BERT 时代</strong>：这两类问题都可以直接用 <strong>BERT 及其各种进阶预训练模型</strong>统一求解。</li>
+</ul>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_02_category_classification.webp" alt="输入文字输出类别的两种基本架构" /></p>
+<h4 id="2输入文字-rightarrow-输出文字seq2seq-与-copy-mechanism">（2）输入文字 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.3669em;"></span><span class="mrel">→</span></span></span></span> 输出文字（Seq2Seq 与 Copy Mechanism）</h4>
+<p>当输出也是一段不定长文字时，最直觉的方案是 <strong>Sequence-to-Sequence（Seq2Seq）</strong> 模型：由 <strong>Encoder</strong> 读取输入序列 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mopen">(</span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0269em;">w</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:-0.0269em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">1</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="minner">…</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0269em;">w</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:-0.0269em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">5</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mclose">)</span></span></span></span>，<strong>Decoder</strong> 通过 <strong>Attention</strong> 机制自回归生成输出序列 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mopen">(</span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0269em;">w</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:-0.0269em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">6</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0269em;">w</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:-0.0269em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">7</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0269em;">w</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:-0.0269em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">8</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0269em;">w</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:-0.0269em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">9</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mclose">)</span></span></span></span>：</p>
+<span class="katex-display"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.1389em;">P</span><span class="mopen">(</span><span class="mord mathnormal" style="margin-right:0.2222em;">Y</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">∣</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.0785em;">X</span><span class="mclose">)</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:3.1304em;vertical-align:-1.3021em;"></span><span class="mop op-limits"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.8283em;"><span style="top:-1.8479em;margin-left:0em;"><span class="pstrut" style="height:3.05em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mathnormal mtight" style="margin-right:0.0315em;">k</span><span class="mrel mtight">=</span><span class="mord mtight">1</span></span></span></span><span style="top:-3.05em;"><span class="pstrut" style="height:3.05em;"></span><span><span class="mop op-symbol large-op">∏</span></span></span><span style="top:-4.3em;margin-left:0em;"><span class="pstrut" style="height:3.05em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mathnormal mtight">L</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:1.3021em;"><span></span></span></span></span></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord mathnormal" style="margin-right:0.1389em;">P</span><span class="mopen">(</span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0359em;">y</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3361em;"><span style="top:-2.55em;margin-left:-0.0359em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight" style="margin-right:0.0315em;">k</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">∣</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0359em;">y</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3361em;"><span style="top:-2.55em;margin-left:-0.0359em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mrel mtight">&lt;</span><span class="mord mathnormal mtight" style="margin-right:0.0315em;">k</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.1774em;"><span></span></span></span></span></span></span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord text"><span class="mord">Encoder</span></span><span class="mopen">(</span><span class="mord mathnormal" style="margin-right:0.0785em;">X</span><span class="mclose">))</span></span></span></span></span>
+<p>在 NLP 的 Seq2Seq 任务中，有一个非常关键的考量：<strong>是否需要加入 Copy Mechanism（复制机制）？</strong></p>
+<ul>
+<li>很多任务（如摘要、语法纠错、抽取式问答）的输出中，有大量词汇直接来源于输入文本。</li>
+<li>加入 <strong>Copy Mechanism</strong> 后，Decoder 不必每次都从庞大词表中重新生成，而是可以直接通过注意力指针从 Encoder 输入中「拷贝」原词作为输出。</li>
+</ul>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_03_category_seq2seq.webp" alt="输入文字输出文字的Seq2Seq与Copy机制" /></p>
+<h3 id="22-按输入端划分input-perspective单序列-vs-多序列">2.2 按输入端划分（Input Perspective）：单序列 vs 多序列</h3>
+<ul>
+<li><strong>单序列输入（One Sequence）</strong>：直接送入单个 Encoder 读取即可。</li>
+<li><strong>多序列输入（Multiple Sequences）</strong>：很多任务（如问答、自然语言推理、立场检测）同时输入两个或多个句子 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mopen">(</span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0269em;">w</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:-0.0269em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">1</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0269em;">w</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:-0.0269em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0269em;">w</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:-0.0269em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">3</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mclose">)</span></span></span></span> 与 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mopen">(</span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0269em;">w</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:-0.0269em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">4</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0269em;">w</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:-0.0269em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">5</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mclose">)</span></span></span></span>，主流有两种融合做法：<ol>
+<li><strong>拼接法（Simply Concatenate，近年最流行）</strong>：直接将多个序列首尾相接，中间插入特殊分隔符 <strong><code>&lt;SEP&gt;</code></strong> 拼成一条更长的序列 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mopen">(</span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0269em;">w</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:-0.0269em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">1</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0269em;">w</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:-0.0269em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0269em;">w</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:-0.0269em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">3</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord text"><span class="mord texttt">&lt;SEP&gt;</span></span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0269em;">w</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:-0.0269em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">4</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0269em;">w</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:-0.0269em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">5</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mclose">)</span></span></span></span>，送入<strong>同一个 Encoder</strong> 处理，再用编码结果做后续预测。BERT 类模型普遍采用此法。</li>
+<li><strong>分别编码 + 交互整合法（Separate Encoders + Attention + Integrate）</strong>：用两个 Encoder 分别编码左右序列，再送入 <strong>Integrate</strong> 模块融合；若认为编码左边句子时就需要参考右边句子的信息（反之亦然），还会在两个 Encoder 之间加入 <strong>双向 Attention（Attention between sequences）</strong>。</li>
+</ol>
+</li>
+</ul>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_04_category_multi_seq.webp" alt="多序列输入的两种处理范式" /></p>
+<h3 id="23-nlp-任务全景分类总表241-矩阵">2.3 NLP 任务全景分类总表（2×4+1 矩阵）</h3>
+<p>将**输入维度（One Sequence / Multiple Sequences）<strong>与</strong>输出维度（One Class / Class for each Token / Copy from Input / General Sequence / Other?）**交叉组合，即可得到统领全讲的 <strong>NLP 任务全景分类表</strong>：</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>输出形态 \ 输入形态</th>
+<th>One Sequence（单序列输入）</th>
+<th>Multiple Sequences（多序列输入）</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>One Class</strong>（单一类别）</td>
+<td>Sentiment Classification、Stance Detection（注：实际常为双序列，总表归入首列示意）、Veracity Prediction、Intent Classification、Dialogue Policy</td>
+<td>NLI、Search Engine、Relation Extraction</td>
+</tr>
+<tr>
+<td><strong>Class for each Token</strong>（逐 Token 分类）</td>
+<td>POS Tagging、Word Segmentation、Extractive Summarization、Slot Filling、NER</td>
+<td>—</td>
+</tr>
+<tr>
+<td><strong>Copy from Input</strong>（强制从输入复制）</td>
+<td>—</td>
+<td>Extractive QA</td>
+</tr>
+<tr>
+<td><strong>General Sequence</strong>（一般序列生成）</td>
+<td>Abstractive Summarization、Translation、Grammar Correction、NLG</td>
+<td>General QA、Chatbot、State Tracker、Task-Oriented Dialogue</td>
+</tr>
+<tr>
+<td><strong>Other?</strong>（结构化/特殊输出）</td>
+<td>Parsing、Coreference Resolution</td>
+<td></td>
+</tr>
+</tbody></table>
+</div><blockquote>
+<p><strong>说明</strong>：总表把 <code>Stance Detection</code> 和 <code>Veracity Prediction</code> 列在 <code>One Sequence / One Class</code> 格子中，而老师在后面具体讲授这两页 PPT 时明确标注它们是 <code>Input: two sequences</code> / <code>Input: several sequences</code>（输入原帖 + 回复 / 维基百科），阅读时以具体任务页的输入形态为准。</p>
+</blockquote>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_05_nlp_taxonomy_table.webp" alt="NLP任务全景分类总表" /></p>
+<hr />
+<h2 id="三传统前处理与结构化基础任务08421958">三、传统前处理与结构化基础任务（08:42–19:58）</h2>
+<p>这类任务通常不直接面向终端用户，而是作为**前处理（Preprocessing）<strong>为下游任务（Downstream Tasks，如摘要、翻译、问答）提供语言学特征。随着 BERT 等强预训练模型的出现，</strong>「是否还需要显式做这些前处理」**本身已成为值得深入讨论的问题。</p>
+<h3 id="31-词性标注part-of-speech-tagging-pos-tagging">3.1 词性标注（Part-of-Speech Tagging, POS Tagging）</h3>
+<ul>
+<li><strong>任务定义</strong>：自动标出句子中每一个词的词性（动词 Verb、形容词 Adjective、名词 Noun、代词 Pronoun、限定词 Determiner 等）。</li>
+<li><strong>分类归属</strong>：<strong>Input: One Sequence <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.3669em;"></span><span class="mrel">→</span></span></span></span> Output: Class for each Token</strong>。</li>
+<li><strong>为什么重要（歧义消解实例）</strong>：<ul>
+<li>句子：<code>"John saw the saw."</code></li>
+<li>表面上出现两个完全相同的词 <code>saw</code>，模型若只看字面可能误以为都是「看见」。</li>
+<li>经过 POS Tagging 模型标注后得到 <strong><code>PN</code>（John） <code>V</code>（saw） <code>D</code>（the） <code>N</code>（saw）</strong>。第一个 <code>saw</code> 是动词（看见），第二个 <code>saw</code> 是名词（<strong>锯木头的锯子</strong>，老师特意调侃不是 sentence 那个「句子」，而是「锯子」）。</li>
+<li>将词性标注信息与原文字绑定后送入下游任务（如翻译、摘要），可以帮助下游模型区分同形异义词。</li>
+</ul>
+</li>
+<li><strong>BERT 时代的反思</strong>：现代下游模型（如 BERT）本身已经很强，内部可能已经隐式学到了 POS Tagging 的能力，因此<strong>是否仍需先显式做 POS Tagging 作为前处理，不再是绝对必然</strong>。</li>
+</ul>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_06_pos_tagging.webp" alt="词性标注POS Tagging示意图" /></p>
+<h3 id="32-中文分词word-segmentation">3.2 中文分词（Word Segmentation）</h3>
+<ul>
+<li><strong>任务定义</strong>：英文词与词之间有天然空格，不需要分词；但<strong>中文词与词之间没有显式边界</strong>，例如「台湾大学简称台大」包含「台湾大学」「简称」「台大」三个词。而且中文分词本身常存在<strong>歧义（Ambiguity）</strong>（如「台湾大学」算一个词还是「台湾」+「大学」两个词）。</li>
+<li><strong>分类归属</strong>：<strong>Input: One Sequence（逐字输入） <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.3669em;"></span><span class="mrel">→</span></span></span></span> Output: Class for each Token（二分类 <code>Y/N</code>）</strong>。<ul>
+<li>模型逐字读入句子，对每个字做<strong>二元分类</strong>：输出 <strong><code>Y</code>（Yes）</strong> 表示该字是词的边界（词尾），输出 <strong><code>N</code>（No）</strong> 表示非边界。</li>
+<li>样例：<code>台(N) 灣(N) 大(N) 學(Y) 簡(N) 稱(Y) 台(N) 大(Y)</code> <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.3669em;"></span><span class="mrel">→</span></span></span></span> 切分为 <code>台灣大學 | 簡稱 | 台大</code>，再以「词」为单位送入下游任务。</li>
+</ul>
+</li>
+<li><strong>BERT 时代的反思</strong>：<strong>中文 BERT 本身是以「字（Character）」为单位处理的</strong>，而非以词为单位。模型在预训练过程中很可能已经自动学会了断词规律，因此对于 BERT 类模型，先做分词再送入下游已不再是绝对必要步骤。</li>
+</ul>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_07_word_segmentation.webp" alt="中文分词Word Segmentation建模示意图" /></p>
+<ul>
+<li><strong>经典分词歧义案例——《笑傲江湖》「杨公再兴之神」</strong>：<ul>
+<li>桃谷六仙进庙看到牌位写着 <strong><code>「楊公再興之神」</code></strong>。</li>
+<li>桃枝仙正确断词为「杨公·再兴·之神」，认出供奉的是抗金名将<strong>杨再兴</strong>。</li>
+<li>桃干仙却错误断词为 <strong><code>「楊公再」</code> + <code>「興之神」</code></strong>，一本正经地认为此人姓杨名「公再」（「好名字啊，好名字」）；桃叶仙接着附会解释「兴就是高兴，兴之神就是精神很高兴，杨公再死了有人供他，精神当然很高兴了」，桃干仙还连称「很是，很是」。</li>
+<li>这个幽默案例生动说明：<strong>在中文里，词边界切错会导致语义理解彻底跑偏</strong>。</li>
+</ul>
+</li>
+</ul>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_08_word_seg_ambiguity.webp" alt="笑傲江湖杨公再兴之神分词歧义例子" /></p>
+<h3 id="33-句法分析parsing--outlier">3.3 句法分析（Parsing — Outlier）</h3>
+<ul>
+<li><strong>任务定义</strong>：输入一个句子，输出描述其语法结构的<strong>树状结构（Tree Structure）</strong>，主要有两大流派：<ol>
+<li><strong>成分句法分析（Constituency Parsing）</strong>：自顶向下将句子递归切分为短语层级（如 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.0576em;">S</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">→</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.7667em;vertical-align:-0.0833em;"></span><span class="mord mathnormal" style="margin-right:0.109em;">N</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.2222em;">V</span><span class="mord mathnormal" style="margin-right:0.1389em;">P</span></span></span></span>，<span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.2222em;">V</span><span class="mord mathnormal" style="margin-right:0.1389em;">P</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">→</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.7667em;vertical-align:-0.0833em;"></span><span class="mord mathnormal" style="margin-right:0.2222em;">V</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.109em;">N</span><span class="mord mathnormal" style="margin-right:0.1389em;">P</span></span></span></span>，<span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.109em;">N</span><span class="mord mathnormal" style="margin-right:0.1389em;">P</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">→</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.7667em;vertical-align:-0.0833em;"></span><span class="mord mathnormal" style="margin-right:0.0278em;">D</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.109em;">N</span></span></span></span>）。</li>
+<li><strong>依存句法分析（Dependency Parsing）</strong>：直接在词与词之间建立有向依存弧，标注中心词（Head）与修饰成分（Dependent）的关系（如 <code>"John hit the ball."</code> 中 <code>hit</code> 指向 <code>John</code> 和 <code>ball</code>，<code>ball</code> 指向 <code>the</code>）。</li>
+</ol>
+</li>
+<li><strong>分类归属</strong>：<strong>Outlier（例外）</strong>——输出是一棵树，不属于前述单一类别、逐词分类或纯序列生成范式，因此课程后续会单独专题讲解如何用深度学习生成树结构。</li>
+<li><strong>用途与 BERT 探索</strong>：Parsing 结果通常作为额外特征喂给下游任务。课程作业中也会设计一个实验：<strong>直接从 BERT 内部表征去探测（Probing）句法树信息</strong>，让同学亲身体会 BERT 到底有没有隐式学会 Parsing。</li>
+</ul>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_09_parsing.webp" alt="句法分析Constituency与Dependency Parsing对比" /></p>
+<h3 id="34-指代消解coreference-resolution--outlier">3.4 指代消解（Coreference Resolution — Outlier）</h3>
+<ul>
+<li><strong>任务定义</strong>：在一篇文章中，找出<strong>所有指向同一个实体（Entity）的词汇或短语</strong>，尤其关注代词（<code>he</code>、<code>she</code>、<code>they</code>、<code>their</code> 等）到底指代谁。</li>
+<li><strong>实例演示（AllenNLP Demo）</strong>：<blockquote>
+<p><em>"<strong>Paul Allen</strong> was born on January 21, 1953. <strong>He</strong> attended <strong>Lakeside School</strong>, where <strong>he</strong> befriended <strong>Bill Gates</strong>. <strong>Paul</strong> and <strong>Bill</strong> used a teletype terminal at <strong>their</strong> <strong>high school, Lakeside</strong>, to develop <strong>their</strong> programming skills on several time-sharing computer systems."</em></p>
+</blockquote>
+<ul>
+<li>等价实体聚类结果：<ul>
+<li>聚类 1：<code>Paul Allen</code> = <code>He</code> = <code>he</code> = <code>Paul</code>（同一人）</li>
+<li>聚类 2：<code>Lakeside School</code> = <code>their high school, Lakeside</code>（同一所学校）</li>
+<li>聚类 3：<code>Bill Gates</code> = <code>Bill</code>（同一人）</li>
+<li>聚类 4（组合实体）：<code>Paul and Bill</code> = <code>their</code> = <code>their</code>（两人组成的群体）</li>
+</ul>
+</li>
+</ul>
+</li>
+<li><strong>分类归属</strong>：<strong>Outlier（例外）</strong>——输出是实体片段之间的等价聚类/链接关系，常作为前处理特征供下游任务使用，课程后续也将单独讲解深度学习如何求解。</li>
+</ul>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_10_coreference.webp" alt="指代消解Coreference Resolution实例" /></p>
+<hr />
+<h2 id="四文本生成与转换类任务19583002">四、文本生成与转换类任务（19:58–30:02）</h2>
+<h3 id="41-文本摘要summarization">4.1 文本摘要（Summarization）</h3>
+<p>文本摘要分为**抽取式（Extractive）<strong>与</strong>生成式（Abstractive）**两大路线：</p>
+<h4 id="1抽取式摘要extractive-summarization">（1）抽取式摘要（Extractive Summarization）</h4>
+<ul>
+<li><strong>核心思想</strong>：不要求机器自己造句，而是从原文众多句子中<strong>挑选出若干重要句子直接拼成摘要</strong>。老师笑称这就像小时候写课文摘要，老师虽说别抄原文，大家还是直接从课文里挑几句抄出来——过去学界也认为机器能力有限，做到抽取式就够了。</li>
+<li><strong>分类归属</strong>：<strong>Input: One Sequence <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.3669em;"></span><span class="mrel">→</span></span></span></span> Output: Class for each Token</strong>（注意：<strong>这里的 Token 不再是词，而是「句子 Sentence」</strong>）。</li>
+<li><strong>关键工程直觉（为什么不能把句子分开做独立二分类？）</strong>：<ul>
+<li>最朴素的做法是把每个句子单独送入一个二分类器（选入摘要 / 不选入摘要）。</li>
+<li><strong>致命缺陷</strong>：一篇文章里可能有<strong>两句话都很重要，但表达的意思高度重复</strong>；如果各自独立打分，模型会把两句都选进去造成冗余。</li>
+<li><strong>正确深度学习做法</strong>：先将每个句子编码为 <strong>Sentence Embedding</strong>，再用 <strong>BiLSTM 或 Transformer 读完一整篇文章的所有句子</strong>，在全局上下文下综合决定每个句子选或不选（即全局序列标注）。</li>
+</ul>
+</li>
+</ul>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_11_extractive_summarization.webp" alt="抽取式摘要Extractive Summarization示意图" /></p>
+<h4 id="2生成式摘要abstractive-summarization">（2）生成式摘要（Abstractive Summarization）</h4>
+<ul>
+<li><strong>核心思想</strong>：让机器读完长文档后，<strong>用自己的话</strong>写出简短流畅的摘要（Input: Long Sequence <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.3669em;"></span><span class="mrel">→</span></span></span></span> Output: Short Sequence）。</li>
+<li><strong>分类归属</strong>：<strong>Input: One Sequence <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.3669em;"></span><span class="mrel">→</span></span></span></span> Output: General Sequence（Seq2Seq）</strong>。</li>
+<li><strong>关键机制</strong>：摘要与原文之间往往存在大量共用词汇（人名、专有名词、核心术语），因此通常引入 <strong>Pointer Network（指针网络 / Copy Mechanism）</strong>，鼓励模型在生成时直接从输入文章中复制关键原词。</li>
+</ul>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_12_abstractive_summarization.webp" alt="生成式摘要Abstractive Summarization与Pointer Network" /></p>
+<h3 id="42-机器翻译machine-translation-mt">4.2 机器翻译（Machine Translation, MT）</h3>
+<ul>
+<li><strong>分类归属</strong>：<strong>Input: One Sequence <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.3669em;"></span><span class="mrel">→</span></span></span></span> Output: General Sequence（Seq2Seq）</strong>（例如输入英文 <code>"How are you?"</code> <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.3669em;"></span><span class="mrel">→</span></span></span></span> 输出中文 <code>"你好嗎？"</code>）。</li>
+<li><strong>三种模态扩展</strong>：<ol>
+<li><strong>Text <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.3669em;"></span><span class="mrel">→</span></span></span></span> Text</strong>：经典文本翻译。</li>
+<li><strong>Speech <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.3669em;"></span><span class="mrel">→</span></span></span></span> Text</strong>：直接输入英文语音信号，端到端输出中文文字。对<strong>世界上大量根本没有文字系统的口语语言</strong>尤为重要（无法做 Text-to-Text）。</li>
+<li><strong>Speech <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.3669em;"></span><span class="mrel">→</span></span></span></span> Speech</strong>：当源语言和目标语言都没有文字时，直接输入语音信号、输出目标语言语音信号，文献中已有端到端探索。</li>
+</ol>
+</li>
+<li><strong>核心研究痛点——无监督机器翻译（Unsupervised Machine Translation）</strong>：<ul>
+<li>世界上约有 <strong><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">7000</span></span></span></span> 种语言</strong>，两两配对共有 <strong><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8141em;"></span><span class="mord">700</span><span class="mord"><span class="mord">0</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8141em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">≈</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.7278em;vertical-align:-0.0833em;"></span><span class="mord">4.9</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">×</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.8141em;"></span><span class="mord">1</span><span class="mord"><span class="mord">0</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8141em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">7</span></span></span></span></span></span></span></span></span></span></span> 种语言对（Language Pairs）</strong>。</li>
+<li>若每种语言对都必须收集大规模平行双语语料（Parallel Corpus）才能做有监督翻译，现实中完全不可行。</li>
+<li>因此，<strong>仅给机器看大量单语英文句子与大量单语中文句子（不给任何对齐对应关系），让机器自动学会互译</strong>的 Unsupervised MT 是极具价值的前沿研究方向（课程后续会详讲其原理）。</li>
+</ul>
+</li>
+</ul>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_13_machine_translation.webp" alt="机器翻译三种模态与无监督翻译挑战" /></p>
+<h3 id="43-语法纠错grammar-error-correction-gec">4.3 语法纠错（Grammar Error Correction, GEC）</h3>
+<ul>
+<li><strong>任务定义</strong>：输入有语法错误的句子（如 <code>"I are good."</code>），输出修正后的正确句子（<code>"I am good."</code>）。</li>
+<li><strong>主流建模（Seq2Seq + Copy）</strong>：<ul>
+<li>分类归属：<strong>Input: One Sequence <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.3669em;"></span><span class="mrel">→</span></span></span></span> Output: General Sequence（鼓励 Copy）</strong>。</li>
+<li>因为输入与输出绝大部分词汇完全相同，引入 Copy 机制能让模型直接保留无错词汇。</li>
+</ul>
+</li>
+<li><strong>进阶简化思路——转化为逐 Token 编辑分类（ACL 2019, <code>D19-1435</code>）</strong>：<ul>
+<li>既然原句和改后句子高度重合，用完整 Seq2Seq 生成有时「杀鸡用牛刀」。</li>
+<li>论文将其转化为 <strong>Input: One Sequence <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.3669em;"></span><span class="mrel">→</span></span></span></span> Output: Class for each Token（编辑操作标签）</strong>，对每个输入词预测编辑操作：<ul>
+<li><strong><code>C</code>（Copy / Keep）</strong>：保留原词；</li>
+<li><strong><code>R(word)</code>（Replace）</strong>：将该词替换为另一词（由子分类器决定换哪个词）；</li>
+<li><strong><code>A(word)</code>（Append）</strong>：在该词后面插入一个词（由子分类器决定插哪个词）；</li>
+<li><strong><code>D</code>（Delete）</strong>：删除该词；</li>
+<li><strong><code>T_case</code></strong>：大小写转换。</li>
+</ul>
+</li>
+<li><strong>PPT 两则真实样例</strong>：<ul>
+<li><strong>Example 1</strong>：<code>x = [ Bolt can have run race ]</code> <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.3669em;"></span><span class="mrel">→</span></span></span></span> <code>y = [ Bolt could have run the race ]</code>，只需两处修改：<code>can</code> <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.3669em;"></span><span class="mrel">→</span></span></span></span> <code>R(could)</code>，<code>run</code> <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.3669em;"></span><span class="mrel">→</span></span></span></span> <code>A(the)</code>，其余全为 <code>C</code>。</li>
+<li><strong>Example 2</strong>：<code>x = [ He still won race ! ]</code> <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.3669em;"></span><span class="mrel">→</span></span></span></span> <code>y = [ However , he still won ! ]</code>，操作序列为 <code>[</code> <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.3669em;"></span><span class="mrel">→</span></span></span></span> <code>A(However,)</code>、<code>He</code> <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.3669em;"></span><span class="mrel">→</span></span></span></span> <code>T_case</code>、<code>still</code> <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.3669em;"></span><span class="mrel">→</span></span></span></span> <code>C</code>、<code>won</code> <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.3669em;"></span><span class="mrel">→</span></span></span></span> <code>C</code>、<code>race</code> <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.3669em;"></span><span class="mrel">→</span></span></span></span> <code>D</code>、<code>!</code> <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.3669em;"></span><span class="mrel">→</span></span></span></span> <code>C</code>、<code>]</code> <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.3669em;"></span><span class="mrel">→</span></span></span></span> <code>C</code>。</li>
+</ul>
+</li>
+</ul>
+</li>
+</ul>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_14_grammar_error_correction.webp" alt="语法纠错GEC的Seq2Seq与Token编辑分类对比" /></p>
+<hr />
+<h2 id="五文本分类多序列推理与检索30024040">五、文本分类、多序列推理与检索（30:02–40:40）</h2>
+<h3 id="51-情感分类sentiment-classification">5.1 情感分类（Sentiment Classification）</h3>
+<ul>
+<li><strong>任务定义</strong>：判断一段文字表达的情感倾向是正面（Positive）还是负面（Negative），广泛应用于电商商品评论分析、电影上映口碑监控等。</li>
+<li><strong>分类归属</strong>：<strong>Input: One Sequence <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.3669em;"></span><span class="mrel">→</span></span></span></span> Output: One Class</strong>。</li>
+<li><strong>难点——词序与转折结构对情感的翻转（柯南剧场版《绀青之拳》四例）</strong>：<ol>
+<li><code>柯南劇場版《紺青之拳》還蠻有趣的</code> <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.3669em;"></span><span class="mrel">→</span></span></span></span> 正面（赞）</li>
+<li><code>柯南劇場版《紺青之拳》槽點很多</code> <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.3669em;"></span><span class="mrel">→</span></span></span></span> 负面（踩）</li>
+<li><code>柯南劇場版《紺青之拳》雖然槽點很多，但還蠻有趣的</code> <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.3669em;"></span><span class="mrel">→</span></span></span></span> <strong>正面</strong>（老师课堂趣味吐槽：虽然京极真战斗时全身发光、宛如用念能力的《全职猎人》，但整体觉得还蛮有趣）</li>
+<li><code>柯南劇場版《紺青之拳》雖然還蠻有趣的，但槽點很多</code> <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.3669em;"></span><span class="mrel">→</span></span></span></span> <strong>负面</strong>（同样的正负词汇调换顺序后，重心落在吐槽京极真不去天空斗技场、柯南到底还推不推理，整体转为负面）</li>
+</ol>
+</li>
+<li><strong>启示</strong>：仅靠词袋（Bag-of-Words）统计正负词频无法处理转折句，模型必须真正理解语序与句法结构。</li>
+</ul>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_15_sentiment_classification.webp" alt="情感分类Sentiment Classification柯南剧场版例子" /></p>
+<h3 id="52-立场检测stance-detection">5.2 立场检测（Stance Detection）</h3>
+<ul>
+<li><strong>任务定义</strong>：给定一则原帖（Source Post，如 Twitter/Facebook 贴文）与一条回复（Reply），判断该回复对原帖主张的<strong>立场（Stance）</strong>。</li>
+<li><strong>分类归属</strong>：<strong>Input: Two Sequences <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.3669em;"></span><span class="mrel">→</span></span></span></span> Output: One Class</strong>。</li>
+<li><strong>典型四分类标签——SDQC</strong>：<ul>
+<li><strong>S（Support）</strong>：支持</li>
+<li><strong>D（Denying）</strong>：否认/反对</li>
+<li><strong>Q（Querying）</strong>：质疑/追问</li>
+<li><strong>C（Commenting）</strong>：纯评论（不表态真假）</li>
+</ul>
+</li>
+<li><strong>课堂样例</strong>：<ul>
+<li>Source：<code>李宏毅是個型男</code></li>
+<li>Reply：<code>他只是個死臭酸宅</code></li>
+<li>模型输出：<strong><code>DENIED</code>（否认）</strong>。</li>
+</ul>
+</li>
+<li><strong>核心应用</strong>：立场检测的难点在于需要很深的语义与讽刺理解，它最常作为上游特征服务于<strong>真实性预测（Veracity Prediction）</strong>。</li>
+</ul>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_16_stance_detection.webp" alt="立场检测Stance Detection与SDQC标签" /></p>
+<h3 id="53-真实性预测veracity-prediction--事实核查">5.3 真实性预测（Veracity Prediction / 事实核查）</h3>
+<ul>
+<li><strong>任务定义</strong>：判断社交媒体贴文或新闻的真伪（True / False），即假新闻/谣言侦测。</li>
+<li><strong>PPT 样例（SemEval-2017, <code>S17-2006</code>）</strong>：<ul>
+<li><code>u1: Hostage-taker in supermarket siege killed, reports say. #ParisAttacks –LINK–</code> <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.3669em;"></span><span class="mrel">→</span></span></span></span> <strong><code>[true]</code></strong></li>
+<li><code>u1: OMG. #Prince rumoured to be performing in Toronto today. Exciting!</code> <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.3669em;"></span><span class="mrel">→</span></span></span></span> <strong><code>[false]</code></strong></li>
+</ul>
+</li>
+<li><strong>为什么不能只看原帖本身？</strong><ul>
+<li>假新闻之所以能骗人，正是因为<strong>单看文字本身连人类也分辨不出真假</strong>。</li>
+</ul>
+</li>
+<li><strong>多源融合建模</strong>：<ul>
+<li><strong>输入多个序列</strong>：原帖（<strong>Post</strong>） + 网友评论与回复（<strong>Replies</strong>，以及先经 Stance Detection 提取的立场分布——经验统计显示，若一则贴文发出后第一时间回复大多是 <code>Deny</code>，该贴文往往是谣言） + 外部权威知识（如相关 <strong>Wikipedia</strong> 条目）。</li>
+<li><strong>输出</strong>：<strong>True / False</strong> 二分类。</li>
+</ul>
+</li>
+<li><strong>分类归属</strong>：<strong>Input: Several Sequences <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.3669em;"></span><span class="mrel">→</span></span></span></span> Output: One Class</strong>。老师坦承，虽然模型形式简单，但要真正彻底解决假新闻核查仍有很长的路要走。</li>
+</ul>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_17_veracity_prediction.webp" alt="真实性预测Veracity Prediction多源输入框架" /></p>
+<h3 id="54-自然语言推理natural-language-inference-nli">5.4 自然语言推理（Natural Language Inference, NLI）</h3>
+<ul>
+<li><strong>任务定义</strong>：给定一个<strong>前提（Premise）<strong>和一个</strong>假设（Hypothesis）</strong>，判断由前提能否逻辑推导出假设，输出三分类标签：<ol>
+<li><strong>Contradiction（矛盾）</strong>：前提与假设互相冲突。</li>
+<li><strong>Entailment（蕴含）</strong>：从前提可以合理推导出假设。</li>
+<li><strong>Neutral（中立 / 无法判断）</strong>：前提既不能推出假设，也不与之矛盾。</li>
+</ol>
+</li>
+<li><strong>分类归属</strong>：<strong>Input: Two Sequences <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.3669em;"></span><span class="mrel">→</span></span></span></span> Output: One Class</strong>。</li>
+<li><strong>课堂完整样例</strong>：<ul>
+<li><strong>Premise</strong>：<em>"A person on a horse jumps over a broken down airplane."</em>（一个人骑在马上跳过一架报废的飞机。）</li>
+<li><strong>Hypothesis 1</strong>：<em>"A person is at a diner."</em>（一个人在小餐馆里。）<span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.3669em;"></span><span class="mrel">→</span></span></span></span> <strong><code>contradiction</code></strong>（正在户外骑马跳飞机，不可能在餐馆里吃饭）</li>
+<li><strong>Hypothesis 2</strong>：<em>"A person is outdoors, on a horse."</em>（一个人在户外、骑在马上。）<span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.3669em;"></span><span class="mrel">→</span></span></span></span> <strong><code>entailment</code></strong>（骑马跳飞机大概率在户外且确实在马上）</li>
+<li><strong>Hypothesis 3</strong>：<em>"Person is training his horse for a competition."</em>（这人正在训练他的马准备比赛。）<span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.3669em;"></span><span class="mrel">→</span></span></span></span> <strong><code>neutral</code></strong>（他也许只是纯粹开心想跳过飞机，未必是为了比赛，无法确定）</li>
+</ul>
+</li>
+</ul>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_18_nli.webp" alt="自然语言推理NLI三分类样例" /></p>
+<h3 id="55-搜索引擎search-engine">5.5 搜索引擎（Search Engine）</h3>
+<ul>
+<li><strong>机器学习视角抽象</strong>：将用户在搜索框输入的<strong>查询（Query）<strong>与候选</strong>网页文档（Document）<strong>同时输入模型，输出二者的</strong>相关性得分/类别（Relevant）</strong>，再按相关性排序。</li>
+<li><strong>分类归属</strong>：<strong>Input: Two Sequences <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.3669em;"></span><span class="mrel">→</span></span></span></span> Output: One Class</strong>（当然真实搜索引擎还涉及倒排索引、海量召回等复杂工程问题）。</li>
+<li><strong>Google 引入 BERT 的真实效果对比（Google 官方博客案例）</strong>：<ul>
+<li><strong>Query</strong>：<code>"do estheticians stand a lot at work"</code>（美容师工作时需要经常站着吗？）</li>
+<li><strong>BEFORE（未用 BERT）</strong>：排在第一的结果文章讲的是 <code>"stand-alone"</code>（独立式美容院）——传统关键词匹配只看到字面都有 <code>stand</code>，却分不清 <code>stand</code>（站立）与 <code>stand-alone</code>（独立）的意思完全不同。</li>
+<li><strong>AFTER（引入 BERT）</strong>：BERT 具备<strong>上下文语义消歧能力</strong>，明白此处 <code>stand</code> 指「站立（physical demands）」，成功返回真正讨论美容师工作体能与站立需求的网页。</li>
+</ul>
+</li>
+</ul>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_19_search_engine.webp" alt="搜索引擎与Google BERT前后检索对比" /></p>
+<hr />
+<h2 id="六问答系统question-answering-qa40404858">六、问答系统（Question Answering, QA）（40:40–48:58）</h2>
+<h3 id="61-传统管线式-qa-与-ibm-watson-深度拆解">6.1 传统管线式 QA 与 IBM Watson 深度拆解</h3>
+<p>在端到端深度学习（End-to-End Deep Model）流行之前，QA 系统（如白雪公主里的「魔镜」概念）都是由<strong>大量独立模块串联而成的复杂 Pipeline</strong>，每个模块往往用 SVM 或较简单的机器学习模型分别训练。</p>
+<h4 id="1标准传统-qa-管线jurafsky--martin-slp3">（1）标准传统 QA 管线（Jurafsky &amp; Martin, SLP3）</h4>
+<ol>
+<li><strong>Question Processing（问题处理）</strong>：包含 <strong>Query Formulation</strong>（提取关键词构造检索词）和 <strong>Answer Type Detection</strong>（判断答案类型，如数字、人名、地名）。</li>
+<li><strong>Document and Passage Retrieval（文档与段落检索）</strong>：从预先建立索引（Indexing）的海量文档库中召回相关文档（Relevant Docs），再切分筛选出相关段落（Passages）。</li>
+<li><strong>Answer Extraction（答案抽取）</strong>：早期甚至用极简单的启发式规则——统计候选词出现频率、或与问题关键词共现频率最高的词，再结合 Answer Type Detection 过滤出最终答案。</li>
+</ol>
+<h4 id="2ibm-watson-架构在jeopardy击败人类冠军">（2）IBM Watson 架构（在《Jeopardy!》击败人类冠军）</h4>
+<p>老师特别指出：<strong>IBM Watson 并不是现代意义上的 End-to-End 深度神经网络，本质上仍是高度工程化的多模块管线系统</strong>，只不过其内部模块极度精细庞大，拼凑在一起发挥了惊人威力：</p>
+<ol>
+<li><strong>(1) Question Processing</strong>：包含 Focus Detection、Lexical Answer Type Detection、Question Classification、Parsing、Named Entity Tagging、Relation Extraction、Coreference 等众多子模块。一般 QA 系统把问题分十几类就不错了，而 <strong>Watson 将问题细分为多达 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">2500</span></span></span></span> 个类别</strong>！</li>
+<li><strong>(2) Candidate Answer Generation</strong>：双路召回——不仅从**非结构化文本（Text Resources）<strong>检索抽取候选答案，还从</strong>结构化知识库（Structured Data，如 DBPedia、Freebase）**做关系检索，汇总出大量 Candidate Answers。</li>
+<li><strong>(3) Candidate Answer Scoring</strong>：从文本证据、时空信息（如 DBPedia 时间、空间约束）、答案类型等多维证据源中，为每个候选答案提取**上百个特征（Features）**并计算置信度分数。</li>
+<li><strong>(4) Confidence Merging and Ranking</strong>：合并等价答案，再用一个我们在机器学习入门就学过的 <strong>Logistic Regression（逻辑回归）</strong> 排序器综合上百个特征输出最终答案与置信度。</li>
+</ol>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_20_qa_traditional_watson.webp" alt="传统QA管线与IBM Watson系统架构图" /></p>
+<h3 id="62-现代端到端-qa-与机器阅读理解reading-comprehension">6.2 现代端到端 QA 与机器阅读理解（Reading Comprehension）</h3>
+<p>现代深度学习的解法大幅简化了上述管线：</p>
+<ul>
+<li><strong>统一框架</strong>：一个端到端的 <strong>QA Model</strong> 同时吃进 <strong>Question</strong> 和 <strong>Knowledge Source</strong>，直接吐出 <strong>Answer</strong>。</li>
+<li><strong>分类归属</strong>：<strong>Input: Several Sequences <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.3669em;"></span><span class="mrel">→</span></span></span></span> Output: General Sequence</strong>。</li>
+<li><strong>结合搜索引擎的开放域阅读理解（Reading Comprehension）</strong>：<ul>
+<li>知识源不必局限于结构化数据库，可以是<strong>通过 Search Engine 检索回来的十几篇非结构化网页文档</strong>。</li>
+<li>即使搜索引擎不完美、返回了不少与问题无关的网页，QA Model 也能在端到端训练中<strong>自动学会过滤并无视无关文档（Filter out irrelevant documents）</strong>，只从有效段落中提炼答案。</li>
+</ul>
+</li>
+</ul>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_21_qa_reading_comprehension.webp" alt="现代端到端QA与机器阅读理解架构" /></p>
+<h3 id="63-抽取式问答extractive-qa">6.3 抽取式问答（Extractive QA）</h3>
+<p>让模型凭空生成完整自由文本答案（Generative QA）目前仍极具挑战，因此当时阅读理解领域最主流的范式是 <strong>Extractive QA</strong>：</p>
+<ul>
+<li><strong>核心假设</strong>：<strong>正确答案一定原封不动地出现在给定文档（Document）的某一段连续片段（Span）中</strong>。</li>
+<li><strong>极致的「强制 Copy」机制</strong>：相比摘要和语法纠错只是「鼓励 Copy」，Extractive QA 是<strong>100% 强制 Copy</strong>——模型甚至不需要生成任何词，<strong>只需输出两个整数索引 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mord mathnormal">s</span></span></span></span>（Start）和 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mord mathnormal">e</span></span></span></span>（End）</strong>，直接标出答案在文档中的起始词位置与结束词位置：<span class="katex-display"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mopen">(</span><span class="mord mathnormal">s</span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord mathnormal">e</span><span class="mclose">)</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:1.06em;vertical-align:-0.31em;"></span><span class="mord text"><span class="mord">QA_Model</span></span><span class="mopen">(</span><span class="mord text"><span class="mord">Question</span></span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord text"><span class="mord">Document</span></span><span class="mclose">)</span><span class="mpunct">,</span><span class="mspace" style="margin-right:1em;"></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord text"><span class="mord">Answer</span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord text"><span class="mord">Document</span></span><span class="mopen">[</span><span class="mord mathnormal">s</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">:</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal">e</span><span class="mclose">]</span></span></span></span></span>
+</li>
+<li><strong>分类归属</strong>：<strong>Input: Several Sequences <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.3669em;"></span><span class="mrel">→</span></span></span></span> Output: Copy from Input</strong>。</li>
+<li><strong>PPT 完整样例（气象学段落 <code>precipitation</code>）</strong>：<ul>
+<li>问题 1：<em>"What causes precipitation to fall?"</em> <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.3669em;"></span><span class="mrel">→</span></span></span></span> 答案 <code>gravity</code> 位于第 17 个词 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.3669em;"></span><span class="mrel">→</span></span></span></span> 模型输出 <strong><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mord mathnormal">s</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.8389em;vertical-align:-0.1944em;"></span><span class="mord">17</span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord mathnormal">e</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">17</span></span></span></span></strong>。</li>
+<li>问题 2：<em>"What is another main form of precipitation besides drizzle, rain, snow, sleet and hail?"</em> <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.3669em;"></span><span class="mrel">→</span></span></span></span> 答案 <code>graupel</code>。</li>
+<li>问题 3：<em>"Where do water droplets collide with ice crystals to form precipitation?"</em> <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.3669em;"></span><span class="mrel">→</span></span></span></span> 答案 <code>within a cloud</code> 位于第 77–79 个词 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.3669em;"></span><span class="mrel">→</span></span></span></span> 模型输出 <strong><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mord mathnormal">s</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.8389em;vertical-align:-0.1944em;"></span><span class="mord">77</span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord mathnormal">e</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">79</span></span></span></span></strong>。</li>
+</ul>
+</li>
+</ul>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_22_extractive_qa.webp" alt="抽取式问答Extractive QA的起止位置预测" /></p>
+<hr />
+<h2 id="七对话系统dialogue-systems48586926">七、对话系统（Dialogue Systems）（48:58–69:26）</h2>
+<p>对话系统分为两大阵营：<strong>闲聊型（Chatting / 尬聊）</strong> 与 <strong>任务导向型（Task-oriented Dialogue）</strong>。</p>
+<h3 id="71-闲聊机器人chatting--open-domain-chatbot">7.1 闲聊机器人（Chatting / Open-domain Chatbot）</h3>
+<h4 id="1cleverbot-实测与启示">（1）Cleverbot 实测与启示</h4>
+<p>老师在课前亲自与老牌聊天机器人 <strong>Cleverbot</strong>（<code>https://www.cleverbot.com/</code>）聊了一段非常荒诞又有趣的对话：</p>
+<ul>
+<li>问名字先答乱码、再答自己是 <code>Mara</code>（老师查了一下发现 Mara 是佛教的波旬/第六天魔王/织田信长！），随后又突然道歉说忘了老师名字、坚称自己是个小男孩（知道自己是男孩就不是女孩），问年龄时突然说自己 <strong><code>2000 years old</code></strong>，最后还冒出一句名字叫 <code>Blue Monday</code>。</li>
+<li><strong>关键观察</strong>：虽然回答天马行空，但 Cleverbot 展现了<strong>明确的对话历史记忆能力</strong>——当老师反复追问名字和年龄时，它回答 <em>"Once again, I can't tell you"</em>、<em>"Why do you keep asking me that?"</em>，说明它记录了此前说过的话。老师指出 Cleverbot 底层并非 Seq2Seq，而是基于检索/规则的传统系统。</li>
+</ul>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_23_chatting_cleverbot.webp" alt="Cleverbot实测对话记录" /></p>
+<h4 id="2seq2seq-对话建模必须输入多轮历史">（2）Seq2Seq 对话建模：必须输入多轮历史</h4>
+<ul>
+<li>如果只用「单句输入 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.3669em;"></span><span class="mrel">→</span></span></span></span> 单句输出」的 Seq2Seq 模型：假设机器先说 <code>"Hi"</code>，人回复 <code>"Hello"</code>，机器若只看到 <code>"Hello"</code> 就又回复 <code>"Hi"</code>，就会陷入极其尴尬（creepy）的死循环（老师调侃就像《生活大爆炸》里 Leonard 第一次见到 Penny 那样）。</li>
+<li><strong>正确建模方式</strong>：将<strong>此前多轮人机对话历史（如 <code>M: Hi</code>, <code>H: Hello</code>）全部作为多序列输入</strong>送入模型，再生成下一句回复 <code>"how's your day?"</code>。</li>
+<li><strong>分类归属</strong>：<strong>Input: Multiple Sequences <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.3669em;"></span><span class="mrel">→</span></span></span></span> Output: General Sequence</strong>。</li>
+</ul>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_24_chatting_seq2seq.webp" alt="Chatting作为多序列输入Seq2Seq建模" /></p>
+<h4 id="3闲聊机器人的三大进阶增强方向">（3）闲聊机器人的三大进阶增强方向</h4>
+<p>仅有历史上下文还不够，现代 Chatbot 研究还致力于给模型注入三大能力：</p>
+<ol>
+<li><strong>Personality（个性可控）</strong>：不同用户喜欢的聊天风格不同（有人喜欢积极主动提问的，有人讨厌一直被问问题），通过额外输入人格设定控制回复风格。</li>
+<li><strong>Empathy（同理心）</strong>：避免「毒舌」回复——比如用户说「我是一个死臭酸宅」，不希望机器人回「嗯我也觉得是这样」，而希望它展现同理心安抚情绪（「我觉得你也没那么胖」）。</li>
+<li><strong>Knowledge（知识接入）</strong>：连接外部 Knowledge Base，让机器人不只是尬聊日常寒暄，而能成为博学多闻、提供新信息的朋友。</li>
+</ol>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_25_chatting_enhancements.webp" alt="Chatting的Personality Empathy Knowledge三大增强" /></p>
+<h3 id="72-任务导向型对话task-oriented-dialogue">7.2 任务导向型对话（Task-oriented Dialogue）</h3>
+<h4 id="1定义与端到端视角科技大擂台-2020-订房样例">（1）定义与端到端视角（科技大擂台 2020 订房样例）</h4>
+<ul>
+<li><strong>目标</strong>：不是为了尬聊，而是通过多轮对话收集必要信息、<strong>帮助用户完成具体任务</strong>（订房、订票、订餐厅等）。</li>
+<li><strong>完整 14 轮酒店预订样例</strong>（出自「科技大擂台 2020」简章范例）：用户提出订房 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.3669em;"></span><span class="mrel">→</span></span></span></span> Agent 询问称呼（用户说姓林，Agent 竟知道叫「林小姐」，老师推测可能结合了语音性别识别） <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.3669em;"></span><span class="mrel">→</span></span></span></span> 询问入住日期（9月9日晚上） <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.3669em;"></span><span class="mrel">→</span></span></span></span> 询问住几晚（2晚） <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.3669em;"></span><span class="mrel">→</span></span></span></span> 询问人数（5位） <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.3669em;"></span><span class="mrel">→</span></span></span></span> 询问房型（一间豪华套房、一间豪华客房） <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.3669em;"></span><span class="mrel">→</span></span></span></span> Agent 汇总确认（9月9日至9月11日退房）。</li>
+<li><strong>端到端（End-to-End）视角</strong>：表面上可以直接用一个巨大模型吃进全部历史对话、直接吐出下一句 Agent 回复（<strong>Input: Multiple Sequences <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.3669em;"></span><span class="mrel">→</span></span></span></span> Output: General Sequence</strong>）。但现实中<strong>直接端到端训练一个巨型模型并期望它精准完成业务任务非常困难</strong>，因此工程上通常将其<strong>拆分为多个可独立训练的小模块</strong>。</li>
+</ul>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_26_task_oriented_example.webp" alt="任务导向型对话酒店预订样例与端到端视角" /></p>
+<h4 id="2模块一自然语言生成natural-language-generation-nlg">（2）模块一：自然语言生成（Natural Language Generation, NLG）</h4>
+<ul>
+<li><strong>设计直觉</strong>：因为是任务型对话（如订房），机器需要表达的意图/动作集合是<strong>有限且可预先定义</strong>的（称为 <strong>Action</strong>，例如 <code>Greeting</code>、<code>Ask(入住日)</code>、<code>Ask(退房日)</code>、<code>Ask(訂房人數)</code>）。</li>
+<li><strong>拆分效果</strong>：上游模型只需输出一个离散的 <strong>Action</strong>，再交给 <strong>NLG</strong> 模块把 Action 翻译成通顺的自然语言句子（如 <code>Ask(訂房人數)</code> <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.3669em;"></span><span class="mrel">→</span></span></span></span> <code>「請問訂房人數總共是幾位呢？」</code>）。</li>
+<li><strong>实现方式</strong>：若 Action 只有 10–20 种，<strong>直接写模板规则（Rule-based）</strong> 就能完美解决；若 Action 组合非常复杂，则可用深度学习（如 LSTM/Seq2Seq）将 Action 序列转为自然语言（<strong>Input: One Sequence <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.3669em;"></span><span class="mrel">→</span></span></span></span> Output: General Sequence</strong>）。</li>
+</ul>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_27_dialogue_nlg.webp" alt="任务导向型对话的NLG模块拆解" /></p>
+<h4 id="3模块二状态追踪器state-tracker与对话策略policy">（3）模块二：状态追踪器（State Tracker）与对话策略（Policy）</h4>
+<p>进一步把「历史对话 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.3669em;"></span><span class="mrel">→</span></span></span></span> Action」拆成两步：</p>
+<ol>
+<li><strong>State Tracker（状态追踪器）</strong>：<ul>
+<li><strong>什么是 State？</strong> 白话讲就是**「这段对话到目前为止，与任务相关的所有关键信息摘要」**。</li>
+<li><strong>只关注任务相关字段</strong>：系统事先定好订房任务关心的字段（联络人、入住人数、联络电话、房型、入住日期、退房日期）。哪怕客户闲聊说「我要去高雄玩」，State Tracker 也会自动过滤无关闲聊，只更新任务槽位（如 <code>聯絡人: 林XX</code>、<code>入住日期: 9月9日</code>、<code>退房日期: 9月11日</code>，其余仍为 <code>None</code>）。</li>
+<li><strong>隐藏推理能力</strong>：对话中用户只说了「9月9日晚上入住」和「2晚」，从未明说「9月11日」，聪明的 State Tracker 需要自动推算出 <code>退房日期: 9月11日</code>。</li>
+<li><strong>分类归属</strong>：<strong>Input: Multiple Sequences <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.3669em;"></span><span class="mrel">→</span></span></span></span> Output: General Sequence</strong>（现代文献已常尝试对 State Tracker 做端到端训练）。</li>
+</ul>
+</li>
+<li><strong>Dialogue Policy（对话策略）</strong>：<ul>
+<li><strong>功能</strong>：根据当前 <strong>State</strong> 决定下一步采取哪个 <strong>Action</strong>（例如看到 <code>入住人數: None</code>，就决定执行 <code>Ask(訂房人數)</code>）。</li>
+<li><strong>实现方式</strong>：简单场景可直接<strong>写规则</strong>（缺哪个字段就问哪个）；复杂场景往往缺乏直接监督标注，常采用 <strong>Reinforcement Learning（强化学习）</strong> 训练。</li>
+<li><strong>本质归属</strong>：虽然听到 Policy 和 RL 显得很高大上，但当 Action 集合有限时，<strong>Policy 本质上就是一个分类问题</strong>（<strong>Input: State <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.3669em;"></span><span class="mrel">→</span></span></span></span> Output: One Class</strong>）。</li>
+</ul>
+</li>
+</ol>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_28_dialogue_state_policy.webp" alt="任务导向型对话的State Tracker与Policy模块" /></p>
+<h4 id="4模块三自然语言理解natural-language-understanding-nlu">（4）模块三：自然语言理解（Natural Language Understanding, NLU）</h4>
+<p>在早期深度学习端到端训练还不成熟时，State Tracker 并非直接读原始对话文字，而是先经过 <strong>NLU</strong> 做前处理，NLU 通常包含两个子模块：</p>
+<ol>
+<li><strong>Intent Classification（意图分类）</strong>：<ul>
+<li>判断用户当前这句话在干什么（如 <code>Provide Information</code> 提供信息 vs <code>Query</code> 询问信息）。</li>
+<li><strong>分类归属</strong>：<strong>Input: One Sequence <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.3669em;"></span><span class="mrel">→</span></span></span></span> Output: One Class</strong>。</li>
+<li><strong>为什么关键？</strong> 同样提到「9月9日」，如果用户是在说「我打算9月9日入住」（意图 = 提供信息），那就应写入 State 的入住日；但如果用户是在问「9月9日还有没有空房？」（意图 = 询问），此时就不能直接把9月9日当成已确定的入住日。</li>
+</ul>
+</li>
+<li><strong>Slot Filling（槽位填充）</strong>：<ul>
+<li>预先定义好任务关心的槽位（Slot，如 <code>入住日</code>、<code>退房日</code>），对输入句子的每个词做逐词分类，标出哪些词对应哪个槽位、哪些不属于任何槽位（<code>N</code>）。</li>
+<li><strong>样例</strong>：<code>我(N) 打算(N) 9月(入住日) 9日(入住日) 入住(N) ， 9月(退房日) 11日(退房日) 退房(N)</code>。</li>
+<li><strong>分类归属</strong>：<strong>Input: One Sequence <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.3669em;"></span><span class="mrel">→</span></span></span></span> Output: Class for each Token</strong>（与 POS Tagging 形式完全一致）。</li>
+<li><strong>局限提示</strong>：早年很多对话系统在做好 Slot Filling 后，State Tracker 就只用简单规则把抽出的槽位填表收集起来；但这种纯规则做法<strong>无法处理「9月9日住2晚 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.3669em;"></span><span class="mrel">⇒</span></span></span></span> 9月11日退房」这类需要语义推理的情况</strong>。</li>
+</ul>
+</li>
+</ol>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_29_dialogue_nlu.webp" alt="任务导向型对话的NLU意图分类与槽位填充" /></p>
+<h4 id="5完整语音任务型对话系统全景">（5）完整语音任务型对话系统全景</h4>
+<p>将全部模块串联起来，若再接入语音前端与后端，即可构成完整的语音对话系统管线：</p>
+<span class="katex-display"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1.1113em;vertical-align:-0.011em;"></span><span class="mord text"><span class="mord cjk_fallback">语音输入</span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel x-arrow"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.1003em;"><span style="top:-3.322em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight x-arrow-pad"><span class="mord mtight"><span class="mord text mtight"><span class="mord mtight">ASR</span></span></span></span></span><span class="svg-align" style="top:-2.689em;"><span class="pstrut" style="height:2.7em;"></span><span class="hide-tail" style="height:0.522em;min-width:1.469em;"><svg xmlns="http://www.w3.org/2000/svg" width="400em" height="0.522em" viewBox="0 0 400000 522" preserveAspectRatio="xMaxYMin slice"><path d="M0 241v40h399891c-47.3 35.3-84 78-110 128
+-16.7 32-27.7 63.7-33 95 0 1.3-.2 2.7-.5 4-.3 1.3-.5 2.3-.5 3 0 7.3 6.7 11 20
+ 11 8 0 13.2-.8 15.5-2.5 2.3-1.7 4.2-5.5 5.5-11.5 2-13.3 5.7-27 11-41 14.7-44.7
+ 39-84.5 73-119.5s73.7-60.2 119-75.5c6-2 9-5.7 9-11s-3-9-9-11c-45.3-15.3-85
+-40.5-119-75.5s-58.3-74.8-73-119.5c-4.7-14-8.3-27.3-11-40-1.3-6.7-3.2-10.8-5.5
+-12.5-2.3-1.7-7.5-2.5-15.5-2.5-14 0-21 3.7-21 11 0 2 2 10.3 6 25 20.7 83.3 67
+ 151.7 139 205zm0 0v40h399900v-40z"/></svg></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.011em;"><span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:1.2948em;vertical-align:-0.1944em;"></span><span class="mord text"><span class="mord">User Input</span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel x-arrow"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.1003em;"><span style="top:-3.322em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight x-arrow-pad"><span class="mord mtight"><span class="mord text mtight"><span class="mord mtight">NLU</span></span></span></span></span><span class="svg-align" style="top:-2.689em;"><span class="pstrut" style="height:2.7em;"></span><span class="hide-tail" style="height:0.522em;min-width:1.469em;"><svg xmlns="http://www.w3.org/2000/svg" width="400em" height="0.522em" viewBox="0 0 400000 522" preserveAspectRatio="xMaxYMin slice"><path d="M0 241v40h399891c-47.3 35.3-84 78-110 128
+-16.7 32-27.7 63.7-33 95 0 1.3-.2 2.7-.5 4-.3 1.3-.5 2.3-.5 3 0 7.3 6.7 11 20
+ 11 8 0 13.2-.8 15.5-2.5 2.3-1.7 4.2-5.5 5.5-11.5 2-13.3 5.7-27 11-41 14.7-44.7
+ 39-84.5 73-119.5s73.7-60.2 119-75.5c6-2 9-5.7 9-11s-3-9-9-11c-45.3-15.3-85
+-40.5-119-75.5s-58.3-74.8-73-119.5c-4.7-14-8.3-27.3-11-40-1.3-6.7-3.2-10.8-5.5
+-12.5-2.3-1.7-7.5-2.5-15.5-2.5-14 0-21 3.7-21 11 0 2 2 10.3 6 25 20.7 83.3 67
+ 151.7 139 205zm0 0v40h399900v-40z"/></svg></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.011em;"><span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:1.0636em;vertical-align:-0.011em;"></span><span class="mord text"><span class="mord">State Tracker</span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel x-arrow"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.0526em;"><span style="top:-3.322em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight x-arrow-pad"><span class="mord mtight"><span class="mord text mtight"><span class="mord mtight">state</span></span></span></span></span><span class="svg-align" style="top:-2.689em;"><span class="pstrut" style="height:2.7em;"></span><span class="hide-tail" style="height:0.522em;min-width:1.469em;"><svg xmlns="http://www.w3.org/2000/svg" width="400em" height="0.522em" viewBox="0 0 400000 522" preserveAspectRatio="xMaxYMin slice"><path d="M0 241v40h399891c-47.3 35.3-84 78-110 128
+-16.7 32-27.7 63.7-33 95 0 1.3-.2 2.7-.5 4-.3 1.3-.5 2.3-.5 3 0 7.3 6.7 11 20
+ 11 8 0 13.2-.8 15.5-2.5 2.3-1.7 4.2-5.5 5.5-11.5 2-13.3 5.7-27 11-41 14.7-44.7
+ 39-84.5 73-119.5s73.7-60.2 119-75.5c6-2 9-5.7 9-11s-3-9-9-11c-45.3-15.3-85
+-40.5-119-75.5s-58.3-74.8-73-119.5c-4.7-14-8.3-27.3-11-40-1.3-6.7-3.2-10.8-5.5
+-12.5-2.3-1.7-7.5-2.5-15.5-2.5-14 0-21 3.7-21 11 0 2 2 10.3 6 25 20.7 83.3 67
+ 151.7 139 205zm0 0v40h399900v-40z"/></svg></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.011em;"><span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:1.2839em;vertical-align:-0.1944em;"></span><span class="mord text"><span class="mord">Policy</span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel x-arrow"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.0895em;"><span style="top:-3.322em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight x-arrow-pad"><span class="mord mtight"><span class="mord text mtight"><span class="mord mtight">action</span></span></span></span></span><span class="svg-align" style="top:-2.689em;"><span class="pstrut" style="height:2.7em;"></span><span class="hide-tail" style="height:0.522em;min-width:1.469em;"><svg xmlns="http://www.w3.org/2000/svg" width="400em" height="0.522em" viewBox="0 0 400000 522" preserveAspectRatio="xMaxYMin slice"><path d="M0 241v40h399891c-47.3 35.3-84 78-110 128
+-16.7 32-27.7 63.7-33 95 0 1.3-.2 2.7-.5 4-.3 1.3-.5 2.3-.5 3 0 7.3 6.7 11 20
+ 11 8 0 13.2-.8 15.5-2.5 2.3-1.7 4.2-5.5 5.5-11.5 2-13.3 5.7-27 11-41 14.7-44.7
+ 39-84.5 73-119.5s73.7-60.2 119-75.5c6-2 9-5.7 9-11s-3-9-9-11c-45.3-15.3-85
+-40.5-119-75.5s-58.3-74.8-73-119.5c-4.7-14-8.3-27.3-11-40-1.3-6.7-3.2-10.8-5.5
+-12.5-2.3-1.7-7.5-2.5-15.5-2.5-14 0-21 3.7-21 11 0 2 2 10.3 6 25 20.7 83.3 67
+ 151.7 139 205zm0 0v40h399900v-40z"/></svg></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.011em;"><span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:1.1113em;vertical-align:-0.011em;"></span><span class="mord text"><span class="mord">NLG</span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel x-arrow"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.1003em;"><span style="top:-3.322em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight x-arrow-pad"><span class="mord mtight"><span class="mord text mtight"><span class="mord mtight">System Output</span></span></span></span></span><span class="svg-align" style="top:-2.689em;"><span class="pstrut" style="height:2.7em;"></span><span class="hide-tail" style="height:0.522em;min-width:1.469em;"><svg xmlns="http://www.w3.org/2000/svg" width="400em" height="0.522em" viewBox="0 0 400000 522" preserveAspectRatio="xMaxYMin slice"><path d="M0 241v40h399891c-47.3 35.3-84 78-110 128
+-16.7 32-27.7 63.7-33 95 0 1.3-.2 2.7-.5 4-.3 1.3-.5 2.3-.5 3 0 7.3 6.7 11 20
+ 11 8 0 13.2-.8 15.5-2.5 2.3-1.7 4.2-5.5 5.5-11.5 2-13.3 5.7-27 11-41 14.7-44.7
+ 39-84.5 73-119.5s73.7-60.2 119-75.5c6-2 9-5.7 9-11s-3-9-9-11c-45.3-15.3-85
+-40.5-119-75.5s-58.3-74.8-73-119.5c-4.7-14-8.3-27.3-11-40-1.3-6.7-3.2-10.8-5.5
+-12.5-2.3-1.7-7.5-2.5-15.5-2.5-14 0-21 3.7-21 11 0 2 2 10.3 6 25 20.7 83.3 67
+ 151.7 139 205zm0 0v40h399900v-40z"/></svg></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.011em;"><span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord text"><span class="mord">TTS</span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">→</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord text"><span class="mord cjk_fallback">语音输出</span></span></span></span></span></span>
+<p>其中灰框部分（从 User Input + Dialogue History 到 System Output）在理论上也可以尝试用单个 <strong>End-to-End</strong> 模型直接学习，但在实际工程中，**模块化拆分（NLU + State Tracker + Policy + NLG）与局部端到端（如端到端训练 State Tracker）**往往更可控、更易调试。</p>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_30_dialogue_full_pipeline.webp" alt="任务导向型对话系统完整管线全景" /></p>
+<hr />
+<h2 id="八知识图谱构建knowledge-graph-construction69267850">八、知识图谱构建（Knowledge Graph Construction）（69:26–78:50）</h2>
+<h3 id="81-知识图谱概念与两大研究方向">8.1 知识图谱概念与两大研究方向</h3>
+<ul>
+<li><strong>图结构定义</strong>：<ul>
+<li><strong>节点（Node） = 实体（Entity）</strong>：老师通俗地译为「东西」——可以是人、地点、组织、甚至时间。</li>
+<li><strong>边（Edge） = 关系（Relation）</strong>：描述实体与实体之间的语义联系。</li>
+<li><strong>《哈利·波特》示例</strong>：节点为 <code>Ron Weasley</code>、<code>Hogwarts</code>、<code>Hermione Granger</code>；有向边包括 <code>Ron --is a student of--&gt; Hogwarts</code>、<code>Hermione --is a student of--&gt; Hogwarts</code>、<code>Ron --is husband of--&gt; Hermione</code>、<code>Hermione --is wife of--&gt; Ron</code>。</li>
+</ul>
+</li>
+<li><strong>两大研究方向</strong>：<ol>
+<li><strong>使用知识图谱（Using KG）</strong>：已知一个现成的 Knowledge Graph，如何将其融入下游任务（摘要、对话、QA），通常需要借助 <strong>Graph Neural Network（GNN）</strong> 等图模型技术。</li>
+<li><strong>构建知识图谱（Constructing KG from Text）</strong>：让机器读完整本《哈利·波特》或爬取全网海量文本，自动抽取出世界上的所有实体及其关系。这是一个极其庞大的研究领域，最简化的两步框架是：<strong>Step 1: Extract Entity（抽实体） <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.3669em;"></span><span class="mrel">→</span></span></span></span> Step 2: Extract Relation（抽关系）</strong>。</li>
+</ol>
+</li>
+</ul>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_31_knowledge_graph.webp" alt="知识图谱Knowledge Graph定义与两步构建流程" /></p>
+<h3 id="82-命名实体识别named-entity-recognition-ner与实体链接">8.2 命名实体识别（Named Entity Recognition, NER）与实体链接</h3>
+<ul>
+<li><strong>NER 任务定义</strong>：从句子中识别并标出你关心的命名实体。<ul>
+<li><strong>关键认识</strong>：Named Entity 并没有绝对死板的统一定义，<strong>完全取决于你的应用场景（Application）</strong>。通用领域通常关注<strong>人名（People）、组织名（Organizations）、地名（Places）</strong>；但在医疗文献挖掘中，你关心的可能是<strong>可治疗新冠肺炎的药物名称</strong>。</li>
+<li><strong>样例</strong>：<code>"Harry Potter is a student of Hogwarts and lived on Privet Drive."</code> <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.3669em;"></span><span class="mrel">→</span></span></span></span> 标出 <code>Harry Potter</code>（人名）、<code>Hogwarts</code>（组织）、<code>Privet Drive</code>（水蜡树街，地名）。</li>
+</ul>
+</li>
+<li><strong>分类归属</strong>：<strong>Input: One Sequence <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.3669em;"></span><span class="mrel">→</span></span></span></span> Output: Class for each Token</strong>（与 POS Tagging、Slot Filling 属于完全相同的序列标注范式）。</li>
+<li><strong>为什么光做 NER 还不够？——实体链接（Entity Linking / Entity Resolution）</strong>：<ul>
+<li><strong>异名同体问题</strong>：不同名称可能指代同一个实体。老师举了个极其接地气的流行梗：<strong>「卑鄙源之助」「恶魔猫男」「浪漫 Duke」其实都是同一个人</strong>；你知道卑鄙源之助右手是「人民的法锤」，就应该知道恶魔猫男右手也是「人民的法锤」。</li>
+<li><strong>同名异体问题</strong>：完全相同的名字在不同语境下可能指不同的人或事物。</li>
+<li>将不同表述精准关联到知识库中同一个唯一实体节点，就是 <strong>Entity Linking（实体链接）</strong> 或 <strong>Entity Resolution（实体消歧）</strong> 的任务。</li>
+</ul>
+</li>
+</ul>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_32_ner.webp" alt="命名实体识别NER任务示例" /></p>
+<h3 id="83-关系抽取relation-extraction">8.3 关系抽取（Relation Extraction）</h3>
+<ul>
+<li><strong>任务定义</strong>：当实体已标出后，结合包含这些实体的所有相关句子（往往不止一句，而是语料中所有共现该实体对的句子集合），判断任意两个实体之间存在何种关系。</li>
+<li><strong>分类归属</strong>：当预设的关系集合是有限的（例如事先穷举 100 种目标关系 + 1 种 <strong><code>none</code>（无关系）</strong> 类），<strong>Relation Extraction 就转化为一个多序列分类问题</strong>：<strong>Input: Multiple Sequences（句子 + 目标实体对） <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.3669em;"></span><span class="mrel">→</span></span></span></span> Output: One Class</strong>。</li>
+<li><strong>为什么简单启发式规则会失败？（反例警示）</strong>：<ul>
+<li>看到 <code>"Harry Potter is a student of Hogwarts and lived on Privet Drive."</code> 时，有人可能觉得「直接取两个实体中间夹着的文字」就能当关系——对 <code>(Harry Potter, Hogwarts)</code> 恰好能抽出 <code>"is a student of"</code>。</li>
+<li>但一旦输入实体对 <strong><code>(Hogwarts, Privet Drive)</code></strong>，中间夹着 <code>"and lived on"</code>，简单规则就会荒谬地抽出「霍格沃茨住在水蜡树街上」！</li>
+<li>真正合格的 Relation Extraction 模型必须具备深层句法与语义理解能力，能够对 <code>(Hogwarts, Privet Drive)</code> 正确输出 <strong><code>"none"</code></strong>（二者并无此关系）。</li>
+</ul>
+</li>
+</ul>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_33_relation_extraction.webp" alt="关系抽取Relation Extraction多序列分类与反例" /></p>
+<hr />
+<h2 id="九通用语言理解基准与多任务统一框架78508847">九、通用语言理解基准与多任务统一框架（78:50–88:47）</h2>
+<p>过去 NLP 领域习惯「<strong>一个任务设计一个专属模型</strong>」，但这无法衡量机器是否<strong>在通用意义上（in general）真正理解人类语言</strong>。为此，学界推出了一系列综合性多任务基准与统一框架。</p>
+<h3 id="91-glue-与中文版-clue">9.1 GLUE 与中文版 CLUE</h3>
+<p><strong>GLUE（General Language Understanding Evaluation，直译「胶水」，<code>https://gluebenchmark.com/</code>）</strong> 汇集了 <strong>9 个英语自然语言理解任务</strong>，用红、绿、蓝三色分为三大类：</p>
+<ol>
+<li><strong>单句分类（红色，One Sequence <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.3669em;"></span><span class="mrel">→</span></span></span></span> One Class）</strong>：<ul>
+<li><strong>CoLA</strong>（Corpus of Linguistic Acceptability）：判断单个句子是否符合语法规范。</li>
+<li><strong>SST-2</strong>（Stanford Sentiment Treebank）：单句情感二分类。</li>
+</ul>
+</li>
+<li><strong>句对相似度/等价判断（绿色，Two Sequences <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.3669em;"></span><span class="mrel">→</span></span></span></span> One Class）</strong>：<ul>
+<li><strong>MRPC</strong>（Microsoft Research Paraphrase Corpus）：判断两句话是否为同义改写。</li>
+<li><strong>QQP</strong>（Quora Question Pairs）：判断两个问题语义是否等价。</li>
+<li><strong>STS-B</strong>（Semantic Textual Similarity Benchmark）：评估两个句子的语义相似程度。</li>
+</ul>
+</li>
+<li><strong>自然语言推理类（蓝色，Two Sequences <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.3669em;"></span><span class="mrel">→</span></span></span></span> One Class）</strong>：<ul>
+<li><strong>MNLI</strong>（Multi-Genre NLI）、<strong>QNLI</strong>（Question-answering NLI）、<strong>RTE</strong>（Recognizing Textual Entailment）、<strong>WNLI</strong>（Winograd NLI）：均判断前提与假设之间的逻辑蕴含/矛盾关系。</li>
+</ul>
+</li>
+</ol>
+<ul>
+<li><strong>中文版本</strong>：<strong>CLUE</strong>（<code>https://www.cluebenchmarks.com/</code>）。</li>
+<li><strong>GLUE 的局限与「破台」</strong>：<ul>
+<li>GLUE 的 9 个任务<strong>输出全都是单一类别（分类问题）</strong>，未涵盖序列生成等更难任务。</li>
+<li>随着 <strong>BERT 及其好朋友们（衍生预训练模型）</strong> 问世，机器在 GLUE 上的表现已经逼近甚至略微超越人类基准，GLUE 基本已被「破台」。</li>
+</ul>
+</li>
+</ul>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_34_glue.webp" alt="GLUE基准九大任务与CLUE中文版" /></p>
+<h3 id="92-superglue超级胶水8-大高难任务">9.2 SuperGLUE（超级胶水，8 大高难任务）</h3>
+<p>为解决 GLUE 难度饱和的问题，学界推出了 <strong>SuperGLUE（<code>https://super.gluebenchmark.com/</code>）</strong>，精选了 <strong>8 个更具挑战性的语言理解与推理任务</strong>（尽管推理难度极高，但从模型输入输出形态来看，<strong>本质上仍全部归约为分类问题</strong>）：</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>任务缩写</th>
+<th>任务形式与核心要求</th>
+<th>PPT 样例要点</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>BoolQ</strong></td>
+<td>阅读段落 + 是非题 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.3669em;"></span><span class="mrel">→</span></span></span></span> 输出 <code>Yes / No</code></td>
+<td>关于 Barq's root beer 是否属于百事（Pepsi）产品 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.3669em;"></span><span class="mrel">→</span></span></span></span> <code>No</code>（由可口可乐装瓶）</td>
+</tr>
+<tr>
+<td><strong>CB</strong></td>
+<td>对话/文本段落 + 假设 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.3669em;"></span><span class="mrel">→</span></span></span></span> 判断蕴含关系</td>
+<td><em>"they are setting a trend"</em> <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.3669em;"></span><span class="mrel">→</span></span></span></span> <code>Unknown</code></td>
+</tr>
+<tr>
+<td><strong>COPA</strong></td>
+<td>给定前提与因果提问 + 两个候选选项 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.3669em;"></span><span class="mrel">→</span></span></span></span> 二选一</td>
+<td>Premise: <em>"My body cast a shadow over the grass."</em> 问原因 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.3669em;"></span><span class="mrel">→</span></span></span></span> 选 1（<em>"The sun was rising."</em>）而非 2（草被剪了）</td>
+</tr>
+<tr>
+<td><strong>MultiRC</strong></td>
+<td>多句阅读理解，给定段落、问题与多个候选答案 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.3669em;"></span><span class="mrel">→</span></span></span></span> 逐一判断真假（T/F）</td>
+<td>Susan 生日派对五个朋友的故事，问生病的朋友是否康复 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.3669em;"></span><span class="mrel">→</span></span></span></span> 多个候选答案分别标 T/F</td>
+</tr>
+<tr>
+<td><strong>ReCoRD</strong></td>
+<td>完形填空式阅读理解：新闻段落 + 带 <code>&lt;placeholder&gt;</code> 的查询 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.3669em;"></span><span class="mrel">→</span></span></span></span> 从文中实体中选出正确实体填入</td>
+<td>CNN 波多黎各公投新闻，填入 <code>&lt;placeholder&gt; presidency</code> <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.3669em;"></span><span class="mrel">→</span></span></span></span> <code>US</code></td>
+</tr>
+<tr>
+<td><strong>RTE</strong></td>
+<td>文本蕴含判断（True / False）</td>
+<td>Dana Reeve 死于肺癌 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8889em;vertical-align:-0.1944em;"></span><span class="mrel"><span class="mord vbox"><span class="thinbox"><span class="rlap"><span class="strut" style="height:0.8889em;vertical-align:-0.1944em;"></span><span class="inner"><span class="mord"><span class="mrel"></span></span></span><span class="fix"></span></span></span></span></span><span class="mspace nobreak"></span><span class="mrel">⇒</span></span></span></span> Christopher Reeve 发生过意外 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.3669em;"></span><span class="mrel">→</span></span></span></span> <code>False</code></td>
+</tr>
+<tr>
+<td><strong>WiC</strong></td>
+<td>词义消歧：给出包含同一个词的两句话 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.3669em;"></span><span class="mrel">→</span></span></span></span> 判断词义是否相同（Sense match: True / False）</td>
+<td><em>"Room and <strong>board</strong>"</em>（食宿） vs <em>"He nailed <strong>boards</strong> across the windows"</em>（木板） <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.3669em;"></span><span class="mrel">→</span></span></span></span> <code>False</code></td>
+</tr>
+<tr>
+<td><strong>WSC</strong></td>
+<td>简化版指代消解：标出句中一个名词与一个代词 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.3669em;"></span><span class="mrel">→</span></span></span></span> 判断是否指代同一实体（True / False）</td>
+<td><em>"Mark told <strong>Pete</strong> many lies about himself, which Pete included in his book. <strong>He</strong> should have been more truthful."</em> <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.3669em;"></span><span class="mrel">→</span></span></span></span> <code>Coreference: False</code>（<code>He</code> 指的是说谎的 Mark，不是 Pete）</td>
+</tr>
+</tbody></table>
+</div><p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_35_superglue_1.webp" alt="SuperGLUE前四个任务BoolQ CB COPA MultiRC样例" /></p>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_36_superglue_2.webp" alt="SuperGLUE后四个任务ReCoRD RTE WiC WSC样例" /></p>
+<h3 id="93-decanlpthe-natural-language-decathlonsalesforce">9.3 DecaNLP（The Natural Language Decathlon，Salesforce）</h3>
+<ul>
+<li><strong>命名含义</strong>：<code>Deca</code> 来自 <strong>Decathlon（十项全能）</strong>，由 <strong>Salesforce</strong> 维护（<code>https://decanlp.com/</code>）。</li>
+<li><strong>突破点</strong>：相比 GLUE / SuperGLUE 只包含分类输出，<strong>DecaNLP 囊括了 10 个涵盖分类与完整序列生成（如机器翻译、文本摘要）的 NLP 任务</strong>，要求<strong>用同一个模型通解全部 10 个任务</strong>。</li>
+<li><strong>核心统一思想——万物皆可 Question Answering（All Tasks as QA）</strong>：<ul>
+<li>DecaNLP 原始论文提出了一个极具启发性的范式：<strong>把所有不同形态的 NLP 任务都统一改写为 <code>(Question, Context) -&gt; Answer</code> 的问答形式</strong>：<ul>
+<li><strong>传统 QA</strong>：Context = 南加州文章；Question = <em>"What is a major importance of Southern California...?"</em> <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.3669em;"></span><span class="mrel">→</span></span></span></span> Answer = <em>"major economic center"</em></li>
+<li><strong>机器翻译</strong>：Context = <em>"Most of the planet is ocean water."</em>；Question = <em>"What is the translation from English to German?"</em> <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.3669em;"></span><span class="mrel">→</span></span></span></span> Answer = <em>"Der Großteil der Erde ist Meerwasser"</em></li>
+<li><strong>文本摘要</strong>：Context = 哈利波特主演 Daniel Radcliffe 资产新闻；Question = <em>"What is the summary?"</em> <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.3669em;"></span><span class="mrel">→</span></span></span></span> Answer = 精简摘要</li>
+<li><strong>自然语言推理（NLI）</strong>：Context = Premise；Question = <em>"Hypothesis: ... Entailment, neutral, or contradiction?"</em> <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.3669em;"></span><span class="mrel">→</span></span></span></span> Answer = <em>"Entailment"</em></li>
+<li><strong>情感分类</strong>：Context = 影评句子；Question = <em>"Is this sentence positive or negative?"</em> <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.3669em;"></span><span class="mrel">→</span></span></span></span> Answer = <em>"positive"</em></li>
+</ul>
+</li>
+</ul>
+</li>
+<li><strong>历史意义</strong>：通过自然语言问题（Prompt/Question）统一任务接口，让<strong>同一个 Seq2Seq 模型</strong>具备同时处理分类、抽取、翻译、摘要等多类 NLP 任务的潜力——这正是后来大语言模型统一范式（Prompting / Instruction Tuning）的重要先声。</li>
+</ul>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_37_decanlp.webp" alt="DecaNLP十项全能与万物皆QA统一范式" /></p>
+<h3 id="94-全讲总复盘">9.4 全讲总复盘</h3>
+<p>回到开篇的 <strong>2×4+1 分类总表</strong>，老师在结语点明全讲的核心收束：</p>
+<ul>
+<li><strong>单序列 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.3669em;"></span><span class="mrel">→</span></span></span></span> 单类别</strong>：Sentiment Classification、Stance Detection、Veracity Prediction、Intent Classification、Dialogue Policy；</li>
+<li><strong>多序列 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.3669em;"></span><span class="mrel">→</span></span></span></span> 单类别</strong>：NLI、Search Engine、Relation Extraction；</li>
+<li><strong>单序列 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.3669em;"></span><span class="mrel">→</span></span></span></span> 逐 Token 类别</strong>：POS Tagging、Word Segmentation、Extractive Summarization（Token=句子）、Slot Filling、NER；</li>
+<li><strong>多序列 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.3669em;"></span><span class="mrel">→</span></span></span></span> 强制 Copy</strong>：Extractive QA（输出起止索引 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.625em;vertical-align:-0.1944em;"></span><span class="mord mathnormal">s</span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord mathnormal">e</span></span></span></span>）；</li>
+<li><strong>单序列 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.3669em;"></span><span class="mrel">→</span></span></span></span> 一般序列</strong>：Abstractive Summarization、Machine Translation、Grammar Error Correction、NLG；</li>
+<li><strong>多序列 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.3669em;"></span><span class="mrel">→</span></span></span></span> 一般序列</strong>：General QA、Chatbot、State Tracker、Task-Oriented Dialogue；</li>
+<li><strong>结构化例外（Other）</strong>：Parsing、Coreference Resolution。</li>
+</ul>
+<p><strong>只要掌握这几类核心输入/输出模型的建模与训练方法，就能以不变应万变，攻克千变万化的 NLP 应用任务。</strong></p>
+<hr />
+<h2 id="十核心直觉与工程经验">十、核心直觉与工程经验</h2>
+<ol>
+<li><strong>先抽象 I/O 范式，再选模型架构</strong>：面对任何陌生 NLP 需求，第一步不是盲目找专属论文，而是先判断它的<strong>输入是单序列还是多序列</strong>、<strong>输出是单类别、逐 Token 类别、原位 Copy 还是自由序列生成</strong>。绝大多数看似炫酷的应用（如 Dialogue Policy、Relation Extraction、Veracity Prediction）剥开外衣后本质上都是标准分类或 Seq2Seq 问题。</li>
+<li><strong>传统前处理在预训练时代的取舍</strong>：POS Tagging、中文分词（Word Segmentation）、Parsing、Coreference Resolution 在前 BERT 时代几乎是必经管线；但在 BERT 等强上下文表征模型出现后（例如中文 BERT 直接以字为单位），<strong>是否仍需显式前处理必须通过下游实测验证，而非想当然叠加</strong>（盲目叠加甚至可能引入级联误差）。</li>
+<li><strong>Copy Mechanism 与任务简化思维</strong>：凡是输入输出高度重叠的生成任务（摘要、GEC、QA），都应优先考虑 <strong>Copy Mechanism / Pointer Network</strong>；更进一步，如能把自由生成简化为<strong>逐词编辑分类（GEC 的 <code>C/R/A/D</code>）<strong>或</strong>起止索引预测（Extractive QA 的 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.625em;vertical-align:-0.1944em;"></span><span class="mord mathnormal">s</span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord mathnormal">e</span></span></span></span>）</strong>，往往能大幅降低训练难度与数据需求。</li>
+<li><strong>序列决策绝不能脱离全局上下文</strong>：抽取式摘要若对每句话独立二分类会选出重复句子；闲聊机器人若只看上一句话会陷入复读死循环；关系抽取若只看两实体之间的局部词串会把 <code>"Hogwarts ... lived on Privet Drive"</code> 误判为居住关系。<strong>全局上下文编码（BiLSTM / Transformer）与负类建模（如 Relation Extraction 的 <code>none</code> 类）是工程落地的关键。</strong></li>
+<li><strong>复杂系统在 End-to-End 与模块化之间权衡</strong>：如 IBM Watson 与任务导向型对话系统（ASR → NLU → State Tracker → Policy → NLG → TTS）所示，纯端到端模型虽然优雅，但在高可靠性业务场景下往往难以一步训好。<strong>将大问题拆解为边界清晰的子模块，对简单模块用规则（如有限 Action 的 NLG、简单填槽规则），对需要泛化与推理的模块用深度学习或 RL（如端到端 State Tracker、RL Policy）</strong>，是兼顾可控性与上限的务实工程路径。</li>
+<li><strong>基准演进与多任务统一趋势</strong>：从单任务专属模型 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.3669em;"></span><span class="mrel">→</span></span></span></span> GLUE（单输出分类） <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.3669em;"></span><span class="mrel">→</span></span></span></span> SuperGLUE（高难推理分类） <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.3669em;"></span><span class="mrel">→</span></span></span></span> DecaNLP（用 QA 统一分类与生成），NLP 评估的核心方向是<strong>检验通用语言理解能力</strong>，而通过自然语言指令/问题统一不同任务接口的设计思想极具前瞻性。</li>
+</ol>
+<hr />
+<h2 id="十一公式与数字核对--口播勘误">十一、公式与数字核对 / 口播勘误</h2>
+<h3 id="111-关键数字与出处核对">11.1 关键数字与出处核对</h3>
+<ul>
+<li><strong>全球语言数量与翻译语言对规模</strong>：约 <strong><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">7000</span></span></span></span> 种语言</strong>，两两配对达 <strong><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8141em;"></span><span class="mord">700</span><span class="mord"><span class="mord">0</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8141em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span></span></span></span></span></span></span></span></strong>（约 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">4900</span></span></span></span> 万对），因此必须发展无监督机器翻译（Unsupervised MT）。</li>
+<li><strong>IBM Watson 问题分类规模</strong>：老师提到一般 QA 系统通常将问题分为十几个类别，而 IBM Watson 的 Question Classification 细分为约 <strong><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">2500</span></span></span></span> 个类别</strong>，候选答案排序使用上百维特征输入 <strong>Logistic Regression</strong>。</li>
+<li><strong>Extractive QA 样例索引</strong>：<code>gravity</code> 对应 <strong><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mord mathnormal">s</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.8389em;vertical-align:-0.1944em;"></span><span class="mord">17</span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord mathnormal">e</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">17</span></span></span></span></strong>；<code>within a cloud</code> 对应 <strong><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mord mathnormal">s</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.8389em;vertical-align:-0.1944em;"></span><span class="mord">77</span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord mathnormal">e</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">79</span></span></span></span></strong>。</li>
+<li><strong>基准任务数</strong>：<strong>GLUE</strong> 含 <strong><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">9</span></span></span></span> 个任务</strong>（2 单句分类 + 3 句对相似度 + 4 NLI）；<strong>SuperGLUE</strong> 含 <strong><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">8</span></span></span></span> 个任务</strong>（BoolQ, CB, COPA, MultiRC, ReCoRD, RTE, WiC, WSC）；<strong>DecaNLP</strong> 含 <strong><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">10</span></span></span></span> 个任务</strong>。</li>
+<li><strong>PPT 关键论文与网址</strong>：<ul>
+<li>Parsing：<code>https://en.wikipedia.org/wiki/Parse_tree</code></li>
+<li>Coreference Demo：<code>https://demo.allennlp.org/coreference-resolution</code></li>
+<li>GEC 编辑分类论文：<code>https://www.aclweb.org/anthology/D19-1435.pdf</code></li>
+<li>Veracity Prediction 样例：<code>https://www.aclweb.org/anthology/S17-2006.pdf</code></li>
+<li>Google BERT Search 博客：<code>https://www.blog.google/products/search/search-language-understanding-bert/</code></li>
+<li>传统 QA / Watson 架构：<code>https://web.stanford.edu/~jurafsky/slp3/25.pdf</code></li>
+<li>GLUE / CLUE / SuperGLUE / DecaNLP：<code>https://gluebenchmark.com/</code>、<code>https://www.cluebenchmarks.com/</code>、<code>https://super.gluebenchmark.com/</code>、<code>https://decanlp.com/</code></li>
+</ul>
+</li>
+</ul>
+<h3 id="112-课堂口播与-ppt-细节勘误">11.2 课堂口播与 PPT 细节勘误</h3>
+<ol>
+<li><strong>机器翻译开场口误（约 24:45）</strong>：老师刚讲完 Summarization 切到 Machine Translation 时，口播随口说了一句「再来还有摘要啊，摘要就是举例来说输入一段英文输出一段中文，这就是摘要」，结合上下文与 PPT 标题 <strong><code>Machine Translation</code></strong> 可明确此处口误，实指<strong>机器翻译</strong>。</li>
+<li><strong>总表 vs 单页的输入序列数差异</strong>：第 08:42 与 88:42 的总表将 <code>Stance Detection</code> 和 <code>Veracity Prediction</code> 排在了 <code>One Sequence / One Class</code> 格中，但在第 33:08 与 35:40 各自专题页的灰色标注框中，PPT 明确写为 <strong><code>Input: two sequences, Output: a class</code></strong>（Stance Detection）与 <strong><code>Input: several sequences, Output: class</code></strong>（Veracity Prediction）。应以专题页的「多序列输入」为准。</li>
+<li><strong>总表拼写小笔误</strong>：PPT 总表中 <code>Slotting Filling</code> 实为标准术语 <strong><code>Slot Filling</code></strong>（第 68:12 专题页已正确拼写为 <code>Slot Filling</code>）；第 75:58 页标题 <code>Name Entity Recognition (NER)</code> 标准英文全称为 <strong><code>Named Entity Recognition (NER)</code></strong>。</li>
+<li><strong>ASR 转写常见同音错词校正</strong>：课堂口播涉及大量中英混杂与专有名词（如 <code>BERT</code>、<code>LSTM</code>、<code>Pointer Network</code>、<code>Cleverbot</code>、<code>IBM Watson</code>、<code>GLUE / SuperGLUE / DecaNLP</code>、<code>SDQC</code>、<code>桃谷六仙</code>、<code>绀青之拳 / 京极真</code>、<code>卑鄙源之助 / 恶魔猫男 / 浪漫 Duke</code>），正文已全部对照 PPT 画面与课程上下文逐一精准还原。</li>
+</ol>
+</article>
+ <div class="adjacent"><a href="../16-vocoder/">上一节 <strong>神经声码器</strong></a><a href="../18-bert-intro-finetune/">下一节 <strong>BERT 简介与微调 →</strong></a></div>
+ </div><aside class="rail"><div><h3><svg aria-hidden="true" class="lucide lucide-list" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M3 5h.01" /> <path d="M3 12h.01" /> <path d="M3 19h.01" /> <path d="M8 5h13" /> <path d="M8 12h13" /> <path d="M8 19h13" /> </svg>本节目录</h3><nav class="toc" aria-label="本节目录"><a href="#一课程定位与nlp概念辨析00000316">一、课程定位与「NLP」概念辨析（00:00–03:16）</a><a href="#二nlp-模型的输入输出统一分类框架03160842">二、NLP 模型的输入/输出统一分类框架（03:16–08:42）</a><a href="#三传统前处理与结构化基础任务08421958">三、传统前处理与结构化基础任务（08:42–19:58）</a><a href="#四文本生成与转换类任务19583002">四、文本生成与转换类任务（19:58–30:02）</a><a href="#五文本分类多序列推理与检索30024040">五、文本分类、多序列推理与检索（30:02–40:40）</a><a href="#六问答系统question-answering-qa40404858">六、问答系统（Question Answering, QA）（40:40–48:58）</a><a href="#七对话系统dialogue-systems48586926">七、对话系统（Dialogue Systems）（48:58–69:26）</a><a href="#八知识图谱构建knowledge-graph-construction69267850">八、知识图谱构建（Knowledge Graph Construction）（69:26–78:50）</a><a href="#九通用语言理解基准与多任务统一框架78508847">九、通用语言理解基准与多任务统一框架（78:50–88:47）</a><a href="#十核心直觉与工程经验">十、核心直觉与工程经验</a><a href="#十一公式与数字核对--口播勘误">十一、公式与数字核对 / 口播勘误</a></nav>
+ <a class="more" href="../"><svg aria-hidden="true" class="lucide lucide-library" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="m16 6 4 14" /> <path d="M12 6v14" /> <path d="M8 8v12" /> <path d="M4 4v16" /> </svg>系列全部课时</a></div></aside></div>
+ <button id="top" aria-label="返回页首" hidden><svg aria-hidden="true" class="lucide lucide-arrow-up" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="m5 12 7-7 7 7" /> <path d="M12 19V5" /> </svg></button>
+ <dialog id="zoom" aria-label="查看大图"><button aria-label="关闭大图"><svg aria-hidden="true" class="lucide lucide-x" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M18 6 6 18" /> <path d="m6 6 12 12" /> </svg></button><img alt=""></dialog></main>
+<footer class="wrap"><div><b>ML Notes</b> · 李宏毅课程学习笔记</div><div><a class="" href="https://speech.ee.ntu.edu.tw/~hylee/" target="_blank" rel="noopener noreferrer">李宏毅主页</a> <a class="" href="https://vangong1999.github.io/ai-inference/" target="_blank" rel="noopener noreferrer">AI Inference</a> <a class="" href="https://github.com/VanGong1999/hung-yi-lee-learning-notes" target="_blank" rel="noopener noreferrer">GitHub <svg aria-hidden="true" class="lucide lucide-arrow-up-right" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M7 7h10v10" /> <path d="M7 17 17 7" /> </svg></a></div></footer>
+<dialog id="searchBox" aria-label="搜索课程"><div class="search-box"><svg aria-hidden="true" class="lucide lucide-search" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="m21 21-4.34-4.34" /> <circle cx="11" cy="11" r="8" /> </svg><input type="search" autocomplete="off" placeholder="搜课程、概念或关键词" aria-label="搜索关键词" autofocus><button aria-label="关闭搜索"><svg aria-hidden="true" class="lucide lucide-x" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M18 6 6 18" /> <path d="m6 6 12 12" /> </svg></button></div><div class="results"></div></dialog>
+</body></html>

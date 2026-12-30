@@ -1,0 +1,625 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>语者验证 · 李宏毅机器学习笔记</title><meta name="description" content="系统怎样判断“这是不是同一个人在说话”？从识别与验证的差别入手，看声纹特征、打分方式和错误接受与拒绝如何一起评估。">
+<link rel="canonical" href="https://vangong1999.github.io/hung-yi-lee-learning-notes/courses/dlhlp-2020/15-speaker-verification/"><link rel="icon" href="../../../assets/book.svg">
+<script>try{if(localStorage.getItem("lee:theme")==="dark")document.documentElement.dataset.theme="dark"}catch{}</script>
+<link rel="stylesheet" href="../../../assets/katex.css">
+<link rel="stylesheet" href="../../../assets/site.css">
+<script defer src="../../../assets/index.js"></script><script defer src="../../../assets/app.js"></script>
+</head>
+<body data-base="../../../" data-path="courses/dlhlp-2020/15-speaker-verification/">
+<a class="skip" href="#main">跳至正文</a>
+<header class="top"><div class="wrap bar">
+<a href="../../../" class="brand"><img src="../../../assets/book.svg" width="36" height="36" alt="">ML Notes</a>
+<nav><a href="../../../" >课程总览</a><a href="../../../lessons/" aria-current="page">课时索引</a><a href="../../../history/" >学习记录</a><a href="../../../about/" >关于</a></nav>
+<div class="actions"><button type="button" data-search aria-label="搜索课时"><svg aria-hidden="true" class="lucide lucide-search" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="m21 21-4.34-4.34" /> <circle cx="11" cy="11" r="8" /> </svg></button><button id="theme" aria-label="切换深浅模式"><svg aria-hidden="true" class="lucide lucide-moon" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401" /> </svg><svg aria-hidden="true" class="lucide lucide-sun" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <circle cx="12" cy="12" r="4" /> <path d="M12 2v2" /> <path d="M12 20v2" /> <path d="m4.93 4.93 1.41 1.41" /> <path d="m17.66 17.66 1.41 1.41" /> <path d="M2 12h2" /> <path d="M20 12h2" /> <path d="m6.34 17.66-1.41 1.41" /> <path d="m19.07 4.93-1.41 1.41" /> </svg></button><a class="github" href="https://github.com/VanGong1999/hung-yi-lee-learning-notes" target="_blank" rel="noopener noreferrer"><svg aria-hidden="true" class="lucide lucide-github" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M15 22v-4a4.8 4.8 0 0 0-1-3.5c3 0 6-2 6-5.5.08-1.25-.27-2.48-1-3.5.28-1.15.28-2.35 0-3.5 0 0-1 0-3 1.5-2.64-.5-5.36-.5-8 0C6 2 5 2 5 2c-.3 1.15-.3 2.35 0 3.5A5.403 5.403 0 0 0 4 9c0 3.5 3 5.5 6 5.5-.39.49-.68 1.05-.85 1.65-.17.6-.22 1.23-.15 1.85v4" /> <path d="M9 18c-4.51 2-5-2-7-2" /> </svg><span>GitHub</span></a></div>
+</div></header>
+<main id="main" class="wrap"><div class="progress"></div><div class="crumb"><a href="../../../">课程总览</a><svg aria-hidden="true" class="lucide lucide-chevron-right" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="m9 18 6-6-6-6" /> </svg><a href="../">人类语言处理深度学习</a></div>
+ <div class="reading"><div class="column">
+ <section class="lesson-head"><small class="eyebrow">第 15 讲 <i></i> 21 张配图</small><h1>语者验证</h1><p>系统怎样判断“这是不是同一个人在说话”？从识别与验证的差别入手，看声纹特征、打分方式和错误接受与拒绝如何一起评估。</p>
+ <div class="buttons"><a href="#notes" class="btn primary"><svg aria-hidden="true" class="lucide lucide-book-open" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M12 7v14" /> <path d="M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z" /> </svg>阅读笔记</a>
+ <a class="btn" href="https://www.youtube.com/watch?v=z3yvxvyP-lE" target="_blank" rel="noopener noreferrer"><svg aria-hidden="true" class="lucide lucide-youtube" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M2.5 17a24.12 24.12 0 0 1 0-10 2 2 0 0 1 1.4-1.4 49.56 49.56 0 0 1 16.2 0A2 2 0 0 1 21.5 7a24.12 24.12 0 0 1 0 10 2 2 0 0 1-1.4 1.4 49.55 49.55 0 0 1-16.2 0A2 2 0 0 1 2.5 17" /> <path d="m10 15 5-3-5-3z" /> </svg>YouTube 原课<svg aria-hidden="true" class="lucide lucide-arrow-up-right" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M7 7h10v10" /> <path d="M7 17 17 7" /> </svg></a>
+ <a class="btn" href="https://speech.ee.ntu.edu.tw/~tlkagk/courses/DLHLP20/Speaker%20(v3).pdf" target="_blank" rel="noopener noreferrer"><svg aria-hidden="true" class="lucide lucide-file-text" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z" /> <path d="M14 2v5a1 1 0 0 0 1 1h5" /> <path d="M10 9H8" /> <path d="M16 13H8" /> <path d="M16 17H8" /> </svg>讲义 PDF<svg aria-hidden="true" class="lucide lucide-arrow-up-right" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M7 7h10v10" /> <path d="M7 17 17 7" /> </svg></a></div>
+ 
+ </section>
+ <details class="mobile-toc"><summary>本节目录</summary><nav class="toc" aria-label="本节目录"><a href="#目录">目录</a><a href="#1-课程定位与语音--类别相关任务">1. 课程定位与「语音 → 类别」相关任务</a><a href="#2-任务介绍三大语者相关任务与-eer-评估指标">2. 任务介绍：三大语者相关任务与 EER 评估指标</a><a href="#3-speaker-embedding-三阶段框架与数据规模">3. Speaker Embedding 三阶段框架与数据规模</a><a href="#4-speaker-embedding-提取模型演进i-vector--d-vector--x-vector--attention--netvlad">4. Speaker Embedding 提取模型演进：i-vector → d-vector → x-vector → Attention / NetVLAD</a><a href="#5-end-to-end-speaker-verification-与文本无关对抗解耦">5. End-to-End Speaker Verification 与文本无关对抗解耦</a><a href="#6-课堂-qa-实录">6. 课堂 Q&amp;A 实录</a><a href="#7-核心直觉与工程经验">7. 核心直觉与工程经验</a><a href="#8-公式与数字核对--口播勘误">8. 公式与数字核对 / 口播勘误</a></nav></details>
+ <div id="notes" class="tools"><b>课堂笔记</b><button id="mark" aria-pressed="false"><svg aria-hidden="true" class="lucide lucide-circle-check" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <circle cx="12" cy="12" r="10" /> <path d="m9 12 2 2 4-4" /> </svg><span>标为已读</span></button><button data-font="-1" aria-label="缩小字号">A−</button><button data-font="1" aria-label="放大字号">A+</button><button id="print" aria-label="打印或另存为 PDF" title="打印或另存为 PDF"><svg aria-hidden="true" class="lucide lucide-printer" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2" /> <path d="M6 9V3a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v6" /> <rect x="6" y="14" width="12" height="8" rx="1" /> </svg></button></div>
+ <article><blockquote>
+<p><strong>视频来源</strong>：<a href="https://www.youtube.com/watch?v=z3yvxvyP-lE">DLHLP 2020 — Speaker Verification</a>（李宏毅 / Hung-yi Lee，时长 36:08）<br /><strong>致谢说明</strong>：本讲部分投影片素材来自<strong>袁培杰</strong>（Some slides are from 袁培傑）。<br /><strong>笔记定位</strong>：逐段完整还原课堂讲授的全部知识点、推导直觉、数值案例、模型演进脉络、文献出处与课堂问答，重点以<strong>加粗</strong>标出，配齐全部 21 张 1920×1080 完整原画面 PPT 截图，可直接替代观看视频复习。</p>
+</blockquote>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_01_title.webp" alt="第15讲封面：Speaker Verification（李宏毅，部分投影片来自袁培杰）" /></p>
+<hr />
+<h2 id="目录">目录</h2>
+<ol>
+<li><a href="#1-%E8%AF%BE%E7%A8%8B%E5%AE%9A%E4%BD%8D%E4%B8%8E%E8%AF%AD%E9%9F%B3--%E7%B1%BB%E5%88%AB%E7%9B%B8%E5%85%B3%E4%BB%BB%E5%8A%A1">课程定位与「语音 → 类别」相关任务</a></li>
+<li><a href="#2-%E4%BB%BB%E5%8A%A1%E4%BB%8B%E7%BB%8D%E4%B8%89%E5%A4%A7%E8%AF%AD%E8%80%85%E7%9B%B8%E5%85%B3%E4%BB%BB%E5%8A%A1%E4%B8%8E-eer-%E8%AF%84%E4%BC%B0%E6%8C%87%E6%A0%87">任务介绍：三大语者相关任务与 EER 评估指标</a><ul>
+<li><a href="#21-speaker-recognition--identification%E8%AF%AD%E8%80%85%E8%AF%86%E5%88%AB">2.1 Speaker Recognition / Identification（语者识别）</a></li>
+<li><a href="#22-speaker-verification%E8%AF%AD%E8%80%85%E9%AA%8C%E8%AF%81">2.2 Speaker Verification（语者验证）</a></li>
+<li><a href="#23-%E6%A0%B8%E5%BF%83%E8%AF%84%E4%BC%B0%E6%8C%87%E6%A0%87equal-error-rateeer%E7%AD%89%E9%94%99%E8%AF%AF%E7%8E%87">2.3 核心评估指标：Equal Error Rate（EER，等错误率）</a></li>
+<li><a href="#24-speaker-diarization%E8%AF%AD%E8%80%85%E5%88%86%E6%AE%B5%E6%A0%87%E8%AE%B0">2.4 Speaker Diarization（语者分段标记）</a></li>
+</ul>
+</li>
+<li><a href="#3-speaker-embedding-%E4%B8%89%E9%98%B6%E6%AE%B5%E6%A1%86%E6%9E%B6%E4%B8%8E%E6%95%B0%E6%8D%AE%E8%A7%84%E6%A8%A1">Speaker Embedding 三阶段框架与数据规模</a><ul>
+<li><a href="#31-%E4%BB%8E%E5%8F%8C%E9%9F%B3%E9%A2%91%E6%89%93%E5%88%86%E6%8B%86%E8%A7%A3%E4%B8%BA%E6%8A%BD%E7%89%B9%E5%BE%81--%E7%AE%97%E7%9B%B8%E4%BC%BC%E5%BA%A6">3.1 从双音频打分拆解为「抽特征 + 算相似度」</a></li>
+<li><a href="#32-development--enrollment--evaluation-%E4%B8%89%E9%98%B6%E6%AE%B5%E4%B8%8E%E5%BC%80%E9%9B%86%E7%BA%A6%E6%9D%9F">3.2 Development / Enrollment / Evaluation 三阶段与开集约束</a></li>
+<li><a href="#33-%E4%B8%8E-metric-based-meta-learning-%E7%9A%84%E7%AD%89%E4%BB%B7%E8%A7%86%E8%A7%92">3.3 与 Metric-based Meta Learning 的等价视角</a></li>
+<li><a href="#34-%E5%AE%9E%E6%88%98%E6%95%B0%E6%8D%AE%E9%87%8F%E7%BA%A7%E4%B8%8E%E5%B8%B8%E7%94%A8%E5%9F%BA%E5%87%86%E8%AF%AD%E6%96%99%E5%BA%93">3.4 实战数据量级与常用基准语料库</a></li>
+</ul>
+</li>
+<li><a href="#4-speaker-embedding-%E6%8F%90%E5%8F%96%E6%A8%A1%E5%9E%8B%E6%BC%94%E8%BF%9Bi-vector--d-vector--x-vector--attention--netvlad">Speaker Embedding 提取模型演进：i-vector → d-vector → x-vector → Attention / NetVLAD</a><ul>
+<li><a href="#41-i-vector%E4%BC%A0%E7%BB%9F%E5%A3%B0%E5%AD%A6%E7%BB%9F%E8%AE%A1%E7%9A%84%E6%9C%80%E5%90%8E%E5%A0%A1%E5%9E%92">4.1 i-vector：传统声学统计的最后堡垒</a></li>
+<li><a href="#42-d-vector%E6%B7%B1%E5%BA%A6%E5%AD%A6%E4%B9%A0%E5%88%87%E5%85%A5%E7%9A%84%E6%97%A9%E6%9C%9F%E5%B0%9D%E8%AF%95">4.2 d-vector：深度学习切入的早期尝试</a></li>
+<li><a href="#43-x-vector%E6%95%B4%E5%8F%A5%E7%BA%A7%E7%BB%9F%E8%AE%A1%E6%B1%A0%E5%8C%96%E7%9C%9F%E6%AD%A3%E8%B6%85%E8%B6%8A-i-vector">4.3 x-vector：整句级统计池化真正超越 i-vector</a></li>
+<li><a href="#44-%E8%BF%9B%E9%98%B6%E5%8F%A5%E7%BA%A7%E8%81%9A%E5%90%88attention-mechanism-%E4%B8%8E-netvlad">4.4 进阶句级聚合：Attention Mechanism 与 NetVLAD</a></li>
+</ul>
+</li>
+<li><a href="#5-end-to-end-speaker-verification-%E4%B8%8E%E6%96%87%E6%9C%AC%E6%97%A0%E5%85%B3%E5%AF%B9%E6%8A%97%E8%A7%A3%E8%80%A6">End-to-End Speaker Verification 与文本无关对抗解耦</a><ul>
+<li><a href="#51-%E4%B8%BA%E4%BB%80%E4%B9%88%E8%A6%81%E5%81%9A-end-to-end-%E8%81%94%E5%90%88%E5%AD%A6%E4%B9%A0">5.1 为什么要做 End-to-End 联合学习？</a></li>
+<li><a href="#52-%E8%AE%AD%E7%BB%83%E6%A0%B7%E6%9C%AC%E6%9E%84%E9%80%A0%E6%AD%A3%E8%B4%9F%E6%A0%B7%E6%9C%AC%E4%B8%8E-ge2e">5.2 训练样本构造（正负样本与 GE2E）</a></li>
+<li><a href="#53-end-to-end-%E6%A8%A1%E5%9E%8B%E5%86%85%E9%83%A8%E6%9E%B6%E6%9E%84%E4%B8%8E%E7%9B%B8%E4%BC%BC%E5%BA%A6%E5%B1%82%E8%AE%BE%E8%AE%A1">5.3 End-to-End 模型内部架构与相似度层设计</a></li>
+<li><a href="#54-text-dependent-vs-text-independent%E6%96%87%E6%9C%AC%E7%9B%B8%E5%85%B3%E4%B8%8E%E6%96%87%E6%9C%AC%E6%97%A0%E5%85%B3">5.4 Text-dependent vs. Text-independent（文本相关与文本无关）</a></li>
+<li><a href="#55-text-independent-%E7%9A%84%E5%AF%B9%E6%8A%97%E8%A7%A3%E8%80%A6%E8%AE%AD%E7%BB%83fool-discriminator">5.5 Text-independent 的对抗解耦训练（Fool Discriminator）</a></li>
+</ul>
+</li>
+<li><a href="#6-%E8%AF%BE%E5%A0%82-qa-%E5%AE%9E%E5%BD%95">课堂 Q&amp;A 实录</a></li>
+<li><a href="#7-%E6%A0%B8%E5%BF%83%E7%9B%B4%E8%A7%89%E4%B8%8E%E5%B7%A5%E7%A8%8B%E7%BB%8F%E9%AA%8C">核心直觉与工程经验</a></li>
+<li><a href="#8-%E5%85%AC%E5%BC%8F%E4%B8%8E%E6%95%B0%E5%AD%97%E6%A0%B8%E5%AF%B9--%E5%8F%A3%E6%92%AD%E5%8B%98%E8%AF%AF">公式与数字核对 / 口播勘误</a></li>
+</ol>
+<hr />
+<h2 id="1-课程定位与语音--类别相关任务">1. 课程定位与「语音 → 类别」相关任务</h2>
+<p>在 DLHLP 2020 的整体课程地图（<code>One slide for this course</code>）中，前面已经依次讲完了三大类语音任务：</p>
+<ul>
+<li><strong>输入语音 → 输出文字</strong>：语音识别（ASR）</li>
+<li><strong>输入文字 → 输出语音</strong>：语音合成（TTS）</li>
+<li><strong>输入语音 → 输出语音</strong>：语音转换（VC）、语音分离（SS）等</li>
+</ul>
+<p>从本讲开始，课程进入左下角红框标注的新象限：<strong>输入一段语音信号，输出一个类别（class）或其他非序列标量结果</strong>。</p>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_02_course_map.webp" alt="课程总览地图：红框标注本讲所属的「输入语音 → 输出类别」任务象限" /></p>
+<p>属于「输入语音 → 输出类别」的典型任务非常多，课堂列举了四个代表性例子：</p>
+<ol>
+<li><strong>Emotion Recognition（情绪识别）</strong>：输入一段语音，判断说话人此刻的情绪状态（例如 <code>happy?</code> 还是 <code>sad?</code>）。</li>
+<li><strong>Sound Event Detection（声音事件侦测）</strong>：输入一段环境声音信号，让模型猜测画面外正在发生什么事件（例如是否有人<strong>开门 <code>Door Opening?</code></strong>、摔东西、打果汁等）。<ul>
+<li><strong>实用价值</strong>：可以构建<strong>无摄像头的安保系统</strong>——在不安装监视器、不拍摄画面的前提下，仅凭听声音就能判断有没有人闯入，同时<strong>最大程度保护使用者的隐私</strong>。</li>
+</ul>
+</li>
+<li><strong>Autism Recognition（自闭症识别）</strong>：与医疗健康相关的任务——训练模型听一个小孩讲几句话，判断该儿童是否患有自闭症（<code>autism?</code>）。老师特别强调这是学术界真实有人在做的研究方向。</li>
+<li><strong>Keyword Spotting（关键词侦测）</strong>：输入一段语音，输出二分类结果（<code>Yes / No</code>），判断预设的特定关键词（<code>Keyword Exist?</code>）是否出现在声音信号中（典型应用如智能音箱的唤醒词检测）。</li>
+</ol>
+<p>尽管上述任务各自有不同的研究分支，但<strong>在模型架构层面讲来讲去大同小异，本质上都是分类问题</strong>。因此本讲不再面面俱到，而是<strong>只聚焦于一个最具代表性的任务——Speaker Verification（语者验证）</strong>。更重要的是，<strong>Speaker Verification 中使用的核心概念与网络架构可以广泛迁移到其他任务</strong>（例如 Keyword Spotting 中就大量复用 Speaker Verification 的模型设计）。</p>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_03_related_tasks.webp" alt="相关任务总览：Emotion Recognition、Sound Event Detection、Autism Recognition 与 Keyword Spotting" /></p>
+<hr />
+<h2 id="2-任务介绍三大语者相关任务与-eer-评估指标">2. 任务介绍：三大语者相关任务与 EER 评估指标</h2>
+<p>与「语者（Speaker）」直接相关的语音任务主要有三个：<strong>Speaker Recognition / Identification（语者识别）</strong>、<strong>Speaker Verification（语者验证）</strong> 与 <strong>Speaker Diarization（语者分段标记）</strong>。三者的定义和难度截然不同，必须清晰区分。</p>
+<h3 id="21-speaker-recognition--identification语者识别">2.1 Speaker Recognition / Identification（语者识别）</h3>
+<ul>
+<li><strong>中文译名</strong>：语者识别 / 说话人识别。</li>
+<li><strong>任务目标</strong>：给定<strong>一段语音</strong>，判断它<strong>是谁说的</strong>。</li>
+<li><strong>问题本质</strong>：非常标准的<strong>多类别分类问题（Multi-class classification problem）</strong>，属于**闭集（Closed-set）**设定。</li>
+<li><strong>标准做法</strong>：<ol>
+<li>事先收集所有目标语者的训练语音（例如语者 A 的一堆语音、语者 B 的一堆语音、语者 C 的一堆语音……）。</li>
+<li>训练一个多分类模型；推理时输入一段未知语音，模型输出它属于每个已知语者的置信度/分数（例如 PPT 示意中：A 为 <code>0.2</code>、B 为 <code>0.6</code>、C 为 <code>0.1</code>）。</li>
+<li>选取置信度最高的类别作为最终预测结果（上例输出 <strong>B</strong>）。</li>
+</ol>
+</li>
+</ul>
+<p>由于这就是最常规的多分类范式，大家完全能直观想象怎么做，因此本讲不单独展开 Speaker Recognition，仅将其作为后续提取 Speaker Embedding 时的辅助训练任务。</p>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_04_speaker_recognition.webp" alt="Speaker Recognition / Identification：标准多类别分类问题示意图" /></p>
+<hr />
+<h3 id="22-speaker-verification语者验证">2.2 Speaker Verification（语者验证）</h3>
+<ul>
+<li><strong>中文译名</strong>：语者验证 / 说话人确认。</li>
+<li><strong>任务目标</strong>：判断<strong>两段语音是否为同一人所说</strong>。</li>
+<li><strong>模型输入与输出</strong>：<ul>
+<li><strong>输入</strong>：两段声音信号——分别是 <strong>Enrollment（注册语音）</strong> 与 <strong>Evaluation（评估/测试语音）</strong>。</li>
+<li><strong>输出</strong>：一个<strong>标量（scalar）</strong>，直观上代表<strong>两段声音信号的相似度分数</strong>。</li>
+<li><strong>决策规则</strong>：将输出的标量与一个**人工事先设定的阈值（threshold）**比较：<ul>
+<li>若 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.7335em;vertical-align:-0.0391em;"></span><span class="mord text"><span class="mord">scalar</span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">&gt;</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6944em;"></span><span class="mord text"><span class="mord">threshold</span></span></span></span></span> → 判定为 <strong>Same（同一人所说）</strong>；</li>
+<li>若 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.7335em;vertical-align:-0.0391em;"></span><span class="mord text"><span class="mord">scalar</span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">&lt;</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6944em;"></span><span class="mord text"><span class="mord">threshold</span></span></span></span></span> → 判定为 <strong>Different（不同人所说）</strong>。</li>
+</ul>
+</li>
+</ul>
+</li>
+<li><strong>典型现实应用：银行客服</strong><ul>
+<li>许多银行的电话客服都已经部署了 Speaker Verification 系统。</li>
+<li><strong>注册（Enrollment）</strong>：第一次致电客服时，客服询问是否开通语者验证功能；同意后要求你朗读几句话，系统将这几句话的声音特征以某种形式保存在银行客服端。</li>
+<li><strong>验证（Evaluation）</strong>：下次再致电客服时，系统将你当下的声音与注册时留存的声音比对相似度。若超过阈值，即认定为<strong>本尊</strong>，直接放行、无需繁琐的额外身份核验；若低于阈值，则转入<strong>人工介入</strong>做进一步验证。</li>
+</ul>
+</li>
+<li><strong>阈值（threshold）的工程含义</strong>：<ul>
+<li>阈值通常由<strong>系统部署者人为决定</strong>，直接代表系统的<strong>严苛程度</strong>。</li>
+<li><strong>阈值设得越高</strong>：要求两段声音非常像才会判定为同一人（更安全，但本尊更容易被误拒）。</li>
+<li><strong>阈值设得越低</strong>：两段声音没那么像也会被判定为同一人（更宽松，但冒充者更容易通过）。</li>
+</ul>
+</li>
+</ul>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_05_speaker_verification.webp" alt="Speaker Verification：Enrollment 与 Evaluation 双输入、标量打分与阈值决策流程" /></p>
+<hr />
+<h3 id="23-核心评估指标equal-error-rateeer等错误率">2.3 核心评估指标：Equal Error Rate（EER，等错误率）</h3>
+<p>因为阈值（threshold）是人工随意设定的，<strong>不同阈值下同一个模型会表现出完全不同的行为</strong>，我们该如何公平地评判两个 Speaker Verification 系统的好坏？业界与学术界最核心的指标就是 <strong>Equal Error Rate（EER，等错误率）</strong>。</p>
+<h4 id="1-两类错误的严格定义">1. 两类错误的严格定义</h4>
+<p>在语者验证这个二元判定问题中（设「同一语者 Same」为正类 Positive，「不同语者 Different」为负类 Negative），存在两种互斥的错误：</p>
+<ol>
+<li><strong>False Negative (FN) Rate（漏报率 / 误拒率，也常称 FRR）</strong>：<ul>
+<li><strong>含义</strong>：<strong>同一语者被判断成不同语者</strong>（本尊被拒之门外）。</li>
+<li><strong>公式</strong>：<span class="katex-display"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord text"><span class="mord">FNR</span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:2.1297em;vertical-align:-0.7693em;"></span><span class="mord"><span class="mopen nulldelimiter"></span><span class="mfrac"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.3603em;"><span style="top:-2.314em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord text"><span class="mord">TP</span></span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mord text"><span class="mord">FN</span></span></span></span><span style="top:-3.23em;"><span class="pstrut" style="height:3em;"></span><span class="frac-line" style="border-bottom-width:0.04em;"></span></span><span style="top:-3.677em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord text"><span class="mord">FN</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.7693em;"><span></span></span></span></span></span><span class="mclose nulldelimiter"></span></span></span></span></span></span>
+</li>
+</ul>
+</li>
+<li><strong>False Positive (FP) Rate（误报率 / 误受率，也常称 FAR）</strong>：<ul>
+<li><strong>含义</strong>：<strong>不同语者被判断成同一语者</strong>（冒充者混了进去）。</li>
+<li><strong>公式</strong>：<span class="katex-display"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord text"><span class="mord">FPR</span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:2.1297em;vertical-align:-0.7693em;"></span><span class="mord"><span class="mopen nulldelimiter"></span><span class="mfrac"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.3603em;"><span style="top:-2.314em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord text"><span class="mord">FP</span></span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mord text"><span class="mord">TN</span></span></span></span><span style="top:-3.23em;"><span class="pstrut" style="height:3em;"></span><span class="frac-line" style="border-bottom-width:0.04em;"></span></span><span style="top:-3.677em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord text"><span class="mord">FP</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.7693em;"><span></span></span></span></span></span><span class="mclose nulldelimiter"></span></span></span></span></span></span>
+</li>
+</ul>
+</li>
+</ol>
+<h4 id="2-穷举阈值绘制-trade-off-曲线ppt-完整数值演示">2. 穷举阈值绘制 Trade-off 曲线（PPT 完整数值演示）</h4>
+<p>假设测试集中有 <strong>100 对同一语者语音（<span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.7667em;vertical-align:-0.0833em;"></span><span class="mord text"><span class="mord">TP</span></span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord text"><span class="mord">FN</span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">100</span></span></span></span>）</strong> 与 <strong>100 对不同语者语音（<span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.7667em;vertical-align:-0.0833em;"></span><span class="mord text"><span class="mord">FP</span></span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord text"><span class="mord">TN</span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">100</span></span></span></span>）</strong>，模型输出的相似度标量范围在 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mopen">[</span><span class="mord">0.0</span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord">1.0</span><span class="mclose">]</span></span></span></span> 之间。我们将阈值从 <code>1.0</code> 逐步降到 <code>0.0</code>，观察混淆矩阵与两类错误率的变化：</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>阈值（threshold）</th>
+<th>TP</th>
+<th>FN</th>
+<th>FP</th>
+<th>TN</th>
+<th><strong>FNR（同人判不同）</strong></th>
+<th><strong>FPR（不同人判同人）</strong></th>
+<th>系统行为直觉</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>1.0</strong></td>
+<td>0</td>
+<td>100</td>
+<td>0</td>
+<td>100</td>
+<td><strong>1.00 (100%)</strong></td>
+<td><strong>0.00 (0%)</strong></td>
+<td>极端严苛：无论输入什么都判「不同人」，绝不放过冒充者，但本尊 100% 被拒</td>
+</tr>
+<tr>
+<td><strong>0.8</strong></td>
+<td>30</td>
+<td>70</td>
+<td>23</td>
+<td>77</td>
+<td><strong>0.70 (70%)</strong></td>
+<td><strong>0.23 (23%)</strong></td>
+<td>较严苛：FNR 仍高，FPR 较低</td>
+</tr>
+<tr>
+<td><strong>0.6</strong></td>
+<td>50</td>
+<td>50</td>
+<td>34</td>
+<td>67*</td>
+<td><strong>0.50 (50%)</strong></td>
+<td><strong>0.34 (34%)</strong></td>
+<td>折中偏严：两类错误开始接近（*注：原 PPT 此处 <code>34+67=101</code>，详见文末核对）</td>
+</tr>
+<tr>
+<td><strong>0.4</strong></td>
+<td>78</td>
+<td>22</td>
+<td>52</td>
+<td>48</td>
+<td><strong>0.22 (22%)</strong></td>
+<td><strong>0.52 (52%)</strong></td>
+<td>折中偏松：FPR 反超 FNR，已越过交叉点</td>
+</tr>
+<tr>
+<td><strong>0.2</strong></td>
+<td>84</td>
+<td>16</td>
+<td>76</td>
+<td>24</td>
+<td><strong>0.16 (16%)</strong></td>
+<td><strong>0.76 (76%)</strong></td>
+<td>较宽松：本尊大多通过，但大量冒充者也被放行</td>
+</tr>
+<tr>
+<td><strong>0.0</strong></td>
+<td>100</td>
+<td>0</td>
+<td>100</td>
+<td>0</td>
+<td><strong>0.00 (0%)</strong></td>
+<td><strong>1.00 (100%)</strong></td>
+<td>极端宽松：无论输入什么都判「同一人」，本尊零误拒，但冒充者 100% 通过</td>
+</tr>
+</tbody></table>
+</div><h4 id="3-黄金交叉与-eer-的计算">3. 「黄金交叉」与 EER 的计算</h4>
+<ul>
+<li>以 <strong>False Positive Rate（FPR）为横轴</strong>、<strong>False Negative Rate（FNR）为纵轴</strong>，把上述所有阈值对应的 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mopen">(</span><span class="mord text"><span class="mord">FPR</span></span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord text"><span class="mord">FNR</span></span><span class="mclose">)</span></span></span></span> 坐标点连成一条从左上角 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mopen">(</span><span class="mord">0</span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord">1</span><span class="mclose">)</span></span></span></span> 滑向右下角 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mopen">(</span><span class="mord">1</span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord">0</span><span class="mclose">)</span></span></span></span> 的蓝色曲线。</li>
+<li>随着 threshold 降低，<strong>FNR 单调下降，FPR 单调上升，二者互为消长（trade-off）</strong>。</li>
+<li>画出代表 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord text"><span class="mord">FNR</span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord text"><span class="mord">FPR</span></span></span></span></span> 的橙色 45° 对角线（<span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.625em;vertical-align:-0.1944em;"></span><span class="mord mathnormal" style="margin-right:0.0359em;">y</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mord mathnormal">x</span></span></span></span>），<strong>蓝色错误率曲线与橙色对角线的交点（「黄金交叉」）</strong>，对应的错误率即为 <strong>Equal Error Rate（EER）</strong>：<span class="katex-display"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord text"><span class="mord">EER</span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord text"><span class="mord">FNR</span></span><span class="mopen">(</span><span class="mord"><span class="mord mathnormal" style="margin-right:0.1132em;">τ</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.7387em;"><span style="top:-3.113em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mbin mtight">∗</span></span></span></span></span></span></span></span><span class="mclose">)</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord text"><span class="mord">FPR</span></span><span class="mopen">(</span><span class="mord"><span class="mord mathnormal" style="margin-right:0.1132em;">τ</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.7387em;"><span style="top:-3.113em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mbin mtight">∗</span></span></span></span></span></span></span></span><span class="mclose">)</span></span></span></span></span>
+</li>
+<li>在本例中，在 <code>threshold = 0.6</code> 处的点 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mopen">(</span><span class="mord">0.34</span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord">0.50</span><span class="mclose">)</span></span></span></span> 与 <code>threshold = 0.4</code> 处的点 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mopen">(</span><span class="mord">0.52</span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord">0.22</span><span class="mclose">)</span></span></span></span> 之间做线性插值，求得交点坐标约为 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">0.4026</span></span></span></span>，即 PPT 标注的 <strong><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord text"><span class="mord">EER</span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">0.40</span></span></span></span></strong>。</li>
+<li><strong>工程使用 vs. 论文评测的区分</strong>：<ul>
+<li><strong>实际部署时</strong>：开发者仍根据业务风险（例如银行高安全 vs. 手机便捷解锁）自行设定实际运行的 threshold，不一定要用 EER 对应的阈值。</li>
+<li><strong>论文与系统评比时</strong>：为了消除不同系统阈值选择不同带来的不可比性，统一把每个系统调到 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord text"><span class="mord">FNR</span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord text"><span class="mord">FPR</span></span></span></span></span> 处，<strong>只汇报和比较 EER——EER 越低，系统越强</strong>。</li>
+</ul>
+</li>
+</ul>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_06_eer.webp" alt="Equal Error Rate (EER)：6 组阈值混淆矩阵、FN/FP 定义与曲线黄金交叉求 EER = 0.40" /></p>
+<hr />
+<h3 id="24-speaker-diarization语者分段标记">2.4 Speaker Diarization（语者分段标记）</h3>
+<p>第三个与语者密切相关的任务叫做 <strong>Speaker Diarization</strong>。</p>
+<ul>
+<li><strong>词源趣谈</strong>：李老师查过词典，英语词典里其实找不到名词 <code>diarization</code>，说明它并非日常常用词；但能查到其动词形式 <strong><code>diarize</code></strong>——意思是 <em>“to write down your future arrangements, meetings, etc. in a diary”</em>（把日程、会议等记录在日记里）。</li>
+<li><strong>中文译名辨析</strong>：有人将其翻译为「语者分群」，但李老师指出它不只是分群，因此采用更贴合实际步骤的译法——<strong>语者分段标记</strong>。</li>
+<li><strong>任务目标</strong>：给一段较长的语音（例如<strong>会议录音</strong>或<strong>电话录音</strong>），判断**「谁在何时说话」**。</li>
+</ul>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_07_task_intro_diarize.webp" alt="Task Introduction 总览：三大语者任务定义对比与 diarize 词典释义" /></p>
+<ul>
+<li><strong>标准两步流程</strong>：<ol>
+<li><strong>Step 1: Segmentation（分段）</strong>：将一整段长音频切分成若干片段（每一段可能是一句话、一个段落，或对应一次语者切换边界）。</li>
+<li><strong>Step 2: Clustering（分群 / 标记）</strong>：判断哪些片段来自同一人并贴上编号标签。例如在 PPT 示意中：第 1 段标为 <code>no. 1</code>；第 2 段听起来和 1 号不像，标为 <code>no. 2</code>；第 3 段比对后发现和第 1 段很像，标回 <code>no. 1</code>；第 4 段和 1 号、2 号都不像，标为 <code>no. 3</code>。</li>
+</ol>
+</li>
+<li><strong>两种难易设定（The number of speakers can be known or unknown）</strong>：<ul>
+<li><strong>语者人数已知（Known）</strong>：例如银行客服电话录音，固定只有 2 个人（客服 vs. 客户），只需把音频分成两类即可，相对容易。</li>
+<li><strong>语者人数未知（Unknown）</strong>：例如多人圆桌会议录音，事先不知道有多少人发言，系统必须自己决定聚成几类，难度高得多。</li>
+</ul>
+</li>
+<li><strong>与前两者的关系</strong>：Speaker Diarization 在内部同样需要借助 Speaker Recognition / Verification 的相关技术来比对片段相似度，而且还要额外解决 Segmentation（切分边界）问题，工程链条更长。本讲接下来将完全聚焦于 <strong>Speaker Verification</strong>。</li>
+</ul>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_08_speaker_diarization.webp" alt="Speaker Diarization：会议与电话录音的 Segmentation 与 Clustering 两步示意图" /></p>
+<hr />
+<h2 id="3-speaker-embedding-三阶段框架与数据规模">3. Speaker Embedding 三阶段框架与数据规模</h2>
+<h3 id="31-从双音频打分拆解为抽特征--算相似度">3.1 从双音频打分拆解为「抽特征 + 算相似度」</h3>
+<p>在传统（两阶段）的 Speaker Verification 系统中，并不会直接训练一个黑盒模型同时吞进两段音频吐出标量，而是将任务拆解为非常清晰的两个模块：</p>
+<ol>
+<li><strong>Some Method（特征提取器）</strong>：输入<strong>单段声音信号</strong>，输出一个固定维度的向量，即课程中反复提到的 <strong>Speaker Embedding（语者嵌入向量）</strong>。<ul>
+<li><strong>核心要求</strong>：该方法必须<strong>滤掉语音中的文字内容（content）</strong>，只把与**语者身份特征（speaker identity）**相关的信息抽取出来。</li>
+</ul>
+</li>
+<li><strong>Calculate Similarity（相似度计算）</strong>：对两段语音各自抽出的 Speaker Embedding 计算相似度，得到最终标量分数，再与 threshold 比较判定 Same / Different。</li>
+</ol>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_09_speaker_embedding_idea.webp" alt="Speaker Embedding 核心思路：将双音频打分拆解为抽取 Speaker Embedding 加计算向量相似度" /></p>
+<hr />
+<h3 id="32-development--enrollment--evaluation-三阶段与开集约束">3.2 Development / Enrollment / Evaluation 三阶段与开集约束</h3>
+<p>一套标准的 Speaker Verification 系统在生命周期上严格划分为<strong>三个阶段（Stages）</strong>：</p>
+<ol>
+<li><strong>Stage 1: Development（开发 / 训练阶段）</strong>：<ul>
+<li>收集一个包含大量不同语者（如 A, B, C...）多句语音的语料库（corpus）。</li>
+<li>用这些数据训练出能够提取 Speaker Embedding 的模型（<code>Some Method</code>）。</li>
+</ul>
+</li>
+<li><strong>Stage 2: Enrollment（注册阶段）</strong>：<ul>
+<li>对应银行客服场景中「用户首次开通功能并朗读几句话」的过程。</li>
+<li>将用户的注册语音送入 Stage 1 训练好的模型，产出代表该用户的 Speaker Embedding 并存档。</li>
+<li><strong>多句注册语音怎么处理（Having multiple enrollment utterances?）</strong>：实战中用户注册时通常会念好几句话，<strong>最常见且简单的做法是分别抽出每一句的 Speaker Embedding，然后直接取平均（average）</strong>，得到一个综合的注册向量。</li>
+</ul>
+</li>
+<li><strong>Stage 3: Evaluation（评估 / 验证阶段）</strong>：<ul>
+<li>用户再次来电时，将其当前语音送入同一个模型抽出 Speaker Embedding，与 Stage 2 存档的注册向量计算相似度（scalar），过阈值做出判定。</li>
+</ul>
+</li>
+</ol>
+<blockquote>
+<p><strong>最关键的开集（Open-set）约束</strong>：<br /><strong>The speakers in stages 2 and 3 are not seen in stage 1.</strong><br />也就是说，<strong>第二阶段（注册）和第三阶段（评估）中出现的语者，在第一阶段（训练模型时）是从未见过的</strong>！你绝对不能把待验证的测试用户放进 Stage 1 的训练集里。这正是 Speaker Verification（开集验证）与 Speaker Recognition（闭集分类）的本质区别。</p>
+</blockquote>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_10_framework.webp" alt="Speaker Verification 三阶段标准框架：Development、Enrollment、Evaluation 与开集约束" /></p>
+<hr />
+<h3 id="33-与-metric-based-meta-learning-的等价视角">3.3 与 Metric-based Meta Learning 的等价视角</h3>
+<p>李老师特别点出一个跨领域的重要洞见：<strong>整套 Speaker Verification 的三阶段思想，本质上就是 Metric-based Meta Learning（基于度量的元学习）</strong>。</p>
+<ul>
+<li>在 Meta Learning 课程（<code>https://youtu.be/yyKaACh_j3M</code>）中讲到的 Few-shot 图像匹配任务（如动漫人物头像：Training Tasks 训练特征提取网络判断两张图是否为同一角色，Testing Tasks 在从未见过的新角色上做 Train/Test 比对），与 Speaker Verification 在 Stage 1 训练、Stage 2/3 对未见语者做注册与验证的范式<strong>完全一致</strong>。</li>
+</ul>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_11_meta_learning.webp" alt="Metric-based Meta Learning 与 Speaker Verification 的等价类比" /></p>
+<hr />
+<h3 id="34-实战数据量级与常用基准语料库">3.4 实战数据量级与常用基准语料库</h3>
+<p>在进入具体模型之前，老师先给出一组关键的工程数量级概念：<strong>在 Stage 1（Development）训练一个好用的 Speaker Verification 模型，到底需要多少数据？</strong></p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>数据集名称</th>
+<th>出处论文</th>
+<th>句子总数（Utterances）</th>
+<th>语者总数（Speakers）</th>
+<th>备注</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>Google's Dataset (private)</strong></td>
+<td><code>Wan, et al., ICASSP'18</code></td>
+<td><strong>36M（3,600 万句）</strong></td>
+<td><strong>18,000</strong></td>
+<td>私有数据集（PPT 划掉）；比全台湾每人讲一句话还多，且 Google 实际内部用量通常远超论文披露规模</td>
+</tr>
+<tr>
+<td><strong>VoxCeleb</strong></td>
+<td><code>Nagrani, et al., INTERSPEECH'17</code></td>
+<td><strong>0.15M（15 万句）</strong></td>
+<td><strong>1,251</strong></td>
+<td>最知名的公开 Benchmark 第一版</td>
+</tr>
+<tr>
+<td><strong>VoxCeleb2</strong></td>
+<td><code>Chung, et al., INTERSPEECH'18</code></td>
+<td><strong>1.12M（112 万句）</strong></td>
+<td><strong>6,112</strong></td>
+<td>公开 Benchmark 第二版，规模跃升至百万句、超 6000 语者</td>
+</tr>
+</tbody></table>
+</div><ul>
+<li><strong>工程认知</strong>：想做出大家觉得效果「OK」的 Speaker Verification 系统，<strong>数据规模通常需要达到百万句、数千名语者以上的量级</strong>；普通研究者没有 Google 的私有数据，通常直接使用开源的 <strong>VoxCeleb / VoxCeleb2</strong> 进行实验与评测。</li>
+</ul>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_12_datasets.webp" alt="Stage 1 常用训练语料规模对比：Google 私有数据集与 VoxCeleb、VoxCeleb2" /></p>
+<hr />
+<h2 id="4-speaker-embedding-提取模型演进i-vector--d-vector--x-vector--attention--netvlad">4. Speaker Embedding 提取模型演进：i-vector → d-vector → x-vector → Attention / NetVLAD</h2>
+<p>这一部分的核心问题是：<strong>如何设计 <code>Some Method</code>，把一段任意长度的语音信号变成一个固定维度的 Speaker Embedding 向量？</strong></p>
+<h3 id="41-i-vector传统声学统计的最后堡垒">4.1 i-vector：传统声学统计的最后堡垒</h3>
+<ul>
+<li><strong>命名含义</strong>：<strong><code>"i" means "identity"</code></strong>（身份向量）。</li>
+<li><strong>核心特性</strong>：无论输入语音有多长——5 秒、10 秒还是 15 秒——<strong>最终都抽取出固定维度（典型为 400 维）的向量</strong>，代表这段语音的语者特征。</li>
+<li><strong>完整提取流水线（结合 PPT 示意图）</strong>：<ol>
+<li><code>Speech</code>（原始语音）→ 提取逐帧声学特征 <strong><code>Feature Vectors</code>（33 维）</strong>。</li>
+<li>基于事先在大量通用语音上训练好的 <strong>UBM（Universal Background Model，通用背景模型）</strong>，对当前语音做 <strong>MAP adapted GMM（最大后验自适应高斯混合模型，512 个高斯分量）</strong>。</li>
+<li>将 512 个高斯分量的均值向量 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.625em;vertical-align:-0.1944em;"></span><span class="mord"><span class="mord mathnormal">μ</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">1</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord"><span class="mord mathnormal">μ</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="minner">…</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord"><span class="mord mathnormal">μ</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3283em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight" style="margin-right:0.109em;">M</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span> 拼接起来，得到极高维的 <strong><code>Supervector</code>（<span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.7278em;vertical-align:-0.0833em;"></span><span class="mord">33</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">×</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">512</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.8389em;vertical-align:-0.1944em;"></span><span class="mord">16</span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord">896</span></span></span></span> 维）</strong>。</li>
+<li>通过因子分析/低维子空间投影，将超高维 Supervector 压缩为低维紧凑的 <strong><code>i-Vector</code>（<span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mord mathnormal" style="margin-right:0.0269em;">w</span></span></span></span>，400 维）</strong>。</li>
+</ol>
+</li>
+<li><strong>历史地位评价</strong>：李老师高度评价道，<strong>i-vector 是一个极其强大的传统方法，甚至可以说是整个语音领域最后一个被 Deep Learning 打败的方法</strong>。2016–2017 年间语音识别（ASR）早已全面被深度学习统治，但 Speaker Verification 领域依然长期由 i-vector 称霸，直到近年才逐渐被新一代深度学习方法（如 x-vector）取代。</li>
+</ul>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_13_ivector.webp" alt="i-vector 完整提取流程：Speech 到 33 维特征、UBM 与 MAP-GMM (512)、Supervector (33×512) 到 400 维 i-Vector" /></p>
+<hr />
+<h3 id="42-d-vector深度学习切入的早期尝试">4.2 d-vector：深度学习切入的早期尝试</h3>
+<ul>
+<li><strong>出处</strong>：<code>Variani, et al., ICASSP'14</code>。</li>
+<li><strong>命名含义</strong>：<strong><code>"d"</code> 即 <code>"deep learning"</code> 的缩写</strong>，是最早用深度学习抽取 Speaker Embedding 的代表方法之一。</li>
+</ul>
+<h4 id="1-训练阶段借壳语者识别speaker-recognition">1. 训练阶段：借壳「语者识别（Speaker Recognition）」</h4>
+<p>虽然我们的终极目标是做开集的 Speaker Verification，但在训练 d-vector 提取器时，<strong>我们实际上是把 DNN 当作一个闭集的 Speaker Recognition（多分类）模型来训练</strong>：</p>
+<ul>
+<li>因为 Stage 1 训练集中每句话都有语者标签，所以输入一段语音，让 DNN 预测 <strong><code>Which Speaker?</code></strong>。</li>
+<li><strong>为什么要截一小段（<code>audio segment</code>）而不是喂整句？</strong> 因为这里用的是普通全连接 <strong>DNN</strong>（没用 RNN），<strong>只能接受固定长度的输入</strong>，所以必须从整句（<code>whole utterance</code>）中切出一小段固定长度的音频送入 DNN。</li>
+<li><strong>为什么取「最后一个隐藏层（last hidden layer）」而不是最终输出层？</strong><ul>
+<li><strong>输出层（output layer）的缺陷</strong>：其维度严格绑定于训练集的语者总数（例如训练集有 5,000 个语者，输出就是 5,000 维），既过于庞大，又无法自由调整。</li>
+<li><strong>最后一个隐藏层的优势</strong>：维度完全由工程师自由指定（例如 128、512、1024 维），不受训练语者人数限制；且因为 DNN 为了分对语者，最后一个隐藏层必然浓缩了极强的语者判别特征。</li>
+</ul>
+</li>
+</ul>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_14_dvector_train.webp" alt="d-vector 训练阶段：截取固定长度 audio segment 输入 DNN 训练 Speaker Recognition 分类模型" /></p>
+<h4 id="2-推理--特征提取阶段滑动切段--简单平均">2. 推理 / 特征提取阶段：滑动切段 + 简单平均</h4>
+<p>单看一小段音频的信息太局部，实际验证需要把<strong>一整句话</strong>变成一个向量。d-vector 的做法非常直接：</p>
+<ol>
+<li>将 <code>whole utterance</code> 切成许许多多固定长度的小段（<strong>小段之间可以有重叠</strong>，没有关系）。</li>
+<li>把每个小段分别送入训练好的 DNN，取出最后一个隐藏层的黄色向量。</li>
+<li>将整句话所有小段对应的隐藏层向量<strong>全部取平均（average）</strong>，所得向量即为代表整句的 <strong>d-vector</strong>。</li>
+</ol>
+<h4 id="3-性能评价学术黑话解密">3. 性能评价（学术黑话解密）</h4>
+<ul>
+<li>李老师直言：<strong>最早的 d-vector 论文其实并没有真正打败 i-vector</strong>！论文里写的是 <strong><code>d-vector and i-vector are only comparable</code></strong>——在学术论文语境里，「comparable（差不多）」往往意味着<strong>其实稍微略逊一筹</strong>。</li>
+<li>当时的卖点仅仅是「2014 年大家对深度学习还不熟，用 Deep Learning 居然能做到和强大的 i-vector 差不多，非常潮」。</li>
+</ul>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_15_dvector_extract.webp" alt="d-vector 推理提取阶段：整句切段过 DNN 后取平均得到 d-vector，性能仅与 i-vector 相当" /></p>
+<hr />
+<h3 id="43-x-vector整句级统计池化真正超越-i-vector">4.3 x-vector：整句级统计池化真正超越 i-vector</h3>
+<ul>
+<li><strong>出处</strong>：<code>Snyder, et al., ICASSP'18</code>。</li>
+<li><strong>命名趣谈</strong>：老师坦率调侃自己也不知道 <code>"x"</code> 具体代表什么（欢迎知道的同学告诉他），推测可能只是前人已经叫了 <code>i-vector</code>、<code>d-vector</code>，作者干脆另起一个字母叫 <code>x-vector</code>。</li>
+<li><strong>历史意义</strong>：<strong>x-vector 的性能真正超越了 i-vector</strong>，成为深度学习时代语者验证的经典里程碑。</li>
+</ul>
+<h4 id="核心改进训练与测试对齐从片段级训练升级为整句级训练">核心改进：训练与测试对齐——从「片段级训练」升级为「整句级训练」</h4>
+<p>对比 d-vector 的根本缺陷：</p>
+<ul>
+<li><strong>d-vector</strong>：训练时是<strong>每一小段独立去预测语者</strong>，推理时才把整句各小段的向量硬平均起来（训练目标与推理聚合割裂）。</li>
+<li><strong>x-vector</strong>：既然最终任务是看<strong>一整句话</strong>抽语者特征，那就<strong>在训练阶段直接输入一整句话，把整句信息聚合起来再做 Speaker Recognition</strong>！</li>
+</ul>
+<h4 id="架构与-statistical-pooling统计池化详解">架构与 Statistical Pooling（统计池化）详解</h4>
+<ol>
+<li><strong>段/帧级特征提取</strong>：与 d-vector 类似，整句语音切成多个片段分别通过底层 DNN，产出长度为 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.1389em;">T</span></span></span></span> 的向量序列 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mopen">{</span><span class="mord"><span class="mord mathbf">h</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">1</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord"><span class="mord mathbf">h</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="minner">…</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord"><span class="mord mathbf">h</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3283em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight" style="margin-right:0.1389em;">T</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mclose">}</span></span></span></span>。</li>
+<li><strong>Statistical Pooling（统计池化层）</strong>：将变长序列聚合为一个定长向量——在原始 x-vector 论文中，分别计算这组向量的<strong>均值（mean）<strong>与</strong>方差/标准差（variance）</strong>，然后将两者**拼接（concatenate）**在一起：<span class="katex-display"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6389em;vertical-align:-0.1944em;"></span><span class="mord"><span class="mord"><span class="mord boldsymbol">μ</span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:3.0954em;vertical-align:-1.2671em;"></span><span class="mord"><span class="mopen nulldelimiter"></span><span class="mfrac"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.3214em;"><span style="top:-2.314em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.1389em;">T</span></span></span><span style="top:-3.23em;"><span class="pstrut" style="height:3em;"></span><span class="frac-line" style="border-bottom-width:0.04em;"></span></span><span style="top:-3.677em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord">1</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.686em;"><span></span></span></span></span></span><span class="mclose nulldelimiter"></span></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mop op-limits"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.8283em;"><span style="top:-1.8829em;margin-left:0em;"><span class="pstrut" style="height:3.05em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mathnormal mtight">t</span><span class="mrel mtight">=</span><span class="mord mtight">1</span></span></span></span><span style="top:-3.05em;"><span class="pstrut" style="height:3.05em;"></span><span><span class="mop op-symbol large-op">∑</span></span></span><span style="top:-4.3em;margin-left:0em;"><span class="pstrut" style="height:3.05em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mathnormal mtight" style="margin-right:0.1389em;">T</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:1.2671em;"><span></span></span></span></span></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord"><span class="mord mathbf">h</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.2806em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">t</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mpunct">,</span><span class="mspace" style="margin-right:2em;"></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord"><span class="mord"><span class="mord"><span class="mord boldsymbol" style="margin-right:0.037em;">σ</span></span></span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8641em;"><span style="top:-3.113em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:3.0954em;vertical-align:-1.2671em;"></span><span class="mord"><span class="mopen nulldelimiter"></span><span class="mfrac"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.3214em;"><span style="top:-2.314em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.1389em;">T</span></span></span><span style="top:-3.23em;"><span class="pstrut" style="height:3em;"></span><span class="frac-line" style="border-bottom-width:0.04em;"></span></span><span style="top:-3.677em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord">1</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.686em;"><span></span></span></span></span></span><span class="mclose nulldelimiter"></span></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mop op-limits"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.8283em;"><span style="top:-1.8829em;margin-left:0em;"><span class="pstrut" style="height:3.05em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mathnormal mtight">t</span><span class="mrel mtight">=</span><span class="mord mtight">1</span></span></span></span><span style="top:-3.05em;"><span class="pstrut" style="height:3.05em;"></span><span><span class="mop op-symbol large-op">∑</span></span></span><span style="top:-4.3em;margin-left:0em;"><span class="pstrut" style="height:3.05em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mathnormal mtight" style="margin-right:0.1389em;">T</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:1.2671em;"><span></span></span></span></span></span><span class="mopen">(</span><span class="mord"><span class="mord mathbf">h</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.2806em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">t</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">−</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:1.1502em;vertical-align:-0.2861em;"></span><span class="mord"><span class="mord"><span class="mord boldsymbol">μ</span></span></span><span class="mclose"><span class="mclose">)</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8641em;"><span style="top:-3.113em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span></span></span></span></span><span class="mpunct">,</span><span class="mspace" style="margin-right:2em;"></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord"><span class="mord mathbf">z</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3361em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord text mtight"><span class="mord mtight">pool</span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.2861em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:1.1141em;vertical-align:-0.25em;"></span><span class="mopen">[</span><span class="mord"><span class="mord"><span class="mord boldsymbol">μ</span></span></span><span class="mpunct">;</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord"><span class="mord"><span class="mord"><span class="mord boldsymbol" style="margin-right:0.037em;">σ</span></span></span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8641em;"><span style="top:-3.113em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span></span></span></span></span><span class="mclose">]</span></span></span></span></span>
+（注：这样无论输入句子多长，<span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.1389em;">T</span></span></span></span> 无论多大，<span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.7305em;vertical-align:-0.2861em;"></span><span class="mord"><span class="mord mathbf">z</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3361em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord text mtight"><span class="mord mtight">pool</span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.2861em;"><span></span></span></span></span></span></span></span></span></span> 的维度都是固定的两倍帧特征维度。）</li>
+<li><strong>句级 DNN 与分类输出</strong>：将拼接后的 <code>[mean; variance]</code> 向量再送入后续的句级 DNN，最后经过 <code>output layer</code> 预测 <strong><code>Which Speaker?</code></strong>。</li>
+<li><strong>提取 x-vector</strong>：训练完成后，取句级 DNN 的隐藏层（图中绿色向量）输出，即为 <strong>x-vector</strong>。</li>
+</ol>
+<ul>
+<li><strong>补充变体</strong>：同学可能会问「为什么不用 <strong>LSTM</strong> 直接把这串向量读完？」老师肯定道：<strong>完全可以，而且如今确实有很多人选择用 LSTM 来聚合这串向量</strong>。</li>
+</ul>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_16_xvector.webp" alt="x-vector 完整架构：整句输入经底层 DNN、Statistical Pooling（mean 与 variance）与句级 DNN 训练分类并提取 x-vector" /></p>
+<hr />
+<h3 id="44-进阶句级聚合attention-mechanism-与-netvlad">4.4 进阶句级聚合：Attention Mechanism 与 NetVLAD</h3>
+<p>从 d-vector 的「直接平均（average）」到 x-vector 的「均值+方差统计池化（statistical pooling）」，研究者进一步思考：<strong>能不能用更聪明的方式把变长的音频片段聚合成一个定长向量？</strong> 课堂重点介绍了两种进阶聚合机制：</p>
+<ol>
+<li><strong>Attention Mechanism（注意力机制池化）</strong> <code>Chowdhury, et al., ICASSP'18</code>：<ul>
+<li><strong>直觉</strong>：句子中不同时间片段包含的语者辨识度不同（有些片段信息丰富，有些只是停顿或模糊音），等权平均并不合理。</li>
+<li><strong>做法</strong>：如图上半部分所示，将底层网络的最后一层输出 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8889em;vertical-align:-0.1944em;"></span><span class="mord"><span class="mord mathnormal">h</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">1</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord"><span class="mord mathnormal">h</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="minner">…</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord"><span class="mord mathnormal">h</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3283em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight" style="margin-right:0.1389em;">T</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span> 分为两路——<code>Part a</code> 作为内容特征向量，<code>Part b</code> 用于学习每个时间步的<strong>注意力权重</strong> <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.625em;vertical-align:-0.1944em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0037em;">α</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:-0.0037em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">1</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0037em;">α</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:-0.0037em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="minner">…</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0037em;">α</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3283em;"><span style="top:-2.55em;margin-left:-0.0037em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight" style="margin-right:0.1389em;">T</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span>，最终做**加权求和（weighted sum）**产出句级向量（图中标注为 <code>d-vector</code> <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mord mathnormal" style="margin-right:0.0359em;">ω</span></span></span></span>）：<span class="katex-display"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.4444em;"></span><span class="mord"><span class="mord"><span class="mord boldsymbol" style="margin-right:0.037em;">ω</span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:3.0954em;vertical-align:-1.2671em;"></span><span class="mop op-limits"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.8283em;"><span style="top:-1.8829em;margin-left:0em;"><span class="pstrut" style="height:3.05em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mathnormal mtight">t</span><span class="mrel mtight">=</span><span class="mord mtight">1</span></span></span></span><span style="top:-3.05em;"><span class="pstrut" style="height:3.05em;"></span><span><span class="mop op-symbol large-op">∑</span></span></span><span style="top:-4.3em;margin-left:0em;"><span class="pstrut" style="height:3.05em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mathnormal mtight" style="margin-right:0.1389em;">T</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:1.2671em;"><span></span></span></span></span></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0037em;">α</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.2806em;"><span style="top:-2.55em;margin-left:-0.0037em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">t</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mord"><span class="mord mathbf">h</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.0448em;"><span style="top:-2.4542em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">t</span></span></span><span style="top:-3.2198em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mopen mtight">(</span><span class="mord mathnormal mtight">a</span><span class="mclose mtight">)</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.2458em;"><span></span></span></span></span></span></span></span></span></span></span>
+</li>
+</ul>
+</li>
+<li><strong>NetVLAD</strong> <code>Xie, et al., ICASSP'19</code>：<ul>
+<li><strong>全称</strong>：<code>VLAD = Vector of Locally Aggregated Descriptors</code>（局部聚合描述子向量）。</li>
+<li><strong>来源与直觉</strong>：这是一个<strong>从计算机视觉（影像）领域借用过来的方法</strong>。在一段很长的声音信号中，并非处处都是语者的有效发声——里面可能夹杂着大量<strong>杂讯（noise）<strong>或</strong>静音（silence）</strong>。NetVLAD 通过 Shared CNN 提取声谱图局部特征，再映射到多个可学习聚类中心计算局部残差并拼接降维，力图<strong>只聚焦提取真正有用的声学部分</strong>，产出固定长度的语者向量。</li>
+</ul>
+</li>
+</ol>
+<blockquote>
+<p><strong>阶段总结</strong>：从 i-vector、d-vector、x-vector 到 Attention 与 NetVLAD，尽管池化和网络花样随时代不断演进，但它们的<strong>核心套路完全相同</strong>：<strong>都是先拿 Speaker Recognition（分类任务）把模型训好 → 抽出 Speaker Embedding → 再拿去做 Speaker Verification</strong>。</p>
+</blockquote>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_17_attention_netvlad.webp" alt="进阶句级聚合方法：Attention Mechanism（Chowdhury et al., ICASSP'18）与 NetVLAD（Xie et al., ICASSP'19）" /></p>
+<hr />
+<h2 id="5-end-to-end-speaker-verification-与文本无关对抗解耦">5. End-to-End Speaker Verification 与文本无关对抗解耦</h2>
+<h3 id="51-为什么要做-end-to-end-联合学习">5.1 为什么要做 End-to-End 联合学习？</h3>
+<p>在前一章的两阶段范式中，抽出 Speaker Embedding 后还需要人为选定一个相似度计算公式：</p>
+<ul>
+<li><strong>最常见做法</strong>：对两个 Speaker Embedding 做归一化（normalization），然后计算 <strong>Cosine Similarity（余弦相似度）</strong>。</li>
+<li><strong>灵魂拷问</strong>：如果别人问你「为什么用 Cosine Similarity，而不是欧氏距离或其他度量？」，其实很难给出绝对令人信服的理论回答（换成别的公式别人照样会问同样的问题）。</li>
+<li><strong>End-to-End 的核心动机</strong>：<strong>Can we jointly learn speaker embedding and similarity computation?</strong> 能否把「抽取 Speaker Embedding」与「计算相似度」这两件事<strong>放进同一个模型里端到端联合训练</strong>，让特征空间和相似度打分器彼此配合得更好？</li>
+</ul>
+<hr />
+<h3 id="52-训练样本构造正负样本与-ge2e">5.2 训练样本构造（正负样本与 GE2E）</h3>
+<p>要端到端训练一个直接输出相似度分数的模型，必须改变训练数据的组织方式。我们手上原本的数据是「一堆语者，每人说过一堆话」。假设系统预设每个语者在注册时提供 <strong><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.0715em;">K</span></span></span></span> 句注册语音（<span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.0715em;">K</span></span></span></span> Enrollment Utterances）</strong>：</p>
+<ol>
+<li><strong>Positive Examples（正样本构造）</strong>：<ul>
+<li>随机挑选一个语者 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8889em;vertical-align:-0.1944em;"></span><span class="mord text"><span class="mord">spk </span></span><span class="mord mathnormal">i</span></span></span></span>；</li>
+<li>从其语料中抽出 <strong><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.0715em;">K</span></span></span></span> 句话</strong>作为注册语音，再抽出<strong>同一语者 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8889em;vertical-align:-0.1944em;"></span><span class="mord text"><span class="mord">spk </span></span><span class="mord mathnormal">i</span></span></span></span> 的另外 1 句话</strong>作为测试语音；</li>
+<li><strong>训练目标</strong>：因为是同一人所说，希望模型输出的相似度标量<strong>越大越好</strong>。</li>
+</ul>
+</li>
+</ol>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_18_e2e_pos.webp" alt="End-to-End 正样本构造：从同一语者 spk i 抽取 K 句注册语音加 1 句评估语音" /></p>
+<ol start="2">
+<li><strong>Negative Examples（负样本构造）</strong>：<ul>
+<li>挑选语者 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8889em;vertical-align:-0.1944em;"></span><span class="mord text"><span class="mord">spk </span></span><span class="mord mathnormal">i</span></span></span></span> 的 <strong><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.0715em;">K</span></span></span></span> 句话</strong>作为注册语音；</li>
+<li>另外挑选<strong>另一个不同语者 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8889em;vertical-align:-0.1944em;"></span><span class="mord text"><span class="mord">spk </span></span><span class="mord mathnormal" style="margin-right:0.0572em;">j</span></span></span></span>（<span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8889em;vertical-align:-0.1944em;"></span><span class="mord mathnormal" style="margin-right:0.0572em;">j</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel"><span class="mrel"><span class="mord vbox"><span class="thinbox"><span class="rlap"><span class="strut" style="height:0.8889em;vertical-align:-0.1944em;"></span><span class="inner"><span class="mord"><span class="mrel"></span></span></span><span class="fix"></span></span></span></span></span><span class="mspace nobreak"></span><span class="mrel">=</span></span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6595em;"></span><span class="mord mathnormal">i</span></span></span></span>）的 1 句话</strong>作为测试语音；</li>
+<li><strong>训练目标</strong>：因为是不同人所说，希望模型输出的相似度标量<strong>越小越好</strong>。</li>
+</ul>
+</li>
+</ol>
+<ul>
+<li><strong>进阶方法提示</strong>：上述只是其中一种最直观的端到端采样方式。老师特别指出，目前学术界与工业界更常用的端到端训练范式是 <strong>Generalized End-to-End（GE2E）</strong> <code>Wan, et al., ICASSP'18</code>（同时在一个 batch 中高效构建多语者质心与正负对比损失），具体细节留给同学按文献自行研读。</li>
+</ul>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_19_e2e_neg_ge2e.webp" alt="End-to-End 负样本构造与 GE2E（Generalized End-to-End, Wan et al., ICASSP'18）延伸指引" /></p>
+<hr />
+<h3 id="53-end-to-end-模型内部架构与相似度层设计">5.3 End-to-End 模型内部架构与相似度层设计</h3>
+<p>端到端模型 <code>Heigold, et al., ICASSP'16</code> 的内部结构<strong>完全仿照传统两阶段 Speaker Verification 系统来设计</strong>：</p>
+<ol>
+<li><strong>共享参数的编码网络（Network）</strong>：<ul>
+<li><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.0715em;">K</span></span></span></span> 句 <code>Enrollment Utterance 1 ... K</code> 分别通过同一个 <code>Network</code>，各自产出蓝色向量（即 Speaker Embedding），随后对这 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.0715em;">K</span></span></span></span> 个蓝向量<strong>取平均（average）</strong>，得到语者注册中心向量 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.5944em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathbf">e</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3361em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord text mtight"><span class="mord mtight">enroll</span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span>。</li>
+<li>待测的 <code>Evaluation Utterance</code> 通过<strong>同一个 <code>Network</code></strong>，产出橙红色向量 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.5944em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathbf">e</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3361em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord text mtight"><span class="mord mtight">eval</span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span>。</li>
+</ul>
+</li>
+<li><strong>可学习的相似度模块（Similarity）</strong>：<ul>
+<li>将 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.5944em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathbf">e</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3361em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord text mtight"><span class="mord mtight">enroll</span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span> 与 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.5944em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathbf">e</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3361em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord text mtight"><span class="mord mtight">eval</span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span> 送入 <code>Similarity</code> 模块输出最终标量 <code>score</code>。</li>
+<li><strong>文献中最常见的 <code>Similarity</code> 设计</strong>：并不是复杂的大网络，而是先计算两向量的 <strong>Cosine Similarity</strong>，再做一层可学习的线性缩放与平移（乘以权重 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mord mathnormal" style="margin-right:0.0269em;">w</span></span></span></span>、加上偏置 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6944em;"></span><span class="mord mathnormal">b</span></span></span></span>）：<span class="katex-display"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mord text"><span class="mord">score</span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.4445em;"></span><span class="mord mathnormal" style="margin-right:0.0269em;">w</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">⋅</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mop">cos</span><span class="mopen">(</span><span class="mord"><span class="mord mathbf">e</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3361em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord text mtight"><span class="mord mtight">enroll</span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord"><span class="mord mathbf">e</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3361em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord text mtight"><span class="mord mtight">eval</span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mclose">)</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.6944em;"></span><span class="mord mathnormal">b</span></span></span></span></span>
+</li>
+<li>当然，也可以直接用一个小型神经网络来充当 <code>Similarity</code> 模块。</li>
+</ul>
+</li>
+<li><strong>端到端联合反传</strong>：<ul>
+<li>若为同一语者（Same Speaker），优化目标把 <code>score</code> 推高；若为不同语者（Different Speakers，如图中向下橙色箭头所示），优化目标把 <code>score</code> 压低。</li>
+<li><strong>与两阶段法的本质区别</strong>：架构长得几乎一模一样，但<strong>抽 Embedding 的 <code>Network</code> 与算相似度的 <code>Similarity</code> 被包在同一个计算图里 jointly 端到端联合训练</strong>，不再拆成彼此孤立的两个阶段。</li>
+</ul>
+</li>
+</ol>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_20_e2e_arch.webp" alt="End-to-End 模型完整架构（Heigold et al., ICASSP'16）与 Text-dependent vs. Text-independent 概念引入" /></p>
+<hr />
+<h3 id="54-text-dependent-vs-text-independent文本相关与文本无关">5.4 Text-dependent vs. Text-independent（文本相关与文本无关）</h3>
+<p>在 Speaker Verification 实际应用中，按注册与测试时所说的内容是否受限，分为两大类：</p>
+<ul>
+<li><strong>Text-dependent（文本相关）</strong>：<ul>
+<li>事先规定好用户在注册（Enrollment）与评估（Evaluation）时必须说<strong>特定的同一句口令</strong>。</li>
+<li><strong>课堂趣例</strong>：就像《阿里巴巴与四十大盗》里的「<strong>芝麻开门 / 芝麻关门</strong>」——老师幽默吐槽，强盗们只做了固定口令（相当于只做了关键词匹配），<strong>却没有加 Speaker Verification</strong>，结果随便一个阿里巴巴念出同样的话就能闯进山洞！</li>
+</ul>
+</li>
+<li><strong>Text-independent（文本无关）</strong>：<ul>
+<li>注册时让语者<strong>随便讲</strong>，验证时也让语者<strong>随便讲</strong>，两段话的文字内容完全不同。</li>
+<li><strong>核心挑战</strong>：网络必须真正做到<strong>无视句子里的文字内容</strong>，只纯粹抽取语者的声纹身份特征。</li>
+</ul>
+</li>
+</ul>
+<hr />
+<h3 id="55-text-independent-的对抗解耦训练fool-discriminator">5.5 Text-independent 的对抗解耦训练（Fool Discriminator）</h3>
+<p>为了强制模型在 <strong>Text-independent</strong> 场景下把文字内容彻底滤除，可以引入<strong>对抗训练（Adversarial Training）</strong> <code>Yun, et al., INTERSPEECH'19</code>：</p>
+<ol>
+<li><strong>外接文字判别器（Discriminator）</strong>：<ul>
+<li>从 <code>Network</code> 抽出的 Speaker Embedding 向量分出一条支路，送入一个 <strong><code>Discriminator</code></strong>。</li>
+<li><code>Discriminator</code> 的任务有点像<strong>语音识别（ASR）</strong>：试图根据这个 Speaker Embedding 反向预测出原始语音对应的 <strong>text（文字内容）</strong>。</li>
+</ul>
+</li>
+<li><strong>对抗博弈目标（Fool discriminator）</strong>：<ul>
+<li><strong>Discriminator 的目标</strong>：尽可能从 Embedding 里猜出文字内容。</li>
+<li><strong>Speaker Embedding Network 的目标</strong>：一方面继续优化端到端语者验证分数，另一方面<strong>千方百计去骗过 Discriminator（Fool discriminator）</strong>，让它完全猜不出原句说了什么字。</li>
+</ul>
+</li>
+<li><strong>解耦效果与跨课联系</strong>：<ul>
+<li>一旦 <code>Network</code> 产出的向量成功骗过了 <code>Discriminator</code>，就意味着该向量已经把<strong>文字内容资讯彻底过滤干净，只保留纯粹的语者身份资讯</strong>，且整个系统（含 <code>Similarity</code> 部分）依然可以<strong>端到端联合训练</strong>。</li>
+<li>李老师顺势点出：<strong>这与此前 Voice Conversion（语音转换）课程中剥离内容与语者特征所用的对抗思想完全是大同小异</strong>——核心套路一脉相承。</li>
+</ul>
+</li>
+</ol>
+<p><img loading="lazy" decoding="async" width="1920" height="1080" src="slides/slide_21_text_independent_adv.webp" alt="Text-independent 对抗解耦架构（Yun et al., INTERSPEECH'19）：外接 Discriminator 预测 text，编码网络 Fool discriminator 滤除文字信息" /></p>
+<hr />
+<h2 id="6-课堂-qa-实录">6. 课堂 Q&amp;A 实录</h2>
+<p>在课程结束前的线上提问环节，同学提出了一个非常关键的问题：</p>
+<ul>
+<li><strong>学生提问</strong>：<strong>Equal Error Rate（EER）的意义到底是什么？</strong></li>
+<li><strong>李宏毅老师回答要点</strong>：<ol>
+<li>做 Speaker Verification 时必然同时存在两种错误：<strong>「明明是同一个人却判成不同人」</strong> 与 <strong>「明明是不同人却判成同一个人」</strong>。</li>
+<li>这两种错误的大小是**互为消长（trade-off）**的，具体数值取决于你把 <strong>threshold（阈值）</strong> 设得多高。</li>
+<li>因此，<strong>你不能拿两个系统在各自不同 threshold 下的错误率直接比较</strong>（否则只要把阈值调极端，就能把其中一种错误刷到 0%）。</li>
+<li>所以在真正评测比较不同系统时，业界统一的做法是：<strong>对每个系统都把 threshold 调整到「两种错误率完全相等」的位置</strong>，看这个相等的错误率是多少，并只汇报这一个值（EER）来公平评判系统好坏。</li>
+</ol>
+</li>
+</ul>
+<hr />
+<h2 id="7-核心直觉与工程经验">7. 核心直觉与工程经验</h2>
+<ol>
+<li><strong>闭集识别 vs. 开集验证的本质分水岭</strong>：<ul>
+<li>Speaker Recognition 是闭集多分类；Speaker Verification 是<strong>开集度量问题（Stage 2/3 的语者绝不能出现在 Stage 1）</strong>。工程上最容易犯的数据泄露错误，就是不小心把评测语者的部分音频混入了开发集（Stage 1）。</li>
+</ul>
+</li>
+<li><strong>数据规模决定效果下限</strong>：<ul>
+<li>语者验证极度依赖<strong>语者多样性（Speaker Diversity）</strong>。从 VoxCeleb（1,251 人 / 15 万句）到 VoxCeleb2（6,112 人 / 112 万句）再到 Google 私有库（18,000 人 / 3,600 万句），要让开集泛化能力达标，训练语者数通常要达到数千人、句数达百万级。</li>
+</ul>
+</li>
+<li><strong>为什么要抽「倒数第二层（Last Hidden Layer）」而非输出层？</strong>：<ul>
+<li>在用分类任务（Speaker Recognition）预训练 Embedding 提取器时，最后一层输出维度锁死在训练语者数 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.109em;">N</span></span></span></span> 上（<span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.109em;">N</span></span></span></span> 可达数千上万且随数据集变动），而倒数第二层隐藏层的维度（128/512/1024）既紧凑又可自由设计，是天然的通用表示瓶颈。</li>
+</ul>
+</li>
+<li><strong>训练-推理一致性（d-vector → x-vector → End-to-End）的演进主线</strong>：<ul>
+<li><strong>第一跃迁（d-vector → x-vector）</strong>：把「先分小段独立训、测试再平均」升级为「<strong>训练时就通过 Statistical Pooling（mean + variance）聚合整句</strong>」，消除了片段级训练与整句级推理的鸿沟，从而真正打败了统治多年的 i-vector。</li>
+<li><strong>第二跃迁（两阶段 → End-to-End）</strong>：把「先训分类器再人为套 Cosine Similarity」升级为「<strong>模拟真实 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.0715em;">K</span></span></span></span> 句注册 + 1 句测试的 Episode，联合优化网络与带 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mopen">(</span><span class="mord mathnormal" style="margin-right:0.0269em;">w</span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord mathnormal">b</span><span class="mclose">)</span></span></span></span> 的相似度层</strong>」，消除了分类目标与验证目标之间的错配。</li>
+</ul>
+</li>
+<li><strong>去噪、聚焦与解耦的三大高级武器</strong>：<ul>
+<li>长语音混杂静音和噪音 → 用 <strong>Attention Pooling</strong> 或 <strong>NetVLAD</strong> 给高信息量片段赋高权重；</li>
+<li>文本无关场景担心模型偷懒记住口令内容 → 用 <strong>Domain/Text Adversarial Training（外接文字判别器 + Fool discriminator）</strong> 强制信息解耦；</li>
+<li>评测与上线分离 → 论文对比统一看 <strong>EER</strong>，实际业务上线（如银行客服）则根据安全成本与用户体验灵活调节 <strong>threshold</strong>。</li>
+</ul>
+</li>
+</ol>
+<hr />
+<h2 id="8-公式与数字核对--口播勘误">8. 公式与数字核对 / 口播勘误</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>项目</th>
+<th>课堂 / PPT 原始呈现</th>
+<th>核对与勘误说明</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>EER 示例表（<code>threshold = 0.6</code>）</strong></td>
+<td>PPT 表格中写 <code>TP=50, FN=50, FP=34, TN=67</code></td>
+<td><strong>PPT 数字笔误</strong>：其余 5 个阈值均满足 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.7667em;vertical-align:-0.0833em;"></span><span class="mord text"><span class="mord">FP</span></span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord text"><span class="mord">TN</span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">100</span></span></span></span>，此处 <code>34 + 67 = 101</code>（应为 <code>TN = 66</code>）；图中对应的横坐标仍按 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord text"><span class="mord">FPR</span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">≈</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">0.34</span></span></span></span> 绘制，不影响线性插值结果 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord text"><span class="mord">EER</span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">≈</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">0.4026</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">≈</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">0.40</span></span></span></span>。</td>
+</tr>
+<tr>
+<td><strong>EER 交点核验</strong></td>
+<td>PPT 标注 <code>EER = 0.40</code></td>
+<td>由 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mopen">(</span><span class="mord">0.34</span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord">0.50</span><span class="mclose">)</span></span></span></span> 与 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mopen">(</span><span class="mord">0.52</span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord">0.22</span><span class="mclose">)</span></span></span></span> 两点连线与 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.625em;vertical-align:-0.1944em;"></span><span class="mord mathnormal" style="margin-right:0.0359em;">y</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mord mathnormal">x</span></span></span></span> 求交：<span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.7278em;vertical-align:-0.0833em;"></span><span class="mord">0.34</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">0.18</span><span class="mord mathnormal">t</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.7278em;vertical-align:-0.0833em;"></span><span class="mord">0.50</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">−</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">0.28</span><span class="mord mathnormal">t</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">⇒</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6151em;"></span><span class="mord mathnormal">t</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord">16/46</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">≈</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">0.3478</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">⇒</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mord mathnormal">x</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6776em;vertical-align:-0.1944em;"></span><span class="mord mathnormal" style="margin-right:0.0359em;">y</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">≈</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">0.4026</span></span></span></span>，四舍五入精确吻合 <strong>0.40</strong>。</td>
+</tr>
+<tr>
+<td><strong>Slide 21 会议名拼写</strong></td>
+<td>PPT 写 <code>Yun, et al., INTERSEECH'19</code></td>
+<td><strong>PPT 拼写笔误</strong>：漏了字母 <code>P</code>，正确会议缩写应为 <strong><code>INTERSPEECH'19</code></strong>。</td>
+</tr>
+<tr>
+<td><strong>数据集规模数字</strong></td>
+<td>Google: <code>36M utterances, 18000 speakers</code>；VoxCeleb: <code>0.15M, 1251</code>；VoxCeleb2: <code>1.12M, 6112</code></td>
+<td>已逐字核对 <code>slide_12_datasets.webp</code>，完全一致；口播中老师提到 VoxCeleb2 为「上百万个句子、超过 5000 个 speaker」，精确数字为 1.12M 句、6,112 人。</td>
+</tr>
+<tr>
+<td><strong>i-vector 维度参数</strong></td>
+<td>Feature Vectors <code>33</code>，MAP-GMM <code>512</code>，Supervector <code>33×512</code>，i-Vector <code>400</code></td>
+<td>已核对 <code>slide_13_ivector.webp</code>，完全一致（<span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.7278em;vertical-align:-0.0833em;"></span><span class="mord">33</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">×</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">512</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.8389em;vertical-align:-0.1944em;"></span><span class="mord">16</span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord">896</span></span></span></span> 维压缩至 400 维）。</td>
+</tr>
+<tr>
+<td><strong>语音转写术语还原</strong></td>
+<td>自动转写中出现 <code>suneven detection</code>、<code>keyword partying</code>、<code>auism</code>、<code>fresh hole</code>、<code>maha learning</code>、<code>vo lab</code>、<code>dalize</code> 等同音误差</td>
+<td>已全部对照原 PPT 画面与音频语境精准还原为：<strong>Sound Event Detection</strong>、<strong>Keyword Spotting</strong>、<strong>Autism Recognition</strong>、<strong>threshold</strong>、<strong>Metric-based Meta Learning</strong>、<strong>VoxCeleb</strong>、<strong>diarize</strong>。</td>
+</tr>
+</tbody></table>
+</div></article>
+ <div class="adjacent"><a href="../14-tts-2-more-than-tacotron/">上一节 <strong>超越 Tacotron</strong></a><a href="../16-vocoder/">下一节 <strong>神经声码器 →</strong></a></div>
+ </div><aside class="rail"><div><h3><svg aria-hidden="true" class="lucide lucide-list" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M3 5h.01" /> <path d="M3 12h.01" /> <path d="M3 19h.01" /> <path d="M8 5h13" /> <path d="M8 12h13" /> <path d="M8 19h13" /> </svg>本节目录</h3><nav class="toc" aria-label="本节目录"><a href="#目录">目录</a><a href="#1-课程定位与语音--类别相关任务">1. 课程定位与「语音 → 类别」相关任务</a><a href="#2-任务介绍三大语者相关任务与-eer-评估指标">2. 任务介绍：三大语者相关任务与 EER 评估指标</a><a href="#3-speaker-embedding-三阶段框架与数据规模">3. Speaker Embedding 三阶段框架与数据规模</a><a href="#4-speaker-embedding-提取模型演进i-vector--d-vector--x-vector--attention--netvlad">4. Speaker Embedding 提取模型演进：i-vector → d-vector → x-vector → Attention / NetVLAD</a><a href="#5-end-to-end-speaker-verification-与文本无关对抗解耦">5. End-to-End Speaker Verification 与文本无关对抗解耦</a><a href="#6-课堂-qa-实录">6. 课堂 Q&amp;A 实录</a><a href="#7-核心直觉与工程经验">7. 核心直觉与工程经验</a><a href="#8-公式与数字核对--口播勘误">8. 公式与数字核对 / 口播勘误</a></nav>
+ <a class="more" href="../"><svg aria-hidden="true" class="lucide lucide-library" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="m16 6 4 14" /> <path d="M12 6v14" /> <path d="M8 8v12" /> <path d="M4 4v16" /> </svg>系列全部课时</a></div></aside></div>
+ <button id="top" aria-label="返回页首" hidden><svg aria-hidden="true" class="lucide lucide-arrow-up" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="m5 12 7-7 7 7" /> <path d="M12 19V5" /> </svg></button>
+ <dialog id="zoom" aria-label="查看大图"><button aria-label="关闭大图"><svg aria-hidden="true" class="lucide lucide-x" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M18 6 6 18" /> <path d="m6 6 12 12" /> </svg></button><img alt=""></dialog></main>
+<footer class="wrap"><div><b>ML Notes</b> · 李宏毅课程学习笔记</div><div><a class="" href="https://speech.ee.ntu.edu.tw/~hylee/" target="_blank" rel="noopener noreferrer">李宏毅主页</a> <a class="" href="https://vangong1999.github.io/ai-inference/" target="_blank" rel="noopener noreferrer">AI Inference</a> <a class="" href="https://github.com/VanGong1999/hung-yi-lee-learning-notes" target="_blank" rel="noopener noreferrer">GitHub <svg aria-hidden="true" class="lucide lucide-arrow-up-right" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M7 7h10v10" /> <path d="M7 17 17 7" /> </svg></a></div></footer>
+<dialog id="searchBox" aria-label="搜索课程"><div class="search-box"><svg aria-hidden="true" class="lucide lucide-search" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="m21 21-4.34-4.34" /> <circle cx="11" cy="11" r="8" /> </svg><input type="search" autocomplete="off" placeholder="搜课程、概念或关键词" aria-label="搜索关键词" autofocus><button aria-label="关闭搜索"><svg aria-hidden="true" class="lucide lucide-x" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M18 6 6 18" /> <path d="m6 6 12 12" /> </svg></button></div><div class="results"></div></dialog>
+</body></html>
